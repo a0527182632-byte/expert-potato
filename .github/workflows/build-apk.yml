@@ -5,7 +5,7 @@ on:
     paths: ['android/**', '.github/workflows/build-apk.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,7 +21,9 @@ jobs:
           gradle --no-daemon assembleRelease \
             -PsiteUrl="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" \
             -PversionCode=${{ github.run_number }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: smartcart-unsigned
-          path: android/app/build/outputs/apk/release/*.apk
+      - name: Keep the unsigned APK on the apk-unsigned branch (it is signed outside GitHub)
+        run: |
+          mkdir /tmp/out && cp android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/out/
+          cd /tmp/out && git init -q -b apk-unsigned && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "unsigned build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-unsigned
