@@ -14,3 +14,4 @@ SRC=${1:-../smartcart/smartcart.html}
   cat "$SRC"
 } > site/index.html
 cp ../smartcart/extension/cart.js android/app/src/main/assets/cart.js
+cp ../smartcart/extension/cart.js site/cart.js
