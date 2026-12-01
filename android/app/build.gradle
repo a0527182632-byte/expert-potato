@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+
+def siteUrl = project.findProperty('siteUrl') ?: 'https://example.github.io/smartcart/'
+def vCode = (project.findProperty('versionCode') ?: '1').toInteger()
+
+android {
+    namespace 'il.smartcart.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'il.smartcart.app'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName "1.0.${vCode}"
+        buildConfigField 'String', 'SITE_URL', "\"${siteUrl}\""
+    }
+    buildFeatures { buildConfig true }
+    // release APK is built unsigned on GitHub and signed afterwards with the SmartCart key (kept outside the repo)
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

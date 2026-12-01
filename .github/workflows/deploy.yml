@@ -1,0 +1,40 @@
+name: Publish site
+on:
+  push:
+    branches: [main, data]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Put the site together (page + app + today's prices)
+        run: |
+          mkdir -p _site/data
+          cp -r site/. _site/
+          if git fetch --depth 1 origin data; then
+            git --work-tree=_site/data checkout FETCH_HEAD -- .
+          else
+            echo "no prices yet (data branch missing)"
+          fi
+          touch _site/.nojekyll
+          ls -la _site _site/data | head -60
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
