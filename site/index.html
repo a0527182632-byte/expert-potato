@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796155182">
+<meta name="smartcart-build" content="1796156006">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -81,6 +81,18 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .mode button{border:0;border-radius:9px;padding:9px;background:none;cursor:pointer;font-weight:500}
 .mode button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002;color:var(--blue)}
 .ctx{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:14px;flex-wrap:wrap}
+.citybtn{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.citybtn svg{flex:none}
+.cmap{width:100%;font-size:13px;color:var(--orange)}
+.cpick input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);margin:10px 0}
+.cpick input:focus{outline:none;border-color:var(--green)}
+.gps{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--blue);color:var(--blue);background:var(--bluebg);border-radius:12px;padding:10px;font-weight:600;cursor:pointer}
+.clist{list-style:none;margin:10px 0 0;padding:0;max-height:min(46svh,380px);overflow:auto}
+.clist button{width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.clist button:hover{background:var(--soft)}
+.clist small{color:var(--mut);font-size:13px;white-space:nowrap}
+.clist .has small{color:var(--green);font-weight:600}
+.cmsg{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1em}
 .ctx select{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 8px}
 .hero{background:var(--green);color:#fff;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .hero .big{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1;letter-spacing:-.02em}
@@ -328,12 +340,59 @@ function compute(){
   }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
 }
 function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
+// all localities (name, lat, lon); a place without price data uses the nearest city that has data
+const PLACES=[["ירושלים",31.778,35.225],["תל אביב - יפו",32.08,34.78],["חיפה",32.794,34.99],["ראשון לציון",31.964,34.804],["פתח תקווה",32.087,34.887],["אשדוד",31.804,34.655],["נתניה",32.321,34.853],["באר שבע",31.252,34.791],["בני ברק",32.084,34.834],["חולון",32.011,34.773],["רמת גן",32.068,34.824],["אשקלון",31.669,34.574],["רחובות",31.894,34.811],["בת ים",32.017,34.751],["בית שמש",31.745,34.989],["כפר סבא",32.178,34.907],["הרצליה",32.166,34.844],["חדרה",32.434,34.919],["מודיעין-מכבים-רעות",31.899,35.01],["נצרת",32.7,35.303],["לוד",31.951,34.888],["רמלה",31.928,34.866],["רעננה",32.185,34.871],["מודיעין עילית",31.932,35.042],["ראש העין",32.096,34.957],["הוד השרון",32.155,34.89],["ביתר עילית",31.697,35.116],["קריית אתא",32.808,35.106],["קריית גת",31.61,34.77],["נהריה",33.005,35.098],["אילת",29.558,34.948],["עפולה",32.608,35.289],["אום אל-פחם",32.519,35.153],["יבנה",31.877,34.739],["גבעתיים",32.072,34.812],["קריית מוצקין",32.836,35.077],["אור יהודה",32.029,34.857],["קריית ביאליק",32.827,35.086],["קריית ים",32.849,35.068],["טבריה",32.795,35.531],["נס ציונה",31.929,34.799],["עכו",32.928,35.076],["אלעד",32.052,34.951],["רמת השרון",32.146,34.839],["כרמיאל",32.915,35.296],["טייבה",32.266,35.009],["נוף הגליל",32.708,35.327],["שפרעם",32.806,35.17],["קריית אונו",32.057,34.857],["מעלה אדומים",31.777,35.299],["דימונה",31.067,35.033],["טירה",32.234,34.95],["קריית שמונה",33.207,35.57],["יהוד-מונוסון",32.031,34.885],["ערד",31.259,35.213],["סחנין",32.864,35.297],["נשר",32.766,35.044],["קריית מלאכי",31.73,34.746],["אופקים",31.316,34.618],["שדרות",31.525,34.597],["נתיבות",31.421,34.588],["גדרה",31.814,34.776],["גני תקווה",32.06,34.873],["מגדל העמק",32.676,35.24],["צפת",32.966,35.496],["אור עקיבא",32.507,34.919],["אריאל",32.105,35.172],["באר יעקב",31.942,34.84],["זכרון יעקב",32.571,34.952],["פרדס חנה-כרכור",32.473,34.977],["קצרין",32.993,35.69],["בית שאן",32.497,35.497],["מעלות-תרשיחא",33.016,35.272],["ירוחם",30.988,34.929],["מצפה רמון",30.61,34.801],["יקנעם עילית",32.659,35.11],["טירת כרמל",32.761,34.972],["עפרה",31.955,35.257],["קדומים",32.212,35.159],["אפרת",31.653,35.15],["קרני שומרון",32.172,35.096],["אלפי מנשה",32.169,35.01],["גבעת שמואל",32.078,34.848],["כפר יונה",32.317,34.936],["אבן יהודה",32.27,34.888],["תל מונד",32.25,34.917],["קדימה-צורן",32.276,34.914],["שוהם",31.999,34.947],["מבשרת ציון",31.802,35.15],["קריית ארבע",31.531,35.12],["גבעת זאב",31.861,35.168],["כוכב יעקב",31.877,35.244],["עמנואל",32.162,35.137],["בית אל",31.943,35.223],["קריית יערים",31.804,35.101],["קריית עקרון",31.86,34.822],["מזכרת בתיה",31.854,34.842],["גן יבנה",31.789,34.708],["באר טוביה",31.734,34.722],["קריית טבעון",32.716,35.128],["עתלית",32.689,34.939],["חריש",32.46,35.044],["כפר קאסם",32.114,34.976],["רהט",31.393,34.755],["טמרה",32.853,35.198],["באקה אל-גרבייה",32.42,35.042],["כפר חב\"ד",31.99,34.854],["נוף איילון",31.871,34.988],["חשמונאים",31.928,35.025],["תפרח",31.32,34.673],["רכסים",32.749,35.096],["בית דגן",32.002,34.83],["אזור",32.024,34.806],["סביון",32.048,34.877],["כוכב יאיר-צור יגאל",32.224,34.999],["מיתר",31.327,34.936],["עומר",31.265,34.85],["להבים",31.372,34.816],["ראש פינה",32.969,35.543],["מטולה",33.278,35.579],["יסוד המעלה",33.058,35.605],["חצור הגלילית",32.983,35.545],["שלומי",33.077,35.144],["כפר ורדים",32.996,35.27],["עראבה",32.851,35.334],["טורעאן",32.775,35.373],["אבו גוש",31.806,35.111],["צור הדסה",31.718,35.098],["אלקנה",32.11,35.034],["אורנית",32.131,34.986],["בית אריה-עופרים",32.036,35.052],["גבע בנימין",31.858,35.256],["טלמון",31.938,35.13],["נווה דניאל",31.676,35.148],["אלון שבות",31.654,35.126],["תקוע",31.637,35.214],["בת חפר",32.333,35.01],["פרדסיה",32.306,34.909]];
+const PL={};PLACES.forEach(p=>PL[p[0]]=p);
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[2]-a[2])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const dataCities=()=>IDX.cities.filter(c=>c.city!==ONLINE).map(c=>c.city);
+function nearestData(pt){let best=null,bd=1e9;for(const n of dataCities()){const q=PL[n];if(!q)continue;const d=km(pt,q);if(d<bd){bd=d;best=n}}return [best,bd]}
+function placeFor(name){if(dataCities().includes(name))return [name,0];const p=PL[name];return p?nearestData(p):[null,0]}
+async function chooseCity(name){
+  const [dc]=placeFor(name);if(!dc)return;
+  st.home=name;st.city=dc;save();$('dlg').hidden=true;await loadCity(st.city);all();
+}
+function openCityPicker(){
+  const d=$('dlg');d.hidden=false;
+  d.innerHTML=`<div class="dlgc cpick" role="dialog" aria-modal="true" aria-labelledby="cph"><h3 id="cph">איפה אתם קונים?</h3>
+  <button type="button" class="gps" id="gps"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>מצא את המיקום שלי</button>
+  <p class="cmsg" id="cmsg"></p>
+  <input id="csearch" type="search" placeholder="חיפוש עיר או יישוב" autocomplete="off" aria-label="חיפוש עיר">
+  <ul class="clist" id="clist"></ul>
+  <div style="margin-top:12px;text-align:left"><button class="btn gh" type="button" id="cclose">סגירה</button></div></div>`;
+  const draw=q=>{
+    q=(q||'').trim();const dc=dataCities();
+    let names=[...new Set([...dc,...PLACES.map(p=>p[0])])];
+    if(q)names=names.filter(n=>n.includes(q)).sort((a,b)=>(b.startsWith(q)-a.startsWith(q))||(dc.includes(b)-dc.includes(a)));
+    else names.sort((a,b)=>(dc.includes(b)-dc.includes(a))||a.localeCompare(b,'he'));
+    $('clist').innerHTML=names.slice(0,60).map(n=>{const has=dc.includes(n);let t='יש מחירים';if(!has){const [c,k]=placeFor(n);t=c?'מחירים מ'+esc(c)+' ('+Math.round(k)+' ק"מ)':''}
+      return `<li class="${has?'has':''}"><button type="button" data-c="${esc(n)}"><span>${esc(n)}</span><small>${t}</small></button></li>`}).join('')||'<li class="cmsg">לא מצאתי יישוב בשם הזה.</li>';
+  };
+  draw('');
+  $('csearch').oninput=e=>draw(e.target.value);
+  $('clist').onclick=e=>{const b=e.target.closest('[data-c]');if(b)chooseCity(b.dataset.c)};
+  $('cclose').onclick=()=>{d.hidden=true};
+  $('gps').onclick=()=>{
+    const m=$('cmsg');
+    if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
+    m.textContent='מחפש את המיקום שלך...';
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const me=['',pos.coords.latitude,pos.coords.longitude];
+      let near=null,nd=1e9;PLACES.forEach(p=>{const k=km(me,p);if(k<nd){nd=k;near=p[0]}});
+      const [dc,dk]=nearestData(me);
+      if(!dc){m.textContent='לא מצאתי עיר עם מחירים ליד המיקום שלך.';return}
+      m.textContent='נמצא: '+(near||dc);
+      chooseCity(nd<15&&near?near:dc);
+    },err=>{
+      m.textContent=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות, או לחפש את העיר למטה.':'לא הצלחתי למצוא את המיקום. אם זו האפליקציה בטלפון, צריך להתקין את הגרסה החדשה שלה. בינתיים אפשר לחפש את העיר למטה.';
+    },{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
+  };
+}
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת';const s=c.stores[0];return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
-  $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות · דמי משלוח ומינימום הזמנה לפי אתר הרשת':`השוואת סניפים ב<select id="city">${cityOptions()}</select>`;
-  const cs=$('city');if(cs)cs.onchange=async()=>{st.city=cs.value;await loadCity(st.city);all()};
+  $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות · דמי משלוח ומינימום הזמנה לפי אתר הרשת':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
+  const cs=$('city');if(cs)cs.onclick=openCityPicker;
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
