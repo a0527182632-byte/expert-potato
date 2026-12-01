@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796159988">
+<meta name="smartcart-build" content="1796167881">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -117,6 +117,12 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .ok{color:var(--green);font-weight:500}
 .miss{background:var(--redbg);color:var(--red);border-radius:7px;padding:1px 8px;font-size:13px}
 .minwarn{font-size:13px;color:var(--orange);margin-top:6px}
+.brs{margin-top:10px;font-size:14px}
+.brs summary{cursor:pointer;color:var(--blue);font-weight:500;padding:4px 0}
+.brs ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.brs li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.brs li span{display:block;color:var(--mut);font-size:13px}
+.brs .nav{flex:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:10px;padding:6px 12px;text-decoration:none;font-weight:600}
 .chact{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .btn{border:0;border-radius:11px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
 .btn.gh{background:var(--soft);color:var(--ink);font-weight:500}
@@ -391,6 +397,14 @@ function openCityPicker(){
     },{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
   };
 }
+// branches of a chain in the chosen city, each with a link that opens the phone's map app (Waze, Google Maps)
+function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function branchList(c){
+  const s=(c.stores||[]).filter(x=>x[2]||x[1]);if(!s.length)return '';
+  const city=D.city;
+  return `<details class="brs"><summary>הסניפים ב${esc(city)} (${s.length})</summary><ul>${s.map(x=>{const addr=String(x[2]||'').trim(),q=(addr&&!addr.includes(city)?addr+', '+city:addr||x[1]+', '+city)+', '+c.name.split(/[\s\/-]/)[0];
+    return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div><a class="nav" href="${esc(mapLink(q))}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul></details>`;
+}
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת';const s=c.stores[0];return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   const online=st.mode==='online';
@@ -417,7 +431,7 @@ function renderCmp(){
     <div class="ctot">${nis(r.sum)}${r.fee?'<small>כולל משלוח '+nis(r.fee)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}
-    ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:''}</article>`}).join('');
+    ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:branchList(r.c)}</article>`}).join('');
   if(online&&!D.chains.some(c=>c.name==='מהדרין אונליין'))$('chains').insertAdjacentHTML('beforeend',`<article class="ch"><div class="chtop"><div class="rank">·</div>
     <div><div class="cname"><span class="cdot" style="background:${COLORS['מהדרין אונליין']}"></span>מהדרין אונליין<span class="badge k1">רשת מהדרין</span></div>
     <div class="csub">אין עדיין מחירים מהאתר הזה בהשוואה</div></div><div></div></div>
