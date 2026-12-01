@@ -1,22 +1,22 @@
 name: Publish site
+# Puts together the page, the app (smartcart.apk) and today's prices (data branch)
+# and publishes them on the gh-pages branch, which GitHub Pages serves.
 on:
   push:
     branches: [main, data]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
-      - name: Put the site together (page + app + today's prices)
+      - name: Put the site together
         run: |
           mkdir -p _site/data
           cp -r site/. _site/
@@ -26,15 +26,10 @@ jobs:
             echo "no prices yet (data branch missing)"
           fi
           touch _site/.nojekyll
-          ls -la _site _site/data | head -60
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: _site }
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
-    steps:
-      - id: d
-        uses: actions/deploy-pages@v4
+          ls -la _site | head -20; ls _site/data | wc -l
+      - name: Publish to gh-pages
+        run: |
+          cd _site
+          git init -q -b gh-pages && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "site ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
