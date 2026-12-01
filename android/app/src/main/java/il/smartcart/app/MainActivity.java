@@ -1,12 +1,16 @@
 package il.smartcart.app;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -17,6 +21,8 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     static final String SITE = BuildConfig.SITE_URL;
     private WebView web;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -27,6 +33,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
+        s.setGeolocationEnabled(true);
         s.setCacheMode(online() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         web.addJavascriptInterface(new Bridge(), "SmartCartApp");
         web.setWebViewClient(new WebViewClient() {
@@ -44,8 +51,30 @@ public class MainActivity extends Activity {
                 if (req.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html");
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (hasLocation()) { callback.invoke(origin, true, false); return; }
+                geoOrigin = origin; geoCallback = callback;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 7);
+            }
+        });
         if (state != null) web.restoreState(state);
         else web.loadUrl(SITE);
+    }
+
+    private boolean hasLocation() {
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == 7 && geoCallback != null) {
+            geoCallback.invoke(geoOrigin, hasLocation(), false);
+            geoCallback = null;
+        }
     }
 
     private boolean online() {
