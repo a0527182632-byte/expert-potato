@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796153372">
+<meta name="smartcart-build" content="1796155182">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -219,7 +219,7 @@ main{padding-top:10px;gap:14px}
       <summary>טבלת מחירים לפי מוצר</summary>
       <div class="scroll"><table id="tbl"></table></div>
     </details>
-    <p class="note">מחירים אמיתיים מקבצי "שקיפות מחירים" שהרשתות מפרסמות כל יום. המחיר של כל רשת הוא החציון בסניפים שלה בעיר, ו"מבצע" הוא המחיר ליחידה במבצע פעיל שלא דורש מועדון או קופון. ברשתות אין מידע על מלאי, ולכן מוצג "נמכר בסניף". נתוני מלאי וכשרות עדיין לא זמינים, ולכן ליד כל מוצר כתוב "כשרות: אין מידע".</p>
+    <p class="note"><b id="updnote"></b>מחירים אמיתיים מקבצי "שקיפות מחירים" שהרשתות מפרסמות כל יום. המחיר של כל רשת הוא החציון בסניפים שלה בעיר, ו"מבצע" הוא המחיר ליחידה במבצע פעיל שלא דורש מועדון או קופון. ברשתות אין מידע על מלאי, ולכן מוצג "נמכר בסניף". נתוני מלאי וכשרות עדיין לא זמינים, ולכן ליד כל מוצר כתוב "כשרות: אין מידע".</p>
   </section>
 </main>
 
@@ -336,6 +336,7 @@ function renderCmp(){
   const cs=$('city');if(cs)cs.onchange=async()=>{st.city=cs.value;await loadCity(st.city);all()};
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
   if(!L.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const R=compute();
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
