@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796152946">
+<meta name="smartcart-build" content="1796153372">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -469,7 +469,6 @@ function all(){
 <script>
 {
 if(window.parent===window){
-const REPO='a0527182632-byte/expert-potato',LABEL='עריכה';
 const KIND={fix:'לתקן',change:'לשנות',new:'להוסיף חדש',remove:'להוריד'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let picking=false,hov=null,sel=null,sheet=null,hint=null;
@@ -503,12 +502,18 @@ function body(text,kind){
   const w=innerWidth<=600?'טלפון':'מחשב';
   return 'סוג: '+KIND[kind]+'\n\n'+text+'\n\n'+(sel?'---\nעל: '+sel.kind+(sel.text?' "'+sel.text+'"':'')+'\nמיקום: `'+sel.path+'`\n':'---\nבקשה כללית\n')+'מסך: '+w+' ('+innerWidth+'px)';
 }
-async function loadList(box){
-  try{
-    const r=await fetch('https://api.github.com/repos/'+REPO+'/issues?state=all&per_page=15&labels='+encodeURIComponent(LABEL));
-    if(!r.ok)throw 0;const a=await r.json();
-    box.innerHTML=a.length?a.map(i=>'<div class="er-req"><span class="er-tag '+(i.state==='open'?'o">ממתין':'c">בוצע')+'</span>'+esc(String(i.title).replace(/^עריכה:\s*/,''))+'</div>').join(''):'<div class="er-req">עוד אין בקשות.</div>';
-  }catch(e){box.innerHTML='<div class="er-req">לא הצלחתי לטעון את הרשימה כרגע.</div>'}
+const CLAUDE='https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe';
+function hist(){try{return JSON.parse(localStorage.getItem('sc-edits')||'[]')}catch(e){return []}}
+function addHist(t){try{const h=hist();h.unshift({t,d:Date.now()});localStorage.setItem('sc-edits',JSON.stringify(h.slice(0,15)))}catch(e){}}
+function loadList(box){
+  const h=hist();
+  box.innerHTML=h.length?h.map(i=>'<div class="er-req"><span class="er-tag o">'+esc(new Date(i.d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}))+'</span>'+esc(i.t.slice(0,90))+'</div>').join(''):'<div class="er-req">עוד לא שלחת בקשות מהטלפון הזה.</div>';
+}
+function copyText(t){
+  let ok=false;
+  try{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);ok=document.execCommand('copy');x.remove()}catch(e){}
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).catch(()=>{});ok=true}
+  return ok;
 }
 function openSheet(){
   if(sheet)sheet.remove();
@@ -518,8 +523,9 @@ function openSheet(){
     '<div class="er-kind">'+Object.entries(KIND).map(([k,v],i)=>'<label><input type="radio" name="er-k" value="'+k+'"'+(i?'':' checked')+'> '+v+'</label>').join('')+'</div>'+
     '<textarea placeholder="מה תרצה שאשנה כאן?"></textarea>'+
     '<button type="button" class="er-go">שלח ל-Claude</button>'+
-    '<div class="er-row"><button type="button" class="er-link" data-copy>או העתק את הבקשה</button><button type="button" class="er-link" data-gen>בקשה כללית</button></div>'+
-    '<p class="er-msg" hidden></p><h3 style="font-size:15px">הבקשות שלי</h3><div class="er-list">טוען...</div>';
+    '<p class="er-msg" hidden></p>'+
+    '<div class="er-row"><button type="button" class="er-link" data-gen>בקשה כללית</button></div>'+
+    '<h3 style="font-size:15px">בקשות ששלחתי</h3><div class="er-list"></div>';
   document.body.appendChild(sheet);
   const ta=sheet.querySelector('textarea'),msg=sheet.querySelector('.er-msg');
   const say=t=>{msg.textContent=t;msg.hidden=false};
@@ -528,13 +534,10 @@ function openSheet(){
   sheet.querySelector('[data-gen]').onclick=()=>{if(sel){sel.el.classList.remove('er-sel');sel=null}const t=ta.value;openSheet();sheet.querySelector('textarea').value=t};
   sheet.querySelector('.er-go').onclick=()=>{
     const r=get();if(!r)return;
-    const url='https://github.com/'+REPO+'/issues/new?labels='+encodeURIComponent(LABEL)+'&title='+encodeURIComponent('עריכה: '+r.text.replace(/\s+/g,' ').slice(0,70))+'&body='+encodeURIComponent(body(r.text,r.kind));
-    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
-    say('נפתח דף של GitHub עם הבקשה. לחץ שם על הכפתור הירוק "Create" וזהו.');
-  };
-  sheet.querySelector('[data-copy]').onclick=async()=>{
-    const r=get();if(!r)return;
-    try{await navigator.clipboard.writeText('בקשה מחדר העריכה:\n'+body(r.text,r.kind));say('הועתק. הדבק את זה בצ\'אט עם Claude.')}catch(e){say('ההעתקה לא הצליחה.')}
+    const ok=copyText('בקשה מחדר העריכה באפליקציה:\n'+body(r.text,r.kind));
+    addHist(r.text);loadList(sheet.querySelector('.er-list'));
+    say(ok?'הבקשה הועתקה. עכשיו נפתח Claude: לחץ לחיצה ארוכה בתיבת הכתיבה, בחר "הדבק" ושלח.':'לא הצלחתי להעתיק. נפתח Claude, כתוב שם את הבקשה.');
+    setTimeout(()=>{const a=document.createElement('a');a.href=CLAUDE;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()},1800);
   };
   loadList(sheet.querySelector('.er-list'));
   setTimeout(()=>ta.focus(),50);
