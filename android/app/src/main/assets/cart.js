@@ -199,10 +199,44 @@
   const miss = report.filter(r => !ok.includes(r)).map(r => ({ ...r, st: r.st === 'ok' || r.st === 'name' ? 'fail' : r.st }));
   try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(KEY + '-ts'); } catch (e) {}
   const li = (r, extra) => `<li>${esc(r.x.n || r.x.bc)}${extra ? ` <span style="color:#667">${extra}</span>` : ''}</li>`;
+
+  // 5. חלופות: למוצר שלא נכנס, מציעים עד 3 מוצרים דומים של חברות אחרות שזמינים באתר
+  const alts = new Map();
+  if (A.search && miss.length) {
+    show(`<p>נוספו ${ok.length} מתוך ${items.length}. מחפש חלופות ל-${miss.length} מוצרים שחסרים…</p>`);
+    const taken = new Set([...A.inCart()]);
+    for (const r of miss) {
+      const w = words(r.x.n).filter(x => !/^\d/.test(x));
+      const tries = [w.slice(0, 2).join(' '), w[0]].filter((q, i, a) => q && a.indexOf(q) === i);
+      let got = [];
+      for (const q of tries) {
+        try {
+          got = (await A.search(q)).filter(d => !d.na && !d.oos && !d.off && !taken.has(d.id) && (!r.d || d.id !== r.d.id))
+            .map(d => ({ d, s: w.filter(x => words(d.name).some(h => h.startsWith(x) || x.startsWith(h))).length }))
+            .filter(o => o.s > 0).sort((a, b) => b.s - a.s).slice(0, 3).map(o => o.d);
+        } catch (e) { got = []; }
+        if (got.length) break;
+      }
+      if (got.length) alts.set(r, got);
+    }
+  }
+  const qOf = (r, d) => { const q = +r.x.q || 1; return d.weighed ? Math.max(d.step, Math.round(q / d.step) * d.step) : Math.max(1, Math.ceil(q)); };
+  const altHtml = r => {
+    const g = alts.get(r); if (!g) return li(r, why[r.st] + ', לא מצאתי חלופה');
+    return `<li style="margin-bottom:6px">${esc(r.x.n || r.x.bc)} <span style="color:#667">${why[r.st]}. אפשר במקום:</span>
+      <div style="display:grid;gap:4px;margin-top:4px">${g.map(d => `<button data-alt="${esc(d.id)}" style="text-align:right;border:1px solid #cfd8ea;background:#f6f8fd;border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer">+ ${esc(d.name)}</button>`).join('')}</div></li>`;
+  };
   show(`<p style="font-size:16px"><b>נוספו ${ok.length} מתוך ${items.length} מוצרים.</b></p>
     ${nameM.length ? `<p style="margin:8px 0 2px;color:#a65f00;font-weight:700">נמצאו לפי שם, כדאי לבדוק (${nameM.length}):</p><ul style="margin:0;padding-inline-start:18px">${nameM.map(r => li(r, '← ' + esc(r.d.name))).join('')}</ul>` : ''}
-    ${miss.length ? `<p style="margin:8px 0 2px;color:#c0392b;font-weight:700">לא נוספו (${miss.length}):</p><ul style="margin:0;padding-inline-start:18px">${miss.map(r => li(r, why[r.st])).join('')}</ul>` : ''}
+    ${miss.length ? `<p style="margin:8px 0 2px;color:#c0392b;font-weight:700">חסרים (${miss.length})${alts.size ? ', לחצו על חלופה כדי להוסיף אותה:' : ':'}</p><ul style="margin:0;padding-inline-start:18px">${miss.map(altHtml).join('')}</ul>` : ''}
     <p style="margin-top:10px">עכשיו עברו על העגלה, בחרו מועד משלוח ושלמו בעצמכם. התשלום תמיד נשאר אצלכם.</p>` + btn('sc-cart', 'לעגלה', true));
+  box.querySelectorAll('[data-alt]').forEach(b => b.onclick = async () => {
+    const r = [...alts.keys()].find(k => alts.get(k).some(d => d.id === b.dataset.alt)); const d = r && alts.get(r).find(d => d.id === b.dataset.alt);
+    if (!d || b.disabled) return;
+    b.disabled = true; b.textContent = 'מוסיף…';
+    try { await A.add([{ d, q: qOf(r, d) }]); b.textContent = '✓ נוסף: ' + d.name; b.style.background = '#e3f6ec'; b.style.borderColor = '#0a8f55'; }
+    catch (e) { b.disabled = false; b.textContent = 'ההוספה נכשלה, נסו שוב: ' + d.name; }
+  });
   box.querySelector('#sc-cart').onclick = () => { box.remove(); A.openCart(); };
 })();
 

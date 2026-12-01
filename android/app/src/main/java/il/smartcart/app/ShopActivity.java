@@ -22,6 +22,8 @@ import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -35,7 +37,7 @@ public class ShopActivity extends Activity {
     static final String[] SHOP_HOSTS = {"rami-levy.co.il", "mehadrinonline.co.il", "expressmehadrin.co.il"};
     private WebView web;
     private ProgressBar bar;
-    private String cartJs = "";
+    private volatile String cartJs = "";
 
     static boolean isShop(Uri u) {
         String h = u.getHost();
@@ -122,10 +124,33 @@ public class ShopActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else {
-            String url = getIntent().getStringExtra("url");
-            if (url != null && isShop(Uri.parse(url))) web.loadUrl(url);
-            else finish();
+            final String url = getIntent().getStringExtra("url");
+            if (url == null || !isShop(Uri.parse(url))) { finish(); return; }
+            // take the newest cart script from the SmartCart site, so fixes reach the app without reinstalling;
+            // the copy inside the app is the fallback
+            new Thread(() -> {
+                String js = fetch(MainActivity.SITE + "cart.js");
+                if (js != null && js.contains("smartcart-pending")) cartJs = js;
+                runOnUiThread(() -> web.loadUrl(url));
+            }).start();
         }
+    }
+
+    private static String fetch(String u) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream in = c.getInputStream()) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                return new String(o.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } catch (Exception e) { return null; }
     }
 
     @Override
