@@ -202,10 +202,25 @@
 
   // 5. חלופות: למוצר שלא נכנס, מציעים עד 3 מוצרים דומים של חברות אחרות שזמינים באתר
   const alts = new Map();
-  if (A.search && miss.length) {
+  // first the similar products SmartCart sent with the list (works on every site), then a name search where the site allows it
+  if (miss.length) {
+    const want = [...new Set(miss.flatMap(r => (r.x.alt || []).slice(0, 4)))].slice(0, 40);
+    if (want.length) {
+      show(`<p>נוספו ${ok.length} מתוך ${items.length}. מחפש חלופות ל-${miss.length} מוצרים שחסרים…</p>`);
+      let m = new Map();
+      try { m = await A.byBarcodes(want, (i, n) => show(`<p>מחפש חלופות… ${i} מתוך ${n}</p>`)); } catch (e) {}
+      const taken0 = A.inCart();
+      miss.forEach(r => {
+        const g = (r.x.alt || []).map(b => m.get(String(b))).filter(d => d && !d.na && !d.oos && !d.off && !taken0.has(d.id)).slice(0, 3);
+        if (g.length) alts.set(r, g);
+      });
+    }
+  }
+  if (A.search && miss.some(r => !alts.has(r))) {
     show(`<p>נוספו ${ok.length} מתוך ${items.length}. מחפש חלופות ל-${miss.length} מוצרים שחסרים…</p>`);
     const taken = new Set([...A.inCart()]);
     for (const r of miss) {
+      if (alts.has(r)) continue;
       const w = words(r.x.n).filter(x => !/^\d/.test(x));
       const tries = [w.slice(0, 2).join(' '), w[0]].filter((q, i, a) => q && a.indexOf(q) === i);
       let got = [];
