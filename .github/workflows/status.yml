@@ -1,0 +1,32 @@
+name: System map status
+# Every half hour: collects the real signals for the system map (map.html)
+# into status.json on the published site. Reads GitHub only; changes nothing else.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: src }
+      - name: Collect signals
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash src/.github/scripts/status.sh /tmp/status.json
+      - name: Put status.json on the published site
+        run: |
+          git init -q site && cd site
+          git fetch -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          git checkout -q FETCH_HEAD
+          cp /tmp/status.json status.json
+          git add status.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "status ${{ github.run_number }}" || exit 0
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:gh-pages

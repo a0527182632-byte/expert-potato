@@ -7,6 +7,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
+  pull-requests: read
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -26,6 +28,9 @@ jobs:
             echo "no prices yet (data branch missing)"
           fi
           touch _site/.nojekyll
+      - name: Signals for the system map (status.json)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash .github/scripts/status.sh _site/status.json deploy || echo "status skipped"
           ls -la _site | head -20; ls _site/data | wc -l
       - name: Publish to gh-pages
         run: |
