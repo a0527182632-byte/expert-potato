@@ -8,6 +8,23 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import org.json.JSONObject;
+import java.util.concurrent.Executor;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -89,7 +106,61 @@ public class MainActivity extends Activity {
         startActivity(new Intent(this, ShopActivity.class).putExtra("url", url));
     }
 
+    /**
+     * Sign in with Google. Google does not allow its sign-in page inside a web view, so the app opens the
+     * phone's own Google account picker and hands the page a Google ID token; the page signs in to the
+     * SmartCart account (Firebase) with it, and the list syncs with the site.
+     */
+    void googleSignIn(String clientId) {
+        if (clientId == null || clientId.isEmpty()) { sendToken(null, "no-client-id"); return; }
+        final Handler h = new Handler(Looper.getMainLooper());
+        Executor main = h::post;
+        GetCredentialRequest req = new GetCredentialRequest.Builder()
+            .addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).build())
+            .build();
+        CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(), main,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse r) {
+                    Credential c = r.getCredential();
+                    if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                        try { sendToken(GoogleIdTokenCredential.createFrom(c.getData()).getIdToken(), null); }
+                        catch (Exception e) { sendToken(null, "bad-credential"); }
+                    } else sendToken(null, "unexpected-credential");
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    sendToken(null, e instanceof GetCredentialCancellationException ? "cancel" : e.getType() + ": " + e.getMessage());
+                }
+            });
+    }
+
+    void sendToken(String token, String error) {
+        web.evaluateJavascript("window.scGoogleToken&&scGoogleToken(" + JSONObject.quote(token == null ? "" : token)
+            + "," + JSONObject.quote(error == null ? "" : error) + ")", null);
+    }
+
+    void googleSignOut() {
+        Executor main = new Handler(Looper.getMainLooper())::post;
+        CredentialManager.create(this).clearCredentialStateAsync(new ClearCredentialStateRequest(), new CancellationSignal(), main,
+            new CredentialManagerCallback<Void, ClearCredentialException>() {
+                @Override public void onResult(Void v) { }
+                @Override public void onError(ClearCredentialException e) { }
+            });
+    }
+
     class Bridge {
+        @JavascriptInterface
+        public void googleSignIn(final String clientId) {
+            runOnUiThread(() -> MainActivity.this.googleSignIn(clientId));
+        }
+
+        @JavascriptInterface
+        public void googleSignOut() {
+            runOnUiThread(() -> MainActivity.this.googleSignOut());
+        }
+
         @JavascriptInterface
         public void openShop(final String url, final String name) {
             runOnUiThread(() -> MainActivity.this.openShop(url));

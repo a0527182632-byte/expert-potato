@@ -26,4 +26,6 @@ jobs:
           mkdir /tmp/out && cp android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/out/
           cd /tmp/out && git init -q -b apk-unsigned && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "unsigned build ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-unsigned
+          # builds of other branches (tests) go to their own branch, so they never replace the main build
+          B=apk-unsigned; [ "${{ github.ref_name }}" = main ] || B=apk-unsigned-test
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:$B
