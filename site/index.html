@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796204126">
+<meta name="smartcart-build" content="1796205319">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -298,7 +298,7 @@ function renderList(){
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
     return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
-    <button class="del" data-del="${i}" aria-label="הסר">×</button></li>`}).join(''):'<li class="emptylist">הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.</li>';
+    <button class="del" data-del="${i}" aria-label="הסר">×</button></li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
   $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
   const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
@@ -306,7 +306,7 @@ function renderList(){
     .filter(p=>p&&pass(p)&&!L.some(x=>x.bc===p.bc)).slice(0,5);
   $('chips').innerHTML=quick.map(p=>`<button class="chip" data-add="${esc(p.bc)}">+ ${esc(p.n)}</button>`).join('');
 }
-function addItem(bc){const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
+function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
 // autocomplete
 let hl=-1,res=[];
@@ -337,7 +337,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.order)order(+t.dataset.order);
   else if(t.dataset.shop)orderOnline(t.dataset.shop,st.list.filter(x=>pass(P(x))));
 });
-$('reset').onclick=()=>{st.list=defaultList();all()};
+$('reset').onclick=()=>{if(window.scNeedLogin&&scNeedLogin())return;st.list=defaultList();all()};
 
 // comparison
 // typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
@@ -667,6 +667,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(picking)setPick(
 .acct-pop p{margin:0 0 12px}
 .acct-pop .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:#1f1f1f;font:inherit;font-weight:700;cursor:pointer}
 .acct-pop .gbtn svg{width:20px;height:20px}
+.emptylist .lnk{background:none;border:0;padding:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 .acct-pop .lnk{background:none;border:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;padding:8px 0 0}
 .acct-pop .err{color:#c62828;margin-top:10px}
 .acct-pop .x{position:absolute;top:8px;inset-inline-end:10px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit}
@@ -715,7 +716,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     const e=err?'<p class="err">'+esc(err)+'</p>':'';
     pop.innerHTML='<button class="x" aria-label="סגירה">×</button>'+(user
       ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p><button class="lnk" data-out>התנתקות</button>'
-      :'<h3>כניסה לחשבון</h3><p>התחבר עם חשבון Google, והרשימה שלך תהיה זהה בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
+      :'<h3>כניסה לחשבון</h3><p>הרשימה נשמרת בחשבון Google שלך. התחבר כדי ליצור רשימה ולראות אותה בכל מכשיר: בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
     pop.querySelector('.x').onclick=close;
     const i=pop.querySelector('[data-in]'),o=pop.querySelector('[data-out]');
     if(i)i.onclick=signIn;
@@ -745,7 +746,15 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     A=a;F=f;
     const app=initializeApp(cfg.firebase);
     auth=A.getAuth(app);db=F.getFirestore(app);
-    A.onAuthStateChanged(auth,u=>{user=u;if(u)err='';follow();draw()});
+    A.onAuthStateChanged(auth,u=>{
+      user=u;if(u)err='';
+      // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
+      window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
+      if(!u)window.scState.set({list:[]});
+      follow();draw();
+    });
+    window.scNeedLogin=()=>{if(user)return false;err='';setTimeout(()=>{if(!pop)btn.click();else draw()},0);return true};
+    document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-login]')){e.preventDefault();e.stopPropagation();window.scNeedLogin()}},true);
   }catch(e){btn.hidden=true;console.warn('SmartCart account unavailable',e)}
 }
 </script>
