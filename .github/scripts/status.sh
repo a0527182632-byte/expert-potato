@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Writes status.json: the real signals the system map (map.html) shows.
+# Usage: status.sh <out-file> [deploy]   (needs GH_TOKEN and GITHUB_REPOSITORY)
+set -u
+OUT="$1"; CTX="${2:-}"
+R="$GITHUB_REPOSITORY"
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+api(){ local o; o=$(gh api "$@" 2>/dev/null) && [ -n "$o" ] && echo "$o" || echo null; }
+
+# last finished run of a workflow file (cancelled runs are skipped: they are replaced by a newer one)
+run(){ api "repos/$R/actions/workflows/$1/runs?per_page=10" --jq '[.workflow_runs[]|select(.conclusion!="cancelled")][0]|{status,conclusion,at:.updated_at,url:.html_url,event,branch:.head_branch}'; }
+PUBLISH=$(run deploy.yml)
+APK=$(run build-apk.yml)
+STATUSRUN=$(run status.yml)
+PAGES=$(api "repos/$R/actions/runs?per_page=30" --jq '[.workflow_runs[]|select(.name=="pages build and deployment" and .conclusion!="cancelled")][0]|{status,conclusion,at:.updated_at,url:.html_url}')
+if [ "$CTX" = deploy ]; then
+  PUBLISH=$(jq -n --arg at "$NOW" --arg url "${GITHUB_SERVER_URL:-https://github.com}/$R/actions/runs/${GITHUB_RUN_ID:-0}" '{status:"completed",conclusion:"success",at:$at,url:$url,event:"this run"}')
+fi
+commit(){ api "repos/$R/commits/$1" --jq '{at:.commit.committer.date,msg:(.commit.message|split("\n")[0]),sha:.sha[0:7]}'; }
+DATA=$(commit data)
+MAIN=$(commit main)
+APKFILE=$(api "repos/$R/commits?path=site/smartcart.apk&per_page=1" --jq '.[0]|{at:.commit.committer.date,msg:(.commit.message|split("\n")[0])}')
+PRS=$(api "repos/$R/pulls?state=open&per_page=100" --jq '[.[]|{n:.number,t:.title,at:.updated_at}]')
+
+jq -n --arg at "$NOW" --arg ctx "${CTX:-schedule}" \
+  --argjson publish "$PUBLISH" --argjson apk "$APK" --argjson pages "$PAGES" --argjson statusrun "$STATUSRUN" \
+  --argjson data "$DATA" --argjson main "$MAIN" --argjson apkfile "$APKFILE" --argjson prs "$PRS" \
+  '{v:1,at:$at,by:$ctx,runs:{publish:$publish,apk:$apk,pages:$pages,status:$statusrun},
+    branches:{data:$data,main:$main},apkfile:$apkfile,prs:$prs}' > "$OUT"
+cat "$OUT"
