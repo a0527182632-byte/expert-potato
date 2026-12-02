@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796248337">
+<meta name="smartcart-build" content="1796253074">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -127,6 +127,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .chact{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .btn{border:0;border-radius:11px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
 .btn.gh{background:var(--soft);color:var(--ink);font-weight:500}
+a.btn{display:inline-block;text-decoration:none;text-align:center}.sitebtn{font-size:14px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 details.mx{margin-top:16px}
 details.mx summary{cursor:pointer;font-weight:600;padding:6px 0}
@@ -357,9 +358,9 @@ let hl=-1,res=[];
 function ac(){
   const v=$('q').value.trim();const box=$('ac');
   if(!v){box.hidden=true;return}
-  const words=v.split(/\s+/);const hits=[];let hiddenCnt=0;
-  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=r[1]+' '+r[2]+' '+r[0];
-    if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(r[1].startsWith(words[0])?0:50)-r[1].length/10,i])}
+  const nq=s=>s.replace(/["'׳״`]/g,'');const words=nq(v).split(/\s+/).filter(Boolean);const hits=[];let hiddenCnt=0;
+  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=nq(r[1]+' '+r[2]+' '+r[0]);
+    if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
   res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
   box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow"><button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
@@ -528,6 +529,12 @@ function branchList(c){
     return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div><a class="nav" href="${esc(mapLink(q))}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul></details>`;
 }
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת';const s=c.stores[0];return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
+// website of every chain: a button on each chain card in the comparison (store pages open in the app's shop browser)
+const SITES={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/',
+  'שופרסל':'https://www.shufersal.co.il/online/he/','יש':'https://www.shufersal.co.il/online/he/','יש חסד':'https://www.shufersal.co.il/online/he/',
+  'יוחננוף':'https://yochananof.co.il/','ויקטורי':'https://www.victoryonline.co.il/','קרפור / יינות ביתן':'https://www.carrefour.co.il/','אושר עד':'https://osherad.co.il/'};
+function siteUrl(n){return SITES[n]||'https://www.google.com/search?q='+encodeURIComponent('אתר רשת '+n)}
+function siteLink(n){return `<a class="btn gh sitebtn" href="${esc(siteUrl(n))}" target="_blank" rel="noopener">לאתר של ${esc(n)} <span aria-hidden="true">↗</span></a>`}
 function renderCmp(){
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
@@ -553,11 +560,11 @@ function renderCmp(){
     <div class="ctot">${nis(r.sum)}${r.fee?'<small>כולל משלוח '+nis(r.fee)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}
-    ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:(SHOPS[r.c.name]?`<div class="chact"><button class="btn" data-order="${r.ci}">עדכון מחירים מהאתר של ${esc(r.c.name)}</button></div>`:'')+branchList(r.c)}</article>`}).join('');
+    ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button>${siteLink(r.c.name)}</div>`:`<div class="chact">${SHOPS[r.c.name]?`<button class="btn" data-order="${r.ci}">עדכון מחירים מהאתר של ${esc(r.c.name)}</button>`:''}${siteLink(r.c.name)}</div>`+branchList(r.c)}</article>`}).join('');
   if(online&&!D.chains.some(c=>c.name==='מהדרין אונליין'))$('chains').insertAdjacentHTML('beforeend',`<article class="ch"><div class="chtop"><div class="rank">·</div>
     <div><div class="cname"><span class="cdot" style="background:${COLORS['מהדרין אונליין']}"></span>מהדרין אונליין<span class="badge k1">רשת מהדרין</span></div>
     <div class="csub">${shopNote('מהדרין אונליין',L)}</div></div>${shopTotal('מהדרין אונליין',L)}</div>
-    <div class="chact"><button class="btn" data-shop="מהדרין אונליין">שליחת הרשימה למהדרין אונליין</button></div></article>`);
+    <div class="chact"><button class="btn" data-shop="מהדרין אונליין">שליחת הרשימה למהדרין אונליין</button>${siteLink('מהדרין אונליין')}</div></article>`);
   // matrix
   const ord=R.map(r=>r.c);
   $('tbl').innerHTML=`<thead><tr><th>מוצר</th>${ord.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${L.map(x=>{const p=P(x);
