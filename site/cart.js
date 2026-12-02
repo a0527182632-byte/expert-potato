@@ -6,6 +6,7 @@
   if (!pending || window.__smartcartRunning) return;
   window.__smartcartRunning = true;
   const ready = () => {
+    if (/(^|\.)hazi-hinam\.co\.il$/.test(location.hostname)) return document.readyState === 'complete';
     if (window.$nuxt && window.$nuxt.$ecomws && window.$nuxt.$store) return true;
     try { const i = window.angular && angular.element(document.body).injector(); return !!(i && i.has('Cart') && i.get('Config').retailer); } catch (e) { return false; }
   };
