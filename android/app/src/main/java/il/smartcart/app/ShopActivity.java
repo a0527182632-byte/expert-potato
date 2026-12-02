@@ -34,7 +34,7 @@ import java.nio.charset.StandardCharsets;
  * tab, never reads passwords and never touches payment.
  */
 public class ShopActivity extends Activity {
-    static final String[] SHOP_HOSTS = {"rami-levy.co.il", "mehadrinonline.co.il", "expressmehadrin.co.il"};
+    static final String[] SHOP_HOSTS = {"rami-levy.co.il", "mehadrinonline.co.il", "expressmehadrin.co.il", "hazi-hinam.co.il", "shufersal.co.il", "victoryonline.co.il", "yochananof.co.il", "carrefour.co.il", "ybitan.co.il"};
     private WebView web;
     private ProgressBar bar;
     private volatile String cartJs = "";
