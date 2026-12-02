@@ -13,7 +13,7 @@
   const t = setInterval(() => { if (ready() || ++n > 60) { clearInterval(t); setTimeout(run, 1000); } }, 500);
   function run() {
 /* SmartCart ← עגלה אונליין: ממלא את העגלה באתר הרשת מתוך רשימת SmartCart.
-   אתרים נתמכים: רמי לוי, ואתרי Self Point כמו מהדרין אונליין.
+   אתרים נתמכים: רמי לוי, חצי חינם, ואתרי Self Point כמו מהדרין אונליין.
    רץ בדפדפן של המשתמש, על אתר הרשת, עם החשבון שהמשתמש התחבר אליו בעצמו.
    משתמש רק במנגנונים שהאתר עצמו משתמש בהם. לא קורא ולא שומר סיסמאות או טוקנים, ולא נוגע בתשלום. */
 (async () => {
@@ -97,6 +97,45 @@
     };
   };
 
+  // חצי חינם: האתר שולח בקשות ל-/proxy/api עם העוגיות של הדפדפן; addItemToCart מקבל את הכמות הסופית
+  const haziHinam = () => {
+    if (!/(^|\.)hazi-hinam\.co\.il$/.test(location.hostname)) return null;
+    const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache', Expires: 'Sat, 01 Jan 2000 00:00:00 GMT' };
+    const api = async (path, opt = {}) => { const r = await fetch('/proxy/api/' + path, { credentials: 'include', ...opt, headers: H }); if (!r.ok) throw { status: r.status }; return r.json(); };
+    const typeOf = it => { const t = it && it.ItemQuantityTypes && it.ItemQuantityTypes.Types; return (t && t[0] && +t[0].Type) || 1; };
+    const norm = it => ({ id: String(it.Id), name: it.Name || String(it.Id), weighed: typeOf(it) === 2, step: typeOf(it) === 2 ? 0.1 : 1,
+      na: false, oos: it.IsInStock === false, raw: it });
+    const cartList = async () => { try { const r = await api('item/getItemsInCart?SortBy=-1&IsDescending=false'); const R = r && r.Results;
+      const arr = Array.isArray(R) ? R : (R && (R.Items || R.CartItems || R.Categories && R.Categories.flatMap(c => c.Items || []))) || [];
+      return arr.map(x => ({ id: String(x.ItemId ?? x.Id ?? (x.Item && x.Item.Id)), q: +(x.Quantity ?? x.Amount ?? 0) || 0 })); } catch (e) { return []; } };
+    let last = new Set();
+    return {
+      name: 'חצי חינם',
+      loggedIn: () => /access_token=/.test(document.cookie),
+      byBarcodes: async (bcs, progress) => {
+        const m = new Map();
+        for (let i = 0; i < bcs.length; i++) {
+          progress && progress(i + 1, bcs.length);
+          try { const r = await api('item/getItemByBarkod/' + encodeURIComponent(bcs[i])); const it = r && r.Results && (r.Results.Item || r.Results); if (it && it.Id) m.set(bcs[i], norm(it)); } catch (e) { if (e && e.status >= 500) throw e; }
+          await sleep(700);
+        }
+        return m;
+      },
+      search: null,
+      add: async lines => {
+        const cur = {}; (await cartList()).forEach(x => { cur[x.id] = x.q; });
+        for (const l of lines) {
+          const q = Math.round(((cur[l.d.id] || 0) + l.q) * 1000) / 1000;
+          await api('item/addItemToCart', { method: 'POST', body: JSON.stringify({ ItemId: +l.d.id, Quantity: q, Type: typeOf(l.d.raw), IsCalculateCart: !!cur[l.d.id] }) });
+          cur[l.d.id] = q; last.add(l.d.id);
+          await sleep(700);
+        }
+      },
+      inCart: () => last,
+      openCart: () => { location.reload(); },
+    };
+  };
+
   // ---------- panel ----------
   document.getElementById(PID)?.remove();
   const box = document.createElement('div');
@@ -107,9 +146,9 @@
   const show = html => { box.innerHTML = `<button id="${PID}-x" style="float:left;border:0;background:none;font-size:22px;cursor:pointer;color:#1d2433" aria-label="סגירה">×</button><div style="font-weight:700;font-size:18px;margin-bottom:8px">${esc(title)}</div>${html}`; box.querySelector(`#${PID}-x`).onclick = () => { box.remove(); try { sessionStorage.removeItem(KEY); } catch (e) {} }; };
   const btn = (id, text, primary) => `<button id="${id}" style="margin-top:8px;background:${primary ? '#1e56c8' : '#eef2fb'};color:${primary ? '#fff' : '#1e56c8'};border:0;border-radius:10px;padding:8px 16px;font-size:15px;cursor:pointer">${text}</button>`;
 
-  const A = ramiLevy() || selfPoint();
+  const A = ramiLevy() || selfPoint() || haziHinam();
   if (!A) {
-    show('<p>הכלי עובד באתרי רמי לוי ומהדרין אונליין. פתחו את האתר (מהכפתור ב־SmartCart), חכו שייטען, ולחצו שוב על הסימנייה.</p><p style="color:#667;font-size:13px">אם זה כן האתר הנכון, ייתכן שהאתר השתנה. אפשר לרענן את הדף ולנסות שוב.</p>');
+    show('<p>הכלי עובד באתרי רמי לוי, מהדרין אונליין וחצי חינם. פתחו את האתר (מהכפתור ב־SmartCart), חכו שייטען, ולחצו שוב על הסימנייה.</p><p style="color:#667;font-size:13px">אם זה כן האתר הנכון, ייתכן שהאתר השתנה. אפשר לרענן את הדף ולנסות שוב.</p>');
     return;
   }
   title = '🛒 SmartCart ← ' + A.name;
