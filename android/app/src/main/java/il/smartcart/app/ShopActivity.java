@@ -1,9 +1,7 @@
 package il.smartcart.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -106,6 +104,7 @@ public class ShopActivity extends Activity {
             public void onProgressChanged(WebView v, int p) {
                 bar.setProgress(p);
                 bar.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                if (p >= 70) inject(v); // some shop sites never finish loading (trackers), so don't wait for onPageFinished
             }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -113,21 +112,21 @@ public class ShopActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String sc = u.getScheme();
-                if (isGoogleSignIn(u)) { googleBlocked(); return true; }
                 if ("http".equals(sc) || "https".equals(sc)) return false; // stay inside: sign-in and payment pages too
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
             }
 
             @Override
-            public void onPageStarted(WebView v, String url, Bitmap icon) {
-                if (isGoogleSignIn(Uri.parse(url))) { v.stopLoading(); if (v.canGoBack()) v.goBack(); googleBlocked(); }
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
+                for (int ms : new int[]{4000, 8000, 15000}) v.postDelayed(() -> inject(v), ms);
             }
 
             @Override
-            public void onPageFinished(WebView v, String url) {
-                if (isShop(Uri.parse(url)) && !cartJs.isEmpty()) v.evaluateJavascript(cartJs, null);
-            }
+            public void onPageCommitVisible(WebView v, String url) { inject(v); }
+
+            @Override
+            public void onPageFinished(WebView v, String url) { inject(v); }
         });
 
         if (state != null) web.restoreState(state);
@@ -144,24 +143,10 @@ public class ShopActivity extends Activity {
         }
     }
 
-    static boolean isGoogleSignIn(Uri u) {
-        String h = u.getHost();
-        return h != null && (h.equals("accounts.google.com") || h.startsWith("accounts.google."));
-    }
-
-    /**
-     * Google refuses its sign-in page inside apps' web views (error 403 disallowed_useragent), and a store
-     * signed in through Chrome would not share its cart with the app. Explain instead of showing Google's error.
-     */
-    private void googleBlocked() {
-        if (isFinishing()) return;
-        new AlertDialog.Builder(this)
-            .setTitle("כניסה עם Google לא אפשרית כאן")
-            .setMessage("Google לא מאפשרת להתחבר עם חשבון Google בתוך אפליקציות אחרות.\n\n"
-                + "באתר הרשת בחרו כניסה עם מספר טלפון (קוד ב-SMS) או עם מייל וסיסמה. "
-                + "צריך להתחבר רק פעם אחת: SmartCart זוכרת את הכניסה בפעם הבאה.")
-            .setPositiveButton("הבנתי", null)
-            .show();
+    // the cart script guards itself (window.__smartcartRunning), so injecting it more than once is harmless
+    private void inject(WebView v) {
+        String u = v.getUrl();
+        if (u != null && isShop(Uri.parse(u)) && !cartJs.isEmpty()) v.evaluateJavascript(cartJs, null);
     }
 
     private static String fetch(String u) {
