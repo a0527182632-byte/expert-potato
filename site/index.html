@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796247855">
+<meta name="smartcart-build" content="1796248337">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -140,6 +140,8 @@ td.na{background:var(--redbg);color:var(--red);font-size:12px}
 td s{color:var(--mut);font-size:11px;display:block}
 .deal{color:var(--orange);font-size:11px;display:block}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
+.acrow{display:flex;align-items:center;gap:6px}.acrow>button{flex:1;min-width:0}
+.qs{flex:none;background:var(--card)}.ac .qs button{display:block;width:34px;height:36px;padding:0;text-align:center;border-radius:0}.qs .qadd{width:38px;background:var(--blue);color:#fff;font-size:20px}.qs span{min-width:44px;font-size:13px}
 .avgp{display:inline-block;font-size:12px;font-weight:600;color:var(--blue);background:var(--soft);border-radius:8px;padding:1px 7px;white-space:nowrap}
 .catbtn{display:block;width:100%;margin:-4px 0 10px;border:1px dashed var(--blue);background:none;color:var(--blue);border-radius:12px;padding:8px;font:inherit;font-weight:600;cursor:pointer}
 .catc{width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:16px}
@@ -296,6 +298,15 @@ const P=x=>BC[x.bc]!=null?prod(BC[x.bc]):ghost(x);
 const pass=p=>!st.k||(p.k==null?st.unk:p.k>=st.lvl);
 const kb=p=>p.k==null?'<span class="badge kn" title="אין עדיין מידע כשרות למוצר הזה">כשרות: אין מידע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`;
 const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
+// quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list
+function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
+  return x?`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" data-sq="${esc(p.bc)}" data-d="-1" aria-label="הפחת ${esc(p.n)}">−</button><span>${qtxt(p,x.q)}</span><button type="button" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוסף ${esc(p.n)}">+</button></span>`
+    :`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" class="qadd" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוספה לרשימה: ${esc(p.n)}">+</button></span>`}
+function stepItem(bc,d){if(window.scNeedLogin&&scNeedLogin())return;const p=prod(BC[bc]);const step=p.kg?.5:1;const i=st.list.findIndex(x=>x.bc===bc);
+  if(i<0){if(d>0)st.list.push({...remember(p),q:p.kg?1:1})}
+  else{const q=Math.round((st.list[i].q+step*d)*10)/10;if(q<step*0.99)st.list.splice(i,1);else st.list[i].q=q}
+  renderList();renderCmp();save();
+  document.querySelectorAll(`[data-qs="${CSS.escape(bc)}"]`).forEach(el=>{el.outerHTML=qctl(p)})}
 const meta=p=>[/^(לא ידוע|-+|,|\.)?$/.test(p.b)?'':p.b,p.s].filter(Boolean).map(esc).join(' · ');
 // average of today's prices for one unit across the chains here: shown next to products only, never used in the comparison
 const avgTxt=p=>{if(!p||p.i<0||!D.prices[p.i])return '';const a=avgPrice(p.i);return a==null?'':`<span class="avgp">ממוצע ${nis(a)}</span>`};
@@ -342,16 +353,17 @@ function ac(){
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(r[1].startsWith(words[0])?0:50)-r[1].length/10,i])}
   res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(res.length?res.map((p,i)=>`<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)} · ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow"><button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
 }
 $('q').addEventListener('input',ac);
 $('q').addEventListener('keydown',e=>{
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('[data-ac]')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
   if(e.key==='Escape')$('ac').hidden=true;
 });
 $('addf').addEventListener('submit',e=>{e.preventDefault();if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('ac').hidden=true}});
 document.addEventListener('click',e=>{
+  const sq=e.target.closest('[data-sq]');if(sq){e.preventDefault();stepItem(sq.dataset.sq,+sq.dataset.d);return}
   const t=e.target.closest('[data-ac],[data-add],[data-q],[data-del],[data-order],[data-shop]');
   if(!t){if(!e.target.closest('.add'))$('ac').hidden=true;return}
   if(t.dataset.ac){addItem(t.dataset.ac);$('q').value='';$('ac').hidden=true;$('q').focus()}
@@ -403,7 +415,7 @@ function drawCatalog(){
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · מחיר ממוצע לפי המחירים שנבדקו היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
-      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>ממוצע ב-${carried(i)} רשתות</small></span><button type="button" class="plus${on?' on':''}" data-catadd="${esc(p.bc)}" aria-label="הוספה לרשימה: ${esc(p.n)}">${on?'✓':'+'}</button></li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>ממוצע ב-${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
       ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}</div>`;
   }
   const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
