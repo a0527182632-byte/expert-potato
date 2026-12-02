@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796241690">
+<meta name="smartcart-build" content="1796241996">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -255,8 +255,10 @@ const ONLINE='אונליין';
 // default list: for each pattern, the matching product carried by the most chains in the city
 const DEFQ=[['חלב 3%',2,/חלב.*3%.*1 ?ל/],['לחם אחיד',1],['ביצים',1,/ביצים.*(L|12)/],['קוטג',2,/קוטג.*5%/],['במבה',3,/במבה.*80/],['טונה',1],['אורז',1],['קפה נמס',1],['נייר טואלט',1],['טחינה',1],['פיתות',1],['שמן קנולה',1]];
 const QUICK=['חלב','לחם','ביצים','גבינה לבנה','שמנת','קמח','סוכר','מים מינרליים','ביסלי','חומוס'];
-let st={list:null,k:true,lvl:2,unk:true,mode:'store',city:'ירושלים'};
+let st={list:null,k:true,lvl:2,unk:false,mode:'store',city:'ירושלים'};
 try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={...st,...s}}catch(e){}
+// 2026-12-02: the kosher filter hides products without kashrut data unless the box is ticked again
+if(!st.unk2){st.unk=false;st.unk2=1}
 const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}window.SCSync&&SCSync.saved(st)};
 // used by the account sync (end of page): read the state, and take the list and settings saved in the Google account
 window.scState={get:()=>st,set:async s=>{const c0=st.city,m0=st.mode,me=st.me;st={...st,...s};if(me)st.me=me;else delete st.me;
