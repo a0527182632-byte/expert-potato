@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796232525">
-<script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
+<meta name="smartcart-build" content="1796233336">
+<script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="1796233336(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>document.documentElement.dir="rtl";document.documentElement.lang="he"</script>
@@ -341,7 +341,7 @@ $('reset').onclick=()=>{if(window.scNeedLogin&&scNeedLogin())return;st.list=defa
 
 // comparison
 // typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
-const FEES=[['שופרסל',29.9],['רמי לוי',29.9],['ויקטורי',24.9],['יוחננוף',29.9],['קרפור',29.9],['חצי חינם',29.9],['משנת יוסף',25],['נתיב החסד',25],['אושר עד',29.9],['מהדרין',30]];
+const FEES=[['שופרסל',29.9],['רמי לוי',35.9],['ויקטורי',24.9],['יוחננוף',29.9],['קרפור',29.9],['חצי חינם',29.9],['משנת יוסף',25],['נתיב החסד',25],['אושר עד',29.9],['מהדרין',30]];
 const feeOf=n=>{const f=FEES.find(([k])=>n.includes(k));return f?f[1]:29.9};
 function compute(){
   const L=st.list.map(x=>({x,p:P(x)})).filter(o=>pass(o.p));
