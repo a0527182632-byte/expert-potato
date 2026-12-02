@@ -74,6 +74,20 @@ button:hover{border-color:var(--ink)}
 .tag{font-size:12px;border-radius:4px;padding:1px 6px;margin-inline-start:6px;white-space:nowrap;border:1px solid var(--line);color:var(--mute)}
 .tag.live{border-color:var(--ok);color:var(--ok)}
 .note{font-size:14px;color:var(--mute);margin-top:14px}
+.side{display:grid;gap:16px;align-content:start}
+.livebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.livebox h2{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.livebox .on{width:10px;height:10px;border-radius:50%;background:var(--ok);animation:pulse 1.4s ease-in-out infinite}
+.livebox .sub{font-size:14px;color:var(--mute);margin:2px 0 8px}
+.feed{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto}
+.feed li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.feed li.new{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.feed small{grid-column:2;color:var(--mute);font-size:13px}
+.feed .bad{color:var(--bad)}
+.gsign{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.edge.hot{stroke-width:10;stroke-opacity:.55!important}
+@media(max-width:1799px){.wrap>.side{display:contents}.livebox{order:-1}}
 </style>
 </head>
 <body>
@@ -100,7 +114,14 @@ button:hover{border-color:var(--ink)}
 </header>
 <main class="band wrap">
   <div class="board"><svg id="map" role="img" aria-label="מפת חלקי SmartCart, השירותים החיצוניים והחיבורים ביניהם"></svg></div>
-  <aside class="panel" id="panel" aria-live="polite"></aside>
+  <div class="side">
+    <section class="livebox" id="live">
+      <h2><i class="on" id="liveDot" hidden></i>פעילות בלייב</h2>
+      <p class="sub" id="liveSub">מתחבר…</p>
+      <ul class="feed" id="feed"></ul>
+    </section>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
 </main>
 <script>
 {
@@ -213,6 +234,50 @@ const E = [
 E.forEach((e, i) => e.id = 'e' + i);
 
 let S = {chains:[], portals:[]}, sel = {t:'b', id:'pc'}, lastCheck = 0;
+// live activity from the app (via the Google account) + GitHub events from status.json
+let ACT = [], HOT = {};
+const EV = {
+  open:   [e => e.dev === 'app' ? 'האפליקציה נפתחה' : 'האתר נפתח בדפדפן', 'pages>app'],
+  index:  [e => `רשימת הערים נטענה (${e.cities} ערים)`, 'pages>app'],
+  'index-fail': [e => `רשימת הערים לא נטענה (${e.err})`, 'pages>app', 'bad'],
+  prices: [e => `מחירי ${e.city} נטענו (${e.kb}KB, ${(e.ms / 1000).toFixed(1)} שניות)`, 'pages>app'],
+  'prices-fail': [e => `מחירי ${e.city} לא נטענו (${e.err})`, 'pages>app', 'bad'],
+  branches: [e => `מיקומי ${e.n} סניפים נטענו`, 'pages>app'],
+  kosher: [e => `רשימת המהדרין נטענה (${e.n} ברקודים)`, 'pages>app'],
+  auth:   [() => 'מחובר לחשבון Google', 'app>gauth gauth>firebase'],
+  signout:[() => 'התנתקות מהחשבון', 'app>gauth'],
+  'sync-save': [e => `הרשימה נשמרה בחשבון (${e.n} מוצרים)`, 'app>firebase'],
+  'sync-load': [e => `הרשימה התעדכנה ממכשיר אחר (${e.n} מוצרים)`, 'app>firebase'],
+  order:  [e => `נשלחה הזמנה ל${e.shop} (${e.n} מוצרים)`, 'app>cart pages>cart'],
+  shopprices: [e => `נשמרו מחירים מהאתר של ${e.shop} (${e.n} מוצרים)`, 'cart>shops'],
+  error:  [e => `שגיאה באפליקציה: ${e.msg}`, '', 'bad'],
+  gh_data:[e => `מחירים חדשים הועלו לענף data`, 'upload>repo'],
+  gh_publish:[e => `האתר פורסם (${e.res})`, 'actions>pages'],
+  gh_apk: [e => `האפליקציה נבנתה (${e.res})`, 'repo>actions']
+};
+const DEV = {app:'בטלפון', site:'בדפדפן', gh:'GitHub'};
+const edgeOf = k => { const [a, b] = k.split('>'); return E.find(e => e.a === a && e.b === b); };
+function heat(list) { const now = Date.now(); for (const e of list) for (const k of (EV[e.ty]?.[1] || '').split(' ').filter(Boolean)) { const ed = edgeOf(k); if (ed) HOT[ed.id] = now + 8000; } setTimeout(() => lastCheck && render(), 8100); }
+function ghEvents() { const st = S.status; if (!st) return []; const r = st.runs || {}, out = [];
+  if (st.branches?.data?.at) out.push({t: Date.parse(st.branches.data.at), ty:'gh_data', dev:'gh'});
+  if (r.publish?.at) out.push({t: Date.parse(r.publish.at), ty:'gh_publish', dev:'gh', res: runTxt(r.publish)});
+  if (r.apk?.at) out.push({t: Date.parse(r.apk.at), ty:'gh_apk', dev:'gh', res: runTxt(r.apk)});
+  return out; }
+let liveState = 'wait', seenT = 0;
+function drawFeed() {
+  const all = ACT.concat(ghEvents()).filter(e => EV[e.ty]).sort((a, b) => b.t - a.t).slice(0, 60);
+  $('#feed').innerHTML = all.length ? all.map(e => { const [f, , lv] = EV[e.ty]; return `<li class="${e.t > Date.now() - 15000 ? 'new' : ''}"><time>${esc(clock(e.t).split(' ').pop())}</time><span class="${lv || ''}">${esc(f(e))}</span><small>${esc(DEV[e.dev] || '')} · ${esc(ago(e.t))}</small></li>`; }).join('') : '<li><span></span><span>עוד אין פעילות. פתח את SmartCart בטלפון או במחשב, והפעולות יופיעו כאן.</span></li>';
+}
+window.scMap = {
+  state(s, who) { liveState = s; const sub = $('#liveSub');
+    $('#liveDot').hidden = s !== 'on';
+    if (s === 'on') sub.textContent = `מחובר כ-${who}. כל פעולה באפליקציה ובאתר מופיעה כאן תוך כמה שניות.`;
+    else if (s === 'out') sub.innerHTML = 'כדי לראות את הפעילות של האפליקציה, התחבר עם אותו חשבון Google שבאפליקציה. <button type="button" class="gsign" id="mapIn">כניסה עם Google</button>';
+    else if (s === 'none') sub.textContent = 'החיבור לחשבון לא זמין מהמכשיר הזה. רואים רק את האירועים מ-GitHub.';
+    else sub.textContent = 'מתחבר…';
+    drawFeed(); },
+  act(list) { const fresh = list.filter(e => e.t > seenT); ACT = list; if (seenT) heat(fresh); else heat(list.filter(e => e.t > Date.now() - 120000)); seenT = Math.max(seenT, ...list.map(e => e.t), 1); drawFeed(); if (lastCheck) render(); }
+};
 const bust = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 const getJSON = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.json() : null; } catch { return null; } };
 const getText = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.text() : null; } catch { return null; } };
@@ -269,8 +334,11 @@ function evaluate() {
   R.places = {l: nB ? 'idle' : 'bad', s: nB ? `${nB} סניפים` : 'הקובץ לא נטען', sig: [[nB ? `${nB} סניפים עם מיקום באתר` : 'קובץ הסניפים לא נטען', nB ? 'ok' : 'bad', true]]};
   R.editing = {l:'idle', s:'בקשות שינוי ממך', sig: [['זה בתוך Claude ואי אפשר לקרוא אותו מכאן', 'idle', false]]};
   const apkAt = Date.parse(st?.apkfile?.at || '') || 0;
-  R.app = {l: S.index ? 'ok' : 'bad', s: apkAt ? `אפליקציה מ-${day(apkAt)}` : 'אתר ואפליקציה',
-    sig: [[`גרסת אפליקציה אחרונה: ${st?.apkfile?.msg || 'אין מידע'}`, apkAt ? 'ok' : 'warn', true, apkAt ? clock(apkAt) : '']]};
+  const lastAct = ACT.length ? ACT[ACT.length - 1] : null, errs = ACT.filter(e => e.ty === 'error' && e.t > Date.now() - 24 * H).length;
+  R.app = {l: S.index ? (errs ? 'warn' : 'ok') : 'bad', s: lastAct ? `פעילות ${ago(lastAct.t)}` : apkAt ? `אפליקציה מ-${day(apkAt)}` : 'אתר ואפליקציה',
+    sig: [[lastAct ? `פעולה אחרונה: ${EV[lastAct.ty] ? EV[lastAct.ty][0](lastAct) : lastAct.ty}` : liveState === 'on' ? 'עוד אין פעילות בחשבון' : 'כדי לראות פעילות צריך להתחבר בחלון "פעילות בלייב"', lastAct ? 'ok' : 'idle', true, lastAct ? `${DEV[lastAct.dev] || ''}, ${ago(lastAct.t)}` : ''],
+      [`שגיאות ב-24 השעות האחרונות: ${errs}`, errs ? 'warn' : 'ok', liveState === 'on'],
+      [`גרסת אפליקציה אחרונה: ${st?.apkfile?.msg || 'אין מידע'}`, apkAt ? 'ok' : 'warn', true, apkAt ? clock(apkAt) : '']]};
   R.cart = {l: S.cart ? 'ok' : 'bad', s: S.cart ? `cart.js ${Math.round(S.cart.length / 1024)}KB` : 'הסקריפט חסר',
     sig: [[S.cart ? 'סקריפט מילוי העגלה נטען מהאתר' : 'סקריפט מילוי העגלה לא נטען', S.cart ? 'ok' : 'bad', true]]};
   const okN = S.chains.filter(Boolean).length;
@@ -295,7 +363,8 @@ function render() {
     const [x1, y1, o] = side(e.a, e.b), [x2, y2] = side(e.b, e.a);
     const d = o === 'h' ? `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}` : `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
     const on = sel.t === 'e' && sel.id === e.id;
-    edges += `<path class="edge${on ? ' sel' : ''}" d="${d}" stroke="${col(l)}" stroke-opacity="${on ? .45 : l === 'off' ? .7 : .28}"${l === 'off' ? ' stroke-dasharray="8 10"' : ''}/>`;
+    const hot = HOT[e.id] > Date.now();
+    edges += `<path class="edge${on ? ' sel' : ''}${hot ? ' hot' : ''}" d="${d}" stroke="${col(l)}" stroke-opacity="${on ? .45 : l === 'off' ? .7 : .28}"${l === 'off' ? ' stroke-dasharray="8 10"' : ''}/>`;
     if (l !== 'off') {
       edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-end="url(#ar-${l})"/>`;
       if (e.two) edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-start="url(#ar-${l})" style="animation-direction:reverse"/>`;
@@ -325,6 +394,7 @@ function render() {
     : warn.length ? `הכול עובד. לתשומת לב: ${warn.map(k => B[k].t).join(', ')}.` : 'הכול זורם כרגע.';
   $('#checked').innerHTML = `<span class="dot" style="background:var(--${bad.length ? 'bad' : warn.length ? 'warn' : 'ok'})"></span>נבדק ב-${esc(clock(lastCheck).split(' ').pop())}`;
   showPanel(R);
+  drawFeed();
 }
 
 const li = ([t, l, live, sub]) => `<li><span class="dot" style="background:var(--${l})"></span><span>${esc(t)}${live ? '<span class="tag live">חי</span>' : '<span class="tag">ידוע</span>'}${sub ? `<small>${esc(sub)}</small>` : ''}</span></li>`;
@@ -354,12 +424,34 @@ $('#map').addEventListener('click', e => { const h = e.target.closest('.ehit'); 
 $('#map').addEventListener('keydown', e => { const g = e.target.closest('.blk'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick('b', g.dataset.id); } });
 $('#panel').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; sel = t.dataset.e ? {t:'e', id:t.dataset.e} : {t:'b', id:t.dataset.b}; render(); });
 $('#refresh').addEventListener('click', check);
+$('#live').addEventListener('click', e => { if (e.target.closest('#mapIn')) window.scMapSignIn?.(); });
 let lastPhone = $('#map').parentElement.clientWidth < 900;
 const ro = new ResizeObserver(() => { const p = $('#map').parentElement.clientWidth < 900; if (p !== lastPhone && lastCheck) { lastPhone = p; render(); } });
 ro.observe($('.board'));
 check();
 setInterval(() => { if (!document.hidden) check(); }, 60000);
 }
+</script>
+<script type="module">
+// the app writes its activity log into the signed-in account (Firestore users/<account>.act); here we only read it
+const cfg = await fetch('../firebase-config.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+const M = window.scMap;
+if (!cfg?.firebase?.apiKey) M.state('none');
+else try {
+  const G = 'https://www.gstatic.com/firebasejs/12.6.0/';
+  const [A, F, {initializeApp}] = await Promise.all([import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js'), import(G + 'firebase-app.js')]);
+  const app = initializeApp(cfg.firebase), auth = A.getAuth(app), db = F.getFirestore(app);
+  let unsub = null;
+  window.scMapSignIn = async () => { const p = new A.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+    try { await A.signInWithPopup(auth, p); } catch (e) { if (e.code === 'auth/popup-blocked') A.signInWithRedirect(auth, p); } };
+  A.onAuthStateChanged(auth, u => {
+    if (unsub) { unsub(); unsub = null; }
+    if (!u) { M.state('out'); M.act([]); return; }
+    M.state('on', u.email || u.displayName || '');
+    unsub = F.onSnapshot(F.doc(db, 'users', u.uid), snap => { let a = []; try { a = JSON.parse(snap.data()?.act || '[]'); } catch {} M.act(Array.isArray(a) ? a : []); },
+      () => M.state('none'));
+  });
+} catch (e) { M.state('none'); }
 </script>
 </body>
 </html>

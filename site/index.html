@@ -266,6 +266,15 @@ main{padding-top:10px;gap:14px}
 <div class="dlg" id="dlg" hidden></div>
 
 <script>
+// SmartCart activity log: what the app does behind the scenes (no list contents, only counts),
+// kept in the signed-in account so the companion map (/map/) can show it live.
+(function(){var Q=window.scLogQ=[];var dev=window.SmartCartApp?'app':'site';
+  window.scLog=function(ty,d){try{var e={t:Date.now(),ty:ty,dev:dev};for(var k in d||{})e[k]=d[k];Q.push(e);if(Q.length>120)Q.shift()}catch(x){}};
+  window.addEventListener('error',function(e){scLog('error',{msg:String(e.message||'').slice(0,160)})});
+  window.addEventListener('unhandledrejection',function(e){scLog('error',{msg:String(e.reason&&(e.reason.message||e.reason)||'').slice(0,160)})});
+  scLog('open',{})})();
+</script>
+<script>
 {
 const COLORS={'רמי לוי':'#1e56c8','חצי חינם':'#e0322b','אושר עד':'#f0a000','יוחננוף':'#0c8a4b','ויקטורי':'#7a2ea8','קרפור / יינות ביתן':'#0b4ea2','שופרסל':'#d71920','מהדרין אונליין':'#0a8f55'};
 const PAL=['#8a5a00','#00838f','#6d4c41','#ad1457','#2e7d32','#455a64','#5e35b1','#c62828','#00695c','#4e342e'];
@@ -291,7 +300,7 @@ let IDX=null,D=null,BC={};const cache={};
 // product view: {i, bc, n, b, s, kg, k, sup}
 // barcodes from a mehadrin chain's catalog (Yesh Chesed branch 300) count as mehadrin
 let KX=null;const KX_SUP='מהדרין';
-async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}if(KX.size&&D)all()}
+async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
 const P=x=>BC[x.bc]!=null?prod(BC[x.bc]):ghost(x);
@@ -315,7 +324,7 @@ const unitPrice=c=>c[1]!=null&&c[1]<c[0]?c[1]:c[0];
 
 async function loadCity(name){
   const e=IDX.cities.find(c=>c.city===name)||IDX.cities.find(c=>c.city!==ONLINE);
-  if(!cache[e.file]){const r=await fetch('data/'+e.file);if(!r.ok)throw new Error(r.status);cache[e.file]=await r.json()}
+  if(!cache[e.file]){const t0=Date.now();const r=await fetch('data/'+e.file);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
   D=cache[e.file];BC={};D.products.forEach((r,i)=>{BC[r[0]]=i});
   D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
 }
@@ -499,7 +508,7 @@ function openCityPicker(){
 function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
 // all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
 let BR=null;
-async function loadBranches(){if(BR)return;try{const r=await fetch('branches.json');BR=r.ok?await r.json():[]}catch(e){BR=[]}if(BR.length&&D)all()}
+async function loadBranches(){if(BR)return;try{const r=await fetch('branches.json');BR=r.ok?await r.json():[]}catch(e){BR=[]}scLog('branches',{n:BR.length});if(BR.length&&D)all()}
 function origin(){if(st.me)return ['',st.me[0],st.me[1]];return PL[st.home]||PL[st.city]||null}
 const kmTxt=k=>k<1?Math.round(k*1000)+' מ\'':(k<10?k.toFixed(1):Math.round(k))+' ק"מ';
 function branchList(c){
@@ -575,7 +584,7 @@ function order(ci){
   draw();const tm=setInterval(()=>{k++;draw();if(k>=steps.length)clearInterval(tm)},900);
 }
 const SHOPS={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/'};
-function orderOnline(shop,L){
+function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   // up to 4 similar products (same kind, other brands) per item, so the store page can offer substitutes for missing items
   const wds=t=>String(t||'').replace(/["'׳״.,()*%\-]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d/.test(w));
   const altsOf=p=>{const w=wds(p.n);if(!w.length||!D)return [];const out=[];
@@ -623,7 +632,7 @@ function all(){
 const SP_KEY='sc-shopprices';
 function shopPrices(){try{return JSON.parse(localStorage.getItem(SP_KEY)||'{}')}catch(e){return {}}}
 (function(){const m=location.hash.match(/shopprices=([\w-]+)/);if(!m)return;
-  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const all=shopPrices();all[o.s]={t:o.t,p:o.p};localStorage.setItem(SP_KEY,JSON.stringify(all))}catch(e){}
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const all=shopPrices();all[o.s]={t:o.t,p:o.p};localStorage.setItem(SP_KEY,JSON.stringify(all));scLog('shopprices',{shop:o.s,n:Object.keys(o.p||{}).length})}catch(e){}
   history.replaceState(null,'',location.pathname+location.search)})();
 function shopCalc(name,L){const sp=shopPrices()[name];if(!sp)return null;let tot=0,n=0;(L||[]).forEach(x=>{const v=sp.p[x.bc];if(v){tot+=v*x.q;n++}});return {tot,n,t:sp.t}}
 function shopNote(name,L){const c=shopCalc(name,L);if(!c)return 'אין עדיין מחירים. לחצו "שליחת הרשימה", ובחלון של SmartCart באתר לחצו "שמירת המחירים להשוואה".';
@@ -632,7 +641,7 @@ function siteNote(r){const d=new Date(r.siteT);return `מחירים מהאתר �
 function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="ctot">${nis(c.tot)}<small>${c.n<L.length?'ל-'+c.n+' מוצרים':'סה"כ לסל'}</small></div>`:''}
 (async()=>{
   try{
-    const r=await fetch('data/index.json');if(!r.ok)throw new Error(r.status);IDX=await r.json();
+    const r=await fetch('data/index.json');if(!r.ok){scLog('index-fail',{err:r.status});throw new Error(r.status)}IDX=await r.json();scLog('index',{cities:IDX.cities.length,gen:IDX.generated_at});
     if(!IDX.cities.some(c=>c.city===ONLINE))$('m-online').disabled=true;
     if(!IDX.cities.some(c=>c.city===st.city))st.city=(IDX.cities.find(c=>c.city!==ONLINE)||IDX.cities[0]).city;
     if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
@@ -788,14 +797,16 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
   const ICON_G='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   btn.innerHTML=ICON_USER;btn.hidden=false;
-  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='';
+  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='',actSeen='';
+  // send the activity log to the account every few seconds (last 120 events), for the companion map
+  setInterval(async()=>{const Q=window.scLogQ;if(!user||!F||!Q||!Q.length)return;const add=Q.splice(0,Q.length);let a=[];try{a=JSON.parse(actSeen||'[]')}catch(e){}a=a.concat(add).slice(-120);const s=JSON.stringify(a);actSeen=s;try{await F.setDoc(ref(),{act:s},{merge:true})}catch(e){}},4000);
   // what is synced: the list and the settings, not this device's GPS position
   const KEYS=['list','k','lvl','unk','mode','city','home'];
   const pick=s=>{const o={};KEYS.forEach(k=>{if(s&&s[k]!==undefined)o[k]=s[k]});return JSON.stringify(o)};
   const ref=()=>F.doc(db,'users',user.uid);
   async function push(j){
     last=j;
-    try{await F.setDoc(ref(),{state:j,updated:F.serverTimestamp(),from:APP?'app':'site'})}
+    try{await F.setDoc(ref(),{state:j,updated:F.serverTimestamp(),from:APP?'app':'site'},{merge:true});try{scLog('sync-save',{n:(JSON.parse(j).list||[]).length})}catch(x){}}
     catch(e){err='לא הצלחתי לשמור את הרשימה בחשבון ('+(e.code||e.message)+')';draw()}
   }
   window.SCSync={saved(s){if(!user||last===null)return;const j=pick(s);if(j===last)return;clearTimeout(timer);timer=setTimeout(()=>push(j),700)}};
@@ -805,10 +816,11 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     unsub=F.onSnapshot(ref(),snap=>{
       if(snap.metadata.hasPendingWrites)return;
       const d=snap.data();
+      if(d&&d.act)actSeen=d.act;
       if(!d||!d.state){push(pick(window.scState.get()));return} // first sign-in anywhere: the account starts from this device's list
       if(d.state===last)return;
-      last=d.state;
-      try{window.scState.set(JSON.parse(d.state))}catch(e){}
+      const fromOther=last!==null;last=d.state;
+      try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
     },e=>{err='לא הצלחתי לקרוא את הרשימה מהחשבון ('+(e.code||e.message)+')';draw()});
   }
   function draw(){
@@ -850,7 +862,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     const app=initializeApp(cfg.firebase);
     auth=A.getAuth(app);db=F.getFirestore(app);
     A.onAuthStateChanged(auth,u=>{
-      user=u;if(u)err='';
+      if(!!u!==!!user||u)scLog(u?'auth':'signout',{});user=u;if(u)err='';
       // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
       window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
       if(!u)window.scState.set({list:[]});
