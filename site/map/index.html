@@ -39,25 +39,27 @@ button:hover{border-color:var(--ink)}
 .legend .ex{width:18px;height:12px;border:2px dashed var(--mute);border-radius:3px}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:40px}
 @media(min-width:1800px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
-.board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.board{--ok:#3ddc84;--warn:#ffbe3d;--bad:#ff5252;--idle:#62b6dc;--off:#56707c;--b-grid:rgba(120,190,220,.07);--b-card:#0b2734;--b-ext:#081f2a;--b-ink:#e9f7fc;--b-mute:#8db2c2;background:radial-gradient(120% 90% at 50% 0%,#0f3a4e 0%,#06161f 70%);border:1px solid #113647;border-radius:18px;padding:8px;box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
 .board svg{display:block;width:100%;height:auto}
 .blk,.ehit{cursor:pointer}
-.blk rect.box{fill:var(--card);stroke:var(--line);stroke-width:2}
-.blk.ext rect.box{fill:var(--ext);stroke:var(--mute);stroke-dasharray:9 6}
-.blk:hover rect.box,.blk.sel rect.box{stroke:var(--ink);stroke-width:3}
-.blk text{fill:var(--ink);direction:rtl}
+.blk rect.box{fill:var(--b-card);stroke-width:2}
+.blk.ext rect.box{fill:var(--b-ext);stroke-dasharray:8 6}
+.blk:hover rect.box,.blk.sel rect.box{stroke:#fff;stroke-width:3}
+.blk text{fill:var(--b-ink);direction:rtl}
 .blk .t{font-weight:800}
-.blk .s,.blk .k{fill:var(--mute)}
+.blk .s,.blk .k{fill:var(--b-mute)}
+.blk.isbad .halo{animation:pulse 1.2s ease-in-out infinite}
+.blink{animation:pulse .8s steps(2) infinite}
 .edge{fill:none;stroke-width:4;stroke-linecap:round}
 .edge.sel{stroke-width:9;stroke-opacity:.45}
 .ehit{fill:none;stroke:transparent;stroke-width:22}
 .flow{fill:none;stroke-width:4;stroke-dasharray:4 18;stroke-linecap:round;animation:flow 1.6s linear infinite;pointer-events:none}
 .flow.bad{animation-duration:3.5s}
-.elabel{font-size:15px;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:6px;pointer-events:none}
+.elabel{font-size:14px;fill:var(--b-mute);paint-order:stroke;stroke:#08202b;stroke-width:6px;pointer-events:none}
 @keyframes flow{to{stroke-dashoffset:-44}}
 @keyframes pulse{50%{opacity:.25}}
 .pulse{animation:pulse 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.flow,.pulse{animation:none}}
+@media (prefers-reduced-motion:reduce){.flow,.pulse,.blink,.blk.isbad .halo{animation:none}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
 @media(min-width:1800px){.panel{position:sticky;top:12px}}
 .panel h2{margin:0 0 4px;font-size:24px;font-weight:800;line-height:1.15}
@@ -88,9 +90,10 @@ button:hover{border-color:var(--ink)}
 .gsign{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .board{position:relative}
 #pk{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;z-index:2;overflow:visible}
-.pkt{font:700 17px Heebo,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:6px}
-.blk .io{fill:var(--ok);font-weight:700}
-.blk.flash rect.box{stroke:var(--ok);stroke-width:5;transition:stroke-width .2s}
+.pkt{font:700 17px Heebo,Arial,sans-serif;fill:#fff;paint-order:stroke;stroke:#06161f;stroke-width:6px}
+.blk .io{fill:var(--ok);font-weight:700;font-size:14px}
+.blk.flash rect.box{stroke:#fff;stroke-width:5}
+.blk.flash .halo{stroke-opacity:.6;stroke-width:18}
 .edge.hot{stroke-width:10;stroke-opacity:.55!important}
 @media(max-width:1799px){.wrap>.side{display:contents}.livebox{order:-1}}
 </style>
@@ -144,6 +147,24 @@ const byAge = (t, okH, warnH) => !t ? 'warn' : (Date.now() - t < okH * H ? 'ok' 
 const runLvl = r => !r ? 'warn' : r.status !== 'completed' ? 'ok' : r.conclusion === 'success' ? 'ok' : r.conclusion === 'failure' ? 'bad' : 'warn';
 const runTxt = r => !r ? 'אין מידע' : r.status !== 'completed' ? 'רץ עכשיו' : r.conclusion === 'success' ? 'הצליח' : r.conclusion === 'failure' ? 'נכשל' : r.conclusion;
 const LVL_TXT = {ok:'עובד', warn:'לתשומת לב', bad:'מתקשה', idle:'אין סימן חי', off:'לא פעיל עדיין'};
+const ICON = {
+  pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  portals:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+  upload:'<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5 4 4 0 0 1 18 18z"/><path d="M12 16v-6M9.5 12.5 12 10l2.5 2.5"/>',
+  repo:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 4-10 6"/>',
+  actions:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  pages:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+  app:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  cart:'<path d="M3 4h2l2.5 11h10L20 8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  shops:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-5h6v5"/>',
+  gauth:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>',
+  firebase:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  bot:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
+  meta:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/>',
+  yesh:'<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+  editing:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  places:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'
+};
 const KIND = {you:'אצלך', claude:'Claude', gh:'GitHub', google:'Google · חיצוני', ext:'חיצוני'};
 
 const CHAINS = [
@@ -171,11 +192,11 @@ const B = {
     what:'כל בוקר ב-07:00 מוריד את קבצי המחירים, מכניס למאגר מקומי ומכין קובץ מחירים לכל עיר.',
     where:'C:\\Users\\USER\\Documents\\smartcart-parser, משימה "SmartCart daily prices".',
     known:['הסינון אצלך חוסם את github.com, לכן המחשב לא מעלה בעצמו.','את המחשב עצמו אי אפשר לראות מכאן; המצב נלמד מזמן הקובץ.']},
-  upload:{t:'העלאת המחירים', k:'claude', d:[760,100], p:[165,255],
+  upload:{t:'העלאת מחירים', k:'claude', d:[760,100], p:[165,255],
     what:'משימה מתוזמנת של Claude קוראת את קבצי המחירים מהמחשב שלך ומעלה אותם לענף data במאגר.',
     where:'משימה "SmartCart העלאת מחירים יומית" (09:13, 12:13, 17:13 שעון ישראל).',
     known:['עובדת רק כשהמחשב דלוק ומחובר לאפליקציית Claude.']},
-  meta:{t:'WhatsApp של Meta', k:'ext', d:[1340,300], p:[455,1245],
+  meta:{t:'WhatsApp', k:'ext', d:[1340,300], p:[455,1245],
     what:'השירות הרשמי של וואטסאפ לעסקים, שדרכו הבוט אמור לקבל ולשלוח הודעות. החיבור מהאינטרנט למחשב עובר דרך ngrok.',
     where:'Meta WhatsApp Cloud API, כתובת ngrok קבועה.', known:['ההרשמה כמפתח ב-Meta נחסמה; ניסיון חוזר ב-5.12.']},
   bot:{t:'בוט וואטסאפ', k:'you', d:[1050,300], p:[455,1080],
@@ -187,7 +208,7 @@ const B = {
   firebase:{t:'Firebase', k:'google', d:[470,300], p:[455,750],
     what:'מסד הנתונים של Google ששומר את הרשימה שלך, כדי שאותה רשימה תופיע באתר ובטלפון.',
     where:'פרויקט smartcart-39c30, אוסף users לפי החשבון שלך.', known:[]},
-  gauth:{t:'כניסה עם Google', k:'google', d:[180,300], p:[455,915],
+  gauth:{t:'כניסת Google', k:'google', d:[180,300], p:[455,915],
     what:'מסך הכניסה של Google. מחזיר אסימון כניסה שמזהה אותך, בלי סיסמה שעוברת דרך SmartCart.',
     where:'accounts.google.com; בטלפון דרך מנהל החשבונות של אנדרואיד.', known:['Google לא מרשה להיכנס איתו בתוך אתרי הרשתות שבאפליקציה.']},
   yesh:{t:'קטלוג יש חסד', k:'ext', d:[1340,470], p:[455,255],
@@ -205,7 +226,7 @@ const B = {
   app:{t:'האפליקציה שלך', k:'you', d:[180,470], p:[165,915],
     what:'מה שאתה פותח בטלפון או במחשב: הרשימה, ההשוואה והמחירים. האפליקציה בטלפון טוענת את האתר.',
     where:'אפליקציית SmartCart באנדרואיד, או האתר בדפדפן.', known:[]},
-  places:{t:'מפות: מיקום סניפים', k:'ext', d:[1340,640], p:[455,585],
+  places:{t:'מיקום סניפים', k:'ext', d:[1340,640], p:[455,585],
     what:'Google Places ו-OpenStreetMap, שמהם נלקח המיקום המדויק של כל סניף.',
     where:'הורץ פעם אחת מהמחשב שלך; נשמר באתר כ-branches.json.', known:['902 מתוך 930 סניפים קיבלו מיקום מדויק.','מפתח Google מחקת; זה לא רץ שוב לבד.']},
   cart:{t:'מילוי עגלה', k:'you', d:[180,640], p:[165,1080],
@@ -277,7 +298,7 @@ let pkDelay = 0;
 function packet(h, label, bad) {
   const path = document.getElementById('pe-' + h.ed.id); const layer = $('#pk'); if (!path || !layer) return;
   const len = path.getTotalLength(), g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  g.innerHTML = `<circle r="11" fill="var(--${bad ? 'bad' : 'ok'})" stroke="var(--card)" stroke-width="3"/><text class="pkt" y="-18" text-anchor="middle"></text>`;
+  g.innerHTML = `<circle r="26" fill="var(--${bad ? 'bad' : 'ok'})" fill-opacity=".22"/><circle r="15" fill="var(--${bad ? 'bad' : 'ok'})" fill-opacity=".45"/><circle r="8" fill="#fff"/><text class="pkt" y="-32" text-anchor="middle"></text>`;
   g.querySelector('text').textContent = label;
   const start = performance.now() + pkDelay, dur = 1900; pkDelay += 450; setTimeout(() => pkDelay = Math.max(0, pkDelay - 450), 450);
   layer.appendChild(g); g.style.opacity = 0;
@@ -388,45 +409,53 @@ const edgeLvl = (e, R) => { const a = R[e.a].l, b = R[e.b].l; if (a === 'off' ||
 function render() {
   const R = evaluate();
   const phone = $('#map').parentElement.clientWidth < 900;
-  const [VW, VH, bw, bh, fs1, fs2] = phone ? [620, 1330, 250, 110, 23, 19] : [1500, 870, 250, 110, 23, 18];
+  const [VW, VH, bw, bh, fs1, fs2] = phone ? [620, 1330, 260, 116, 21, 17] : [1500, 870, 260, 116, 21, 16];
   const P = id => phone ? B[id].p : B[id].d;
   const col = l => `var(--${l})`;
   const side = (a, b) => { const [x, y] = P(a), [X, Y] = P(b); return Math.abs(X - x) * bh > Math.abs(Y - y) * bw ? [x + Math.sign(X - x) * bw / 2, y, 'h'] : [x, y + Math.sign(Y - y) * bh / 2, 'v']; };
-  let edges = '', labels = '';
+  let edges = '', labels = '', parts = '';
   for (const e of E) {
     if (phone && e.ph === false) continue;
     const l = edgeLvl(e, R);
     const [x1, y1, o] = side(e.a, e.b), [x2, y2] = side(e.b, e.a);
     const d = o === 'h' ? `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}` : `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
-    const on = sel.t === 'e' && sel.id === e.id;
-    const hot = HOT[e.id] > Date.now();
-    edges += `<path id="pe-${e.id}" class="edge${on ? ' sel' : ''}${hot ? ' hot' : ''}" d="${d}" stroke="${col(l)}" stroke-opacity="${on ? .45 : l === 'off' ? .7 : .28}"${l === 'off' ? ' stroke-dasharray="8 10"' : ''}/>`;
-    if (l !== 'off') {
-      edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-end="url(#ar-${l})"/>`;
-      if (e.two) edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-start="url(#ar-${l})" style="animation-direction:reverse"/>`;
+    const on = sel.t === 'e' && sel.id === e.id, hot = HOT[e.id] > Date.now(), c = col(l);
+    // glow under the line, then the line itself
+    edges += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${hot ? 22 : on ? 18 : 12}" stroke-opacity="${l === 'off' ? 0 : hot ? .3 : .12}" stroke-linecap="round"/>`;
+    edges += `<path id="pe-${e.id}" d="${d}" fill="none" stroke="${c}" stroke-width="${hot ? 4 : 2.5}" stroke-opacity="${l === 'off' ? .5 : .7}" stroke-linecap="round"${l === 'off' ? ' stroke-dasharray="6 9"' : ''}${l !== 'off' ? ` marker-end="url(#ar-${l})"${e.two ? ` marker-start="url(#ar-${l})"` : ''}` : ''}/>`;
+    // particles that keep flowing along the line: more and faster while there is activity, slow and red when it struggles
+    if (l !== 'off' && !reduceMotion) {
+      const n = hot ? 7 : l === 'idle' ? 2 : 3, dur = hot ? 1.4 : l === 'bad' ? 5 : l === 'warn' ? 3.6 : l === 'idle' ? 5 : 2.8, r0 = hot ? 7 : 5;
+      const one = (k, rev) => `<circle r="${r0}" fill="${c}" class="${l === 'bad' ? 'blink' : ''}"><animateMotion dur="${dur}s" begin="${(-k * dur / n).toFixed(2)}s" repeatCount="indefinite"${rev ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''}><mpath href="#pe-${e.id}"/></animateMotion></circle>`;
+      for (let k = 0; k < n; k++) { parts += one(k, false); if (e.two) parts += one(k + .5, true); }
     }
     edges += `<path class="ehit" data-e="${e.id}" d="${d}"><title>${esc(e.lab)}</title></path>`;
-    if (!phone && Math.hypot(x2 - x1, y2 - y1) > 90) labels += `<text class="elabel" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + (o === 'h' ? -12 : 5)}" text-anchor="${o === 'h' ? 'middle' : 'start'}" dx="${o === 'h' ? 0 : -10}">${esc(e.lab)}</text>`;
+    if (!phone && Math.hypot(x2 - x1, y2 - y1) > 90) labels += `<text class="elabel" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + (o === 'h' ? -14 : 5)}" text-anchor="${o === 'h' ? 'middle' : 'start'}" dx="${o === 'h' ? 0 : -12}">${esc(e.lab)}</text>`;
   }
-  const marks = ['ok', 'warn', 'bad', 'idle', 'off'].map(l => `<marker id="ar-${l}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col(l)}"/></marker>`).join('');
+  const marks = ['ok', 'warn', 'bad', 'idle', 'off'].map(l => `<marker id="ar-${l}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col(l)}"/></marker>`).join('');
+  const grid = `<pattern id="gridp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="var(--b-grid)" stroke-width="1"/></pattern>`;
   const IO = io();
   const blocks = Object.keys(B).map(id => {
     const [x, y] = P(id), r = R[id], c = col(r.l), b = B[id], f = IO[id];
-    const cnt = f.in.length || f.out.length ? `<text class="io" x="${x - bw / 2 + 38}" y="${y - bh / 2 + 28}" font-size="${fs2 - 2}" text-anchor="end" direction="ltr">${f.in.length ? '⬇' + f.in.length : ''}${f.in.length && f.out.length ? '  ' : ''}${f.out.length ? '⬆' + f.out.length : ''}</text>` : '';
-    const mini = id === 'shops' ? CHAINS.map((ch, i) => `<circle cx="${x + bw / 2 - 26 - i * 26}" cy="${y + 30}" r="7" fill="${S.chains[i] ? 'var(--ok)' : 'var(--bad)'}"><title>${esc(ch.n)}</title></circle>`).join('') : '';
-    return `<g class="blk${b.k === 'ext' || b.k === 'google' ? ' ext' : ''}${sel.t === 'b' && sel.id === id ? ' sel' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(b.t)}: ${LVL_TXT[r.l]}">
-      <rect class="box" x="${x - bw / 2}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="12"/>
-      <rect x="${x + bw / 2 - 10}" y="${y - bh / 2}" width="10" height="${bh}" rx="5" fill="${c}"/>
-      <circle cx="${x - bw / 2 + 22}" cy="${y - bh / 2 + 22}" r="8" data-x fill="${c}" class="${r.l === 'bad' ? 'pulse' : ''}"/>
-      ${cnt}<text class="k" x="${x + bw / 2 - 24}" y="${y - bh / 2 + 26}" font-size="${fs2 - 3}" text-anchor="start">${esc(KIND[b.k])}</text>
-      <text class="t" x="${x + bw / 2 - 24}" y="${y + 8}" font-size="${fs1}" text-anchor="start">${esc(b.t)}</text>
-      ${mini || `<text class="s" x="${x + bw / 2 - 24}" y="${y + 38}" font-size="${fs2}" text-anchor="start">${esc(r.s)}</text>`}
+    const x0 = x - bw / 2, y0 = y - bh / 2, ix = x + bw / 2 - 40, tx = x + bw / 2 - 80, ext = b.k === 'ext' || b.k === 'google';
+    const active = HOTB[id] > Date.now();
+    const pill = (txt, k) => `<g transform="translate(${x0 + 14 + k * 58} ${y0 + bh - 30})"><rect width="50" height="22" rx="11" fill="var(--ok)" fill-opacity=".16" stroke="var(--ok)" stroke-opacity=".5"/><text x="25" y="16" text-anchor="middle" class="io" direction="ltr">${txt}</text></g>`;
+    const cnt = (f.in.length ? pill('⬇ ' + f.in.length, 0) : '') + (f.out.length ? pill('⬆ ' + f.out.length, f.in.length ? 1 : 0) : '');
+    const mini = id === 'shops' ? CHAINS.map((ch, i) => `<circle cx="${tx - 4 - i * 19}" cy="${y + 24}" r="6" fill="${S.chains[i] ? 'var(--ok)' : 'var(--bad)'}"><title>${esc(ch.n)}</title></circle>`).join('') : '';
+    return `<g class="blk${ext ? ' ext' : ''}${sel.t === 'b' && sel.id === id ? ' sel' : ''}${r.l === 'bad' ? ' isbad' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(b.t)}: ${LVL_TXT[r.l]}">
+      <rect class="halo" x="${x0 - 7}" y="${y0 - 7}" width="${bw + 14}" height="${bh + 14}" rx="20" fill="none" stroke="${c}" stroke-width="${active ? 14 : 10}" stroke-opacity="${active ? .45 : r.l === 'off' ? .06 : .2}"/>
+      <rect class="box" x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="15" stroke="${c}"/>
+      <circle cx="${ix}" cy="${y}" r="27" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".7" stroke-width="2"/>
+      <g transform="translate(${ix - 15} ${y - 15}) scale(1.25)" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id] || ''}</g>
+      <text class="t" x="${tx}" y="${mini ? y - 6 : y - 4}" font-size="${fs1}" text-anchor="start">${esc(b.t)}</text>
+      ${mini || `<text class="s" x="${tx}" y="${y + 22}" font-size="${fs2}" text-anchor="start">${esc(r.s)}</text>`}
+      ${cnt}
     </g>`;
   }).join('');
   const svg = $('#map');
   svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
   $('#pk').setAttribute('viewBox', `0 0 ${VW} ${VH}`);
-  svg.innerHTML = `<defs>${marks}</defs>${edges}${labels}${blocks}`;
+  svg.innerHTML = `<defs>${marks}${grid}</defs><rect width="${VW}" height="${VH}" fill="url(#gridp)"/>${edges}${parts}${labels}${blocks}`;
 
   const bad = Object.keys(R).filter(k => R[k].l === 'bad'), warn = Object.keys(R).filter(k => R[k].l === 'warn');
   $('#finding').textContent = bad.length ? `מתקשה עכשיו: ${bad.map(k => B[k].t).join(', ')}.` + (warn.length ? ` לתשומת לב: ${warn.map(k => B[k].t).join(', ')}.` : '')
