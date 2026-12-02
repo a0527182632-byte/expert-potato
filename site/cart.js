@@ -109,7 +109,7 @@
     const cartList = async () => { try { const r = await api('item/getItemsInCart?SortBy=-1&IsDescending=false'); const R = r && r.Results;
       const arr = Array.isArray(R) ? R : (R && (R.Items || R.CartItems || R.Categories && R.Categories.flatMap(c => c.Items || []))) || [];
       return arr.map(x => ({ id: String(x.ItemId ?? x.Id ?? (x.Item && x.Item.Id)), q: +(x.Quantity ?? x.Amount ?? 0) || 0 })); } catch (e) { return []; } };
-    let last = new Set();
+    let errs = [], lastCount = null, inCartIds = new Set();
     return {
       name: 'חצי חינם',
       loggedIn: () => /access_token=/.test(document.cookie),
@@ -127,12 +127,19 @@
         const cur = {}; (await cartList()).forEach(x => { cur[x.id] = x.q; });
         for (const l of lines) {
           const q = Math.round(((cur[l.d.id] || 0) + l.q) * 1000) / 1000;
-          await api('item/addItemToCart', { method: 'POST', body: JSON.stringify({ ItemId: +l.d.id, Quantity: q, Type: typeOf(l.d.raw), IsCalculateCart: !!cur[l.d.id] }) });
-          cur[l.d.id] = q; last.add(l.d.id);
+          const r = await api('item/addItemToCart', { method: 'POST', body: JSON.stringify({ ItemId: +l.d.id, Quantity: q, Type: typeOf(l.d.raw), IsCalculateCart: !!cur[l.d.id] }) });
+          if (!r || r.IsOK === false) { errs.push((r && (r.ErrorMessage || r.Message || r.Error || (r.Errors && JSON.stringify(r.Errors)))) || 'האתר לא אישר'); }
+          else { cur[l.d.id] = q; }
+          lastCount = r && r.Results && r.Results.CartItemsCount;
           await sleep(700);
         }
+        // בודקים מול העגלה עצמה באתר מה באמת נכנס
+        const real = await cartList();
+        inCartIds = new Set(real.filter(x => x.q > 0).map(x => x.id));
+        if (!real.length && lastCount) Object.keys(cur).forEach(id => { if (cur[id] > 0) inCartIds.add(id); });
+        if (errs.length) throw { message: 'האתר לא הכניס חלק מהמוצרים: ' + errs[0] };
       },
-      inCart: () => last,
+      inCart: () => inCartIds,
       openCart: () => { location.reload(); },
     };
   };
