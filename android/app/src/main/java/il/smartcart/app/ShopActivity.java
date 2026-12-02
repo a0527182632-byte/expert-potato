@@ -38,6 +38,7 @@ public class ShopActivity extends Activity {
     private WebView web;
     private ProgressBar bar;
     private volatile String cartJs = "";
+    private boolean seeded = false; // the list is handed over once per opened store
 
     static boolean isShop(Uri u) {
         String h = u.getHost();
@@ -104,7 +105,6 @@ public class ShopActivity extends Activity {
             public void onProgressChanged(WebView v, int p) {
                 bar.setProgress(p);
                 bar.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
-                if (p >= 70) inject(v); // some shop sites never finish loading (trackers), so don't wait for onPageFinished
             }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -119,11 +119,9 @@ public class ShopActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
-                for (int ms : new int[]{4000, 8000, 15000}) v.postDelayed(() -> inject(v), ms);
+                // some shop sites never finish loading (trackers), so also try a few times after the page starts
+                for (int ms : new int[]{3000, 6000, 10000, 15000, 25000}) v.postDelayed(() -> inject(v), ms);
             }
-
-            @Override
-            public void onPageCommitVisible(WebView v, String url) { inject(v); }
 
             @Override
             public void onPageFinished(WebView v, String url) { inject(v); }
@@ -144,9 +142,28 @@ public class ShopActivity extends Activity {
     }
 
     // the cart script guards itself (window.__smartcartRunning), so injecting it more than once is harmless
+    // a shop's bot check page reloads itself when a script is added to it, so the cart script goes in only once
+    // the store's own app is up (Rami Levy: Nuxt, Self Point: AngularJS) or the page has fully loaded
+    private static final String READY_JS = "(function(){try{return !!(window.$nuxt&&window.$nuxt.$store)||!!(window.angular&&document.querySelector('[ng-app],.ng-scope'))"
+        + "||(!/rami-levy\\.co\\.il$/.test(location.hostname)&&document.readyState==='complete')}catch(e){return false}})()";
+
     private void inject(WebView v) {
         String u = v.getUrl();
-        if (u != null && isShop(Uri.parse(u)) && !cartJs.isEmpty()) v.evaluateJavascript(cartJs, null);
+        if (u == null || !isShop(Uri.parse(u)) || cartJs.isEmpty()) return;
+        v.evaluateJavascript(READY_JS, r -> { if ("true".equals(r)) v.evaluateJavascript(seedJs() + cartJs, null); });
+    }
+
+    // the store may redirect and drop the #smartcart= part of the link before the script runs,
+    // so hand the list to the page's session storage directly (the cart script reads it from there)
+    private String seedJs() {
+        String url = getIntent().getStringExtra("url");
+        int i = url == null ? -1 : url.indexOf("#smartcart=");
+        if (i < 0 || seeded) return "";
+        seeded = true;
+        String b = url.substring(i + 11).replaceAll("[^A-Za-z0-9_-]", "");
+        return "try{if(!/smartcart=/.test(location.hash)){"
+            + "sessionStorage.setItem('smartcart-pending',decodeURIComponent(escape(atob('" + b + "'.replace(/-/g,'+').replace(/_/g,'/')))));"
+            + "sessionStorage.setItem('smartcart-pending-ts',String(Date.now()))}}catch(e){}\n";
     }
 
     private static String fetch(String u) {
