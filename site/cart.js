@@ -23,6 +23,8 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const words = s => String(s || '').replace(/["'׳״.,()*%\-]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+  const num = v => (v == null || v === '' || isNaN(+v) || +v <= 0) ? null : +v;
+  const SC_SITE = 'https://a0527182632-byte.github.io/expert-potato/';
   const singular = s => words(s).map(w => w.replace(/ות$/, 'ה').replace(/ים$/, '')).join(' ');
 
   // ---------- adapters ----------
@@ -32,7 +34,7 @@
     if (!/(^|\.)rami-levy\.co\.il$/.test(location.hostname) || !ws || !store || typeof ws.getItems !== 'function' || typeof ws.setItemsCart !== 'function') return null;
     const isFee = d => d.is_delivery || /משלוח/.test(d.name || '') || d.department_id === 85;
     const sid = () => store.getters['cart/getStoreId'];
-    const norm = d => ({ id: String(d.id), name: d.name, weighed: !!(d.prop && d.prop.sw_shakil), step: 0.5,
+    const norm = d => ({ id: String(d.id), name: d.name, weighed: !!(d.prop && d.prop.sw_shakil), step: 0.5, price: num(d.price && typeof d.price === 'object' ? d.price.price : d.price),
       na: !!(sid() && Array.isArray(d.available_in) && d.available_in.length && !d.available_in.map(String).includes(String(sid()))), oos: false, raw: d });
     const search = async q => {
       const r = await fetch('/api/catalog', { method: 'POST', headers: { 'content-type': 'application/json;charset=UTF-8', locale: 'he' }, body: JSON.stringify({ q, aggs: 0, store: sid() || '331' }) });
@@ -71,7 +73,7 @@
     const Api = inj.get('Api'), Cart = inj.get('Cart'), Config = inj.get('Config'), User = inj.has('User') ? inj.get('User') : null;
     if (!Config.retailer || typeof Cart.addLines !== 'function') return null;
     const nm = p => (p.names && ((p.names[1] && (p.names[1].short || p.names[1].long)) || (p.names[2] && p.names[2].short))) || p.localName || String(p.id);
-    const norm = p => ({ id: String(p.id), name: nm(p), weighed: !!p.isWeighable, step: p.isWeighable ? (+p.unitResolution || 0.1) : 1,
+    const norm = p => ({ id: String(p.id), name: nm(p), weighed: !!p.isWeighable, step: p.isWeighable ? (+p.unitResolution || 0.1) : 1, price: num(p.branch && (p.branch.regularPrice ?? p.branch.salePrice)) ?? num(p.price),
       na: false, off: !!(p.branch && (p.branch.isActive === false || p.branch.isVisible === false || p.branch.isForSaleOnline === false)), oos: !!(p.branch && p.branch.isOutOfStock), raw: p });
     const products = params => Api.request({ method: 'GET', url: '/v2/retailers/:rid/branches/:bid/products', params: { appId: 4, ...params } });
     return {
@@ -104,7 +106,7 @@
     const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache', Expires: 'Sat, 01 Jan 2000 00:00:00 GMT' };
     const api = async (path, opt = {}) => { const r = await fetch('/proxy/api/' + path, { credentials: 'include', ...opt, headers: H }); if (!r.ok) throw { status: r.status }; return r.json(); };
     const typeOf = it => { const t = it && it.ItemQuantityTypes && it.ItemQuantityTypes.Types; return (t && t[0] && +t[0].Type) || 1; };
-    const norm = it => ({ id: String(it.Id), name: it.Name || String(it.Id), weighed: typeOf(it) === 2, step: typeOf(it) === 2 ? 0.1 : 1,
+    const norm = it => ({ id: String(it.Id), name: it.Name || String(it.Id), weighed: typeOf(it) === 2, step: typeOf(it) === 2 ? 0.1 : 1, price: num(it.Price_NET ?? it.Price_Regular),
       na: false, oos: it.IsInStock === false, raw: it });
     const cartList = async () => { try { const r = await api('item/getItemsInCart?SortBy=-1&IsDescending=false'); const R = r && r.Results;
       const arr = Array.isArray(R) ? R : (R && (R.Items || R.CartItems || R.Categories && R.Categories.flatMap(c => c.Items || []))) || [];
@@ -283,6 +285,12 @@
     }
   }
   const qOf = (r, d) => { const q = +r.x.q || 1; return d.weighed ? Math.max(d.step, Math.round(q / d.step) * d.step) : Math.max(1, Math.ceil(q)); };
+  // prices the site itself shows for the list's products, so SmartCart can compare this store too
+  const priced = report.filter(r => r.d && r.d.price && r.x.bc);
+  const total = priced.reduce((t, r) => t + r.d.price * (+r.x.q || 1), 0);
+  const shopKey = /mehadrin/.test(location.hostname) ? 'מהדרין אונליין' : A.name;
+  const priceHtml = priced.length ? `<p style="margin:10px 0 2px;font-weight:700">מחירים ב${esc(shopKey)}: ₪${total.toFixed(2)} ל-${priced.length} מתוך ${items.length} מוצרים</p>
+    <ul style="margin:0;padding-inline-start:18px;font-size:14px">${priced.map(r => `<li>${esc(r.x.n || r.d.name)}: ₪${r.d.price.toFixed(2)}${(+r.x.q || 1) !== 1 ? ' × ' + (+r.x.q) : ''}</li>`).join('')}</ul>` : '';
   const altHtml = r => {
     const g = alts.get(r); if (!g) return li(r, why[r.st] + ', לא מצאתי חלופה');
     return `<li style="margin-bottom:6px">${esc(r.x.n || r.x.bc)} <span style="color:#667">${why[r.st]}. אפשר במקום:</span>
@@ -291,7 +299,8 @@
   show(`<p style="font-size:16px"><b>נוספו ${ok.length} מתוך ${items.length} מוצרים.</b></p>
     ${nameM.length ? `<p style="margin:8px 0 2px;color:#a65f00;font-weight:700">נמצאו לפי שם, כדאי לבדוק (${nameM.length}):</p><ul style="margin:0;padding-inline-start:18px">${nameM.map(r => li(r, '← ' + esc(r.d.name))).join('')}</ul>` : ''}
     ${miss.length ? `<p style="margin:8px 0 2px;color:#c0392b;font-weight:700">חסרים (${miss.length})${alts.size ? ', לחצו על חלופה כדי להוסיף אותה:' : ':'}</p><ul style="margin:0;padding-inline-start:18px">${miss.map(altHtml).join('')}</ul>` : ''}
-    <p style="margin-top:10px">עכשיו עברו על העגלה, בחרו מועד משלוח ושלמו בעצמכם. התשלום תמיד נשאר אצלכם.</p>` + btn('sc-cart', 'לעגלה', true));
+    ${priceHtml}
+    <p style="margin-top:10px">עכשיו עברו על העגלה, בחרו מועד משלוח ושלמו בעצמכם. התשלום תמיד נשאר אצלכם.</p>` + btn('sc-cart', 'לעגלה', true) + (priced.length ? ' ' + btn('sc-save', 'שמירת המחירים להשוואה ב-SmartCart') : ''));
   box.querySelectorAll('[data-alt]').forEach(b => b.onclick = async () => {
     const r = [...alts.keys()].find(k => alts.get(k).some(d => d.id === b.dataset.alt)); const d = r && alts.get(r).find(d => d.id === b.dataset.alt);
     if (!d || b.disabled) return;
@@ -300,6 +309,12 @@
     catch (e) { b.disabled = false; b.textContent = 'ההוספה נכשלה, נסו שוב: ' + d.name; }
   });
   box.querySelector('#sc-cart').onclick = () => { box.remove(); A.openCart(); };
+  const sv = box.querySelector('#sc-save');
+  if (sv) sv.onclick = () => {
+    const p = {}; priced.forEach(r => { p[r.x.bc] = Math.round(r.d.price * 100) / 100; });
+    const enc = btoa(unescape(encodeURIComponent(JSON.stringify({ s: shopKey, t: Date.now(), p })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    location.href = SC_SITE + '#shopprices=' + enc;
+  };
 })();
 
   }
