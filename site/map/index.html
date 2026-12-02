@@ -87,6 +87,14 @@ button:hover{border-color:var(--ink)}
 .feed time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .feed small{grid-column:2;color:var(--mute);font-size:13px}
 .feed .bad{color:var(--bad)}
+.qbtn{display:block;width:100%;margin:8px 0 6px;padding:12px 16px;border-radius:12px;border:0;background:#0b2734;color:#e9f7fc;font-weight:800;font-size:16px;cursor:pointer}
+.qbtn:hover{background:#123b4e}
+.qbtn.alt{background:var(--ok);color:#06161f}
+.qact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qbox{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;background:var(--card)}
+.qbox h3{margin-top:10px}
+.fix{margin:0;padding-inline-start:20px}
+.fix li{margin-bottom:4px}
 .gsign{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .board{position:relative}
 #pk{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;z-index:2;overflow:visible}
@@ -117,7 +125,7 @@ button:hover{border-color:var(--ink)}
     <span><i class="dot" style="background:var(--idle)"></i>אין סימן חי</span>
     <span><i class="dot" style="background:var(--off)"></i>לא פעיל עדיין</span>
     <span><i class="ex"></i>שירות חיצוני</span>
-    <span>לחיצה על קובייה או על קו מראה בדיוק מה עובר בו</span>
+    <span>לחיצה על קובייה או על קו: פרטים וכפתור "שאילתא" שבודק ומסביר</span>
   </div>
 </header>
 <main class="band wrap">
@@ -471,11 +479,110 @@ function streamHtml(id) {
   const head = `<h3>זרם בלייב: נכנס ${f.in.length}, יצא ${f.out.length} בשעה האחרונה</h3>`;
   if (!rows.length) return head + `<p class="note" style="margin-top:0">${liveState === 'on' || ['actions','repo','pages','upload'].includes(id) ? 'שום דבר לא עבר כאן בשעה האחרונה.' : 'כדי לראות את הזרם, התחבר בחלון "פעילות בלייב".'}</p>`;
   return head + `<ul class="sig">${rows.map(x => `<li><span class="dot" style="background:var(--${EV[x.ev.ty][2] || 'ok'})"></span><span>${x.dir === 'in' ? '⬇ נכנס' + (x.from ? ' מ' + esc(B[x.from].t) : '') : '⬆ יצא' + (x.to ? ' אל ' + esc(B[x.to].t) : '')}: ${esc(short(x.ev) || EV[x.ev.ty][0](x.ev))}<small>${esc(clock(x.ev.t).split(' ').pop())} · ${esc(DEV[x.ev.dev] || '')}</small></span></li>`).join('')}</ul>`; }
+
+// ---- query ("שאילתא") on a block or a line: re-test it now, explain why it is marked, and what to do ----
+const tReach = async (name, host) => { const t0 = performance.now(), ok = await reach(host); return {t: `${name} (${host})`, l: ok ? 'ok' : 'bad', ms: Math.round(performance.now() - t0), sub: ok ? 'נפתח מהמכשיר הזה' : 'לא נפתח מהמכשיר הזה (חסום, איטי מאוד או לא קיים)'}; };
+const tGet = async (name, url) => { const t0 = performance.now(); try { const r = await fetch(bust(url), {cache:'no-store'}); const b = r.ok ? await r.text() : ''; return {t: name, l: r.ok ? 'ok' : 'bad', ms: Math.round(performance.now() - t0), sub: r.ok ? `נטען, ${Math.round(b.length / 1024)}KB` : `השרת ענה ${r.status}`}; } catch { return {t: name, l: 'bad', ms: Math.round(performance.now() - t0), sub: 'לא נטען (אין חיבור)'}; } };
+const ageH = t => t ? (Date.now() - t) / H : Infinity;
+async function diagBlock(id) {
+  const R = evaluate(), st = S.status, r = st?.runs || {}, gen = ilTime(S.index?.generated_at), dataAt = Date.parse(st?.branches?.data?.at || '') || 0;
+  const checks = [], why = [], fix = [];
+  const run = (x, name) => { if (!x) return {t: name, l: 'warn', sub: 'אין מידע מ-GitHub'}; return {t: `${name}: ${runTxt(x)}`, l: runLvl(x), sub: `${clock(Date.parse(x.at))} (${ago(Date.parse(x.at))})`, url: x.url}; };
+  switch (id) {
+    case 'portals': case 'pc':
+      checks.push(await tGet('קובץ המחירים באתר (data/index.json)', '../data/index.json'));
+      checks.push({t: `זמן ההורדה האחרונה במחשב: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad', sub: ago(gen)});
+      if (id === 'portals') for (const p of PORTALS) checks.push(await tReach(p.n, p.h));
+      checks.push(await tReach('github.com', 'github.com'));
+      if (ageH(gen) > 30) { why.push('המחירים באתר ישנים מיותר מיום. זה אומר שההורדה של 07:00 במחשב לא רצה או לא הצליחה.'); fix.push('לבדוק שהמחשב היה דלוק ומחובר בבוקר.', 'לבדוק במחשב ב"מתזמן המשימות" שהמשימה SmartCart daily prices קיימת ורצה.', 'לבקש מ-Claude להריץ את ההורדה עכשיו כשהמחשב דלוק.'); }
+      else why.push('ההורדה האחרונה הצליחה, והמחירים עדכניים (פחות מ-30 שעות).');
+      if (id === 'portals') why.push('הפורטלים פתוחים רק מכתובת בישראל. אם הם לא נפתחים מהמכשיר הזה זה לא בהכרח בעיה: מה שחשוב הוא שהמחשב בבית מצליח להוריד.');
+      break;
+    case 'upload':
+      checks.push({t: `העלאה אחרונה לענף data: ${dataAt ? clock(dataAt) : 'לא ידוע'}`, l: st ? byAge(dataAt, 30, 54) : 'warn', sub: st?.branches?.data?.msg || ''});
+      checks.push({t: `ההורדה שבתוך ההעלאה: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad'});
+      if (ageH(dataAt) > 30) { why.push('לא הועלו מחירים כבר יותר מיום.'); if (ageH(gen) > 30) why.push('גם ההורדה במחשב ישנה, אז כנראה הבעיה מתחילה במחשב ולא בהעלאה.'); fix.push('להשאיר את המחשב דלוק ומחובר לאפליקציית Claude בשעות 09:13, 12:13 ו-17:13.', 'לבקש מ-Claude "תעלה מחירים עכשיו".'); }
+      else why.push('ההעלאה האחרונה עברה בזמן.');
+      break;
+    case 'repo': case 'actions': case 'pages':
+      checks.push(run(r.publish, 'פרסום האתר'), run(r.apk, 'בניית האפליקציה'), run(r.pages, 'הפצה ב-GitHub Pages'));
+      if (id === 'pages') checks.push(await tGet('דף האתר', '../index.html'), await tGet('קובץ המחירים', '../data/index.json'));
+      checks.push({t: `בדיקת המצב האחרונה של GitHub: ${st ? ago(Date.parse(st.at)) : 'לא רצה'}`, l: st && Date.now() - Date.parse(st.at) < 2 * H ? 'ok' : 'warn'});
+      if ((st?.prs || []).length) checks.push({t: `שינויים שמחכים לאישור: ${st.prs.length}`, l: st.prs.length > 3 ? 'warn' : 'ok', sub: st.prs.map(x => x.t).join(' · ')});
+      if ([r.publish, r.apk, r.pages].some(x => x && x.conclusion === 'failure')) { why.push('אחת הבניות ב-GitHub נכשלה, ולכן השינוי האחרון לא הגיע לאתר או לאפליקציה.'); fix.push('לבקש מ-Claude לבדוק את הבנייה שנכשלה (הקישור למעלה).'); }
+      else if (st && Date.now() - Date.parse(st.at) > 2 * H) { why.push('בדיקת המצב של GitHub לא רצה בשעתיים האחרונות, אז המידע כאן אולי ישן.'); fix.push('לבקש מ-Claude לבדוק את הבדיקה האוטומטית "System map status".'); }
+      else why.push('הבנייה והפרסום האחרונים הצליחו.');
+      break;
+    case 'firebase': case 'gauth':
+      checks.push(await tGet('הגדרות Firebase באתר', '../firebase-config.json'), await tReach('שרת הרשימות של Google', 'firestore.googleapis.com'), await tReach('מסך הכניסה של Google', 'accounts.google.com'));
+      checks.push({t: liveState === 'on' ? 'המפה מחוברת לחשבון שלך' : 'המפה לא מחוברת לחשבון', l: liveState === 'on' ? 'ok' : 'idle'});
+      if (checks.slice(0, 3).some(c => c.l === 'bad')) { why.push('שרת של Google לא נפתח מהמכשיר הזה. בלי זה הכניסה והסנכרון של הרשימה לא עובדים ברשת הזו.'); fix.push('לבדוק אם הסינון באינטרנט חוסם את googleapis.com או accounts.google.com, ולבקש מספק הסינון לפתוח אותם.', 'לנסות מרשת אחרת (למשל גלישה בסלולר) כדי לראות אם זה הסינון.'); }
+      else why.push('הכניסה והסנכרון נפתחים מהמכשיר הזה.');
+      break;
+    case 'app': {
+      checks.push(await tGet('דף האפליקציה', '../index.html'), await tGet('קובץ המחירים', '../data/index.json'));
+      const errs = ACT.filter(e => e.ty === 'error' && ageH(e.t) < 24), last = ACT[ACT.length - 1];
+      checks.push({t: last ? `פעולה אחרונה: ${EV[last.ty] ? EV[last.ty][0](last) : last.ty}` : 'אין פעילות מהחשבון', l: last ? 'ok' : 'idle', sub: last ? ago(last.t) : liveState === 'on' ? '' : 'צריך להתחבר בחלון "פעילות בלייב"'});
+      checks.push({t: `שגיאות ב-24 שעות: ${errs.length}`, l: errs.length ? 'warn' : 'ok', sub: errs.slice(-3).map(e => e.msg).join(' · ')});
+      const slow = ACT.filter(e => e.ty === 'prices' && e.ms > 8000).slice(-1)[0];
+      if (slow) why.push(`טעינת מחירי ${slow.city} לקחה ${(slow.ms / 1000).toFixed(1)} שניות, זה איטי. כנראה אינטרנט איטי או קובץ גדול.`);
+      if (errs.length) { why.push('היו שגיאות באפליקציה. השגיאה האחרונה: ' + errs[errs.length - 1].msg); fix.push('לשלוח ל-Claude את השאילתא הזו כדי שיתקן את השגיאה.'); }
+      if (!why.length) why.push('האפליקציה טוענת את הקבצים בלי שגיאות.');
+      break; }
+    case 'cart': case 'shops':
+      checks.push(await tGet('סקריפט מילוי העגלה (cart.js)', '../cart.js'));
+      for (const c of CHAINS) { const x = await tReach(c.n, c.h); x.sub += '. ' + c.note; checks.push(x); }
+      { const bad = checks.slice(1).filter(c => c.l === 'bad').map(c => c.t.split(' (')[0]);
+        if (bad.length) { why.push(`אתרי הרשתות האלה לא נפתחים מהמכשיר הזה: ${bad.join(', ')}. בלי האתר אי אפשר למלא בו עגלה.`); fix.push('אם זה בבית: כנראה הסינון חוסם אותם. אפשר לבקש מספק הסינון לפתוח את האתר.', 'אם זה רק ברשת מסוימת: לנסות מרשת אחרת.'); }
+        else why.push('כל אתרי הרשתות נפתחים מהמכשיר הזה.'); }
+      break;
+    case 'yesh': case 'places':
+      checks.push(id === 'yesh' ? await tGet('רשימת המהדרין (kosher-extra.json)', '../kosher-extra.json') : await tGet('מיקומי הסניפים (branches.json)', '../branches.json'));
+      why.push('זה קובץ שנוצר פעם אחת ונשמר באתר. הוא לא מתעדכן לבד.'); fix.push(id === 'yesh' ? 'כדי לעדכן: לשלוח ל-Claude קטלוג חדש.' : 'כדי לעדכן: לבקש מ-Claude להריץ שוב את מיקום הסניפים.');
+      break;
+    case 'bot': case 'meta':
+      why.push('הבוט כתוב ומוכן במחשב, אבל עוד לא מחובר לוואטסאפ כי ההרשמה כמפתח ב-Meta נחסמה.'); fix.push('לנסות שוב להירשם ב-Meta (מתוכנן ל-5.12).');
+      break;
+    case 'editing':
+      why.push('חדר העריכה נמצא בתוך Claude, ואין דרך לקרוא אותו מכאן. הוא לא יכול להיות "תקול" במפה.'); fix.push('בקשות שינוי אפשר לשלוח ישר בצ\'אט של הפרויקט.');
+      break;
+  }
+  const f = io()[id]; const recent = f ? f.in.concat(f.out).map(x => x.ev).sort((a, b) => b.t - a.t).slice(0, 5) : [];
+  return {name: B[id].t, l: R[id].l, s: R[id].s, checks, why, fix, recent};
+}
+async function diagEdge(eid) {
+  const e = E.find(x => x.id === eid), R = evaluate(), A = await diagBlock(e.a), Bb = await diagBlock(e.b), l = edgeLvl(e, R);
+  const weak = RANK[R[e.a].l] >= RANK[R[e.b].l] ? A : Bb;
+  const why = l === 'ok' || l === 'idle' ? [`הקו תקין: ${e.what}`] : [`הקו צבוע ${LVL_TXT[l]} בגלל הצד "${weak.name}".`, ...weak.why];
+  const recent = ACT.concat(ghEvents()).filter(ev => hops(ev).some(h => h.ed.id === eid)).sort((a, b) => b.t - a.t).slice(0, 5);
+  return {name: `${B[e.a].t} ${e.two ? '⇄' : '←'} ${B[e.b].t}`, l, s: e.lab, checks: A.checks.concat(Bb.checks.filter(c => !A.checks.some(x => x.t === c.t))), why, fix: weak.fix, recent};
+}
+let DIAG = null;
+const diagKey = () => sel.t + ':' + sel.id;
+function diagText(d) { return `שאילתא ממפת SmartCart על "${d.name}" (${LVL_TXT[d.l]}), ${clock(Date.now())}:\n` + d.checks.map(c => `- ${c.t}: ${c.l === 'ok' ? 'תקין' : c.l === 'bad' ? 'בעיה' : c.l === 'warn' ? 'לתשומת לב' : 'אין סימן'}${c.ms != null ? ` (${c.ms} מ"ש)` : ''}${c.sub ? ' — ' + c.sub : ''}`).join('\n') + `\nלמה: ${d.why.join(' ')}\n` + (d.fix.length ? `מה לעשות: ${d.fix.join(' ')}\n` : '') + 'תבדוק ותתקן בבקשה.'; }
+function diagHtml() {
+  if (!DIAG || DIAG.key !== diagKey()) return `<button type="button" class="qbtn" data-q="1">שאילתא: בדוק את זה עכשיו והסבר</button>`;
+  if (DIAG.busy) return `<div class="qbox"><p>בודק עכשיו…</p></div>`;
+  const d = DIAG.d;
+  return `<div class="qbox"><h3>תוצאת השאילתא · ${esc(clock(DIAG.at).split(' ').pop())}</h3>
+    <ul class="sig">${d.checks.map(c => `<li><span class="dot" style="background:var(--${c.l})"></span><span>${esc(c.t)}${c.ms != null ? ` <span class="tag">${c.ms} מ"ש</span>` : ''}${c.url && /^https:\/\//.test(c.url) ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener">פתח</a>` : ''}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></li>`).join('')}</ul>
+    <h3>למה זה מסומן ככה</h3>${d.why.map(w => `<p>${esc(w)}</p>`).join('')}
+    ${d.fix.length ? `<h3>מה אפשר לעשות</h3><ol class="fix">${d.fix.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` : ''}
+    ${d.recent.length ? `<h3>מה עבר כאן לאחרונה</h3><ul class="sig">${d.recent.map(ev => `<li><span class="dot" style="background:var(--${EV[ev.ty]?.[2] || 'ok'})"></span><span>${esc(EV[ev.ty] ? EV[ev.ty][0](ev) : ev.ty)}<small>${esc(ago(ev.t))}</small></span></li>`).join('')}</ul>` : ''}
+    <div class="qact"><button type="button" class="qbtn" data-q="1">בדוק שוב</button><button type="button" class="qbtn alt" data-send="1">שלח ל-Claude לתיקון</button></div>
+    <p class="note" id="qsent" hidden>הטקסט הועתק. בחלון שנפתח, הדבק אותו בצ'אט של הפרויקט ושלח.</p></div>`;
+}
+async function runDiag() { const key = diagKey(); DIAG = {key, busy:true}; showPanel(evaluate());
+  const d = sel.t === 'e' ? await diagEdge(sel.id) : await diagBlock(sel.id); if (diagKey() !== key) return; DIAG = {key, d, at: Date.now()}; showPanel(evaluate()); }
+async function sendDiag() { const t = diagText(DIAG.d); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {}
+  const n = $('#qsent'); if (n) { n.hidden = false; if (!ok) n.textContent = 'לא הצלחתי להעתיק אוטומטית. סמן והעתק את הטקסט: ' + t; }
+  window.open('https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe', '_blank', 'noopener'); }
 function showPanel(R) {
   if (sel.t === 'e') {
     const e = E.find(x => x.id === sel.id), l = edgeLvl(e, R);
     $('#panel').innerHTML = `<h2>${esc(B[e.a].t)} ${e.two ? '⇄' : '←'} ${esc(B[e.b].t)}</h2>
       <div class="lvl"><span class="dot" style="background:var(--${l})"></span>${LVL_TXT[l]}</div>
+      ${diagHtml()}
       <dl class="kv"><dt>מה עובר</dt><dd>${esc(e.what)}</dd><dt>איך</dt><dd>${esc(e.how)}</dd><dt>מתי</dt><dd>${esc(e.when)}</dd></dl>
       <h3>שני הצדדים עכשיו</h3><ul class="sig">${[e.a, e.b].map(id => `<li><span class="dot" style="background:var(--${R[id].l})"></span><span><button type="button" data-b="${id}">${esc(B[id].t)}</button>: ${LVL_TXT[R[id].l]}${R[id].s ? `<small>${esc(R[id].s)}</small>` : ''}</span></li>`).join('')}</ul>
       <p class="note">הקו מקבל את הצבע של הצד החלש מבין השניים. לשיפור: כתוב ל-Claude "בקו ${esc(e.lab)}…".</p>`;
@@ -486,6 +593,7 @@ function showPanel(R) {
   $('#panel').innerHTML = `<h2>${esc(b.t)}</h2>
     <div class="lvl"><span class="dot" style="background:var(--${r.l})"></span>${LVL_TXT[r.l]} · ${esc(KIND[b.k])}</div>
     <p>${esc(b.what)}</p>${b.where ? `<p class="note" style="margin-top:0;overflow-wrap:anywhere">איפה: ${esc(b.where)}</p>` : ''}
+    ${diagHtml()}
     <h3>מה רואים עכשיו</h3><ul class="sig">${r.sig.map(li).join('')}</ul>
     ${streamHtml(sel.id)}
     <h3>מה נכנס ומה יוצא</h3><ul class="sig">${links.map(e => { const out = e.a === sel.id, o = out ? e.b : e.a; return `<li><span class="dot" style="background:var(--${edgeLvl(e, R)})"></span><span><button type="button" data-e="${e.id}">${e.two ? '⇄' : out ? 'יוצא אל ' : 'נכנס מ-'}${esc(B[o].t)}: ${esc(e.lab)}</button><small>${esc(e.what)}</small></span></li>`; }).join('')}</ul>
@@ -495,8 +603,9 @@ function showPanel(R) {
 
 const pick = (t, id) => { sel = {t, id}; render(); if (innerWidth < 1800) $('#panel').scrollIntoView({behavior:'smooth', block:'start'}); };
 $('#map').addEventListener('click', e => { const h = e.target.closest('.ehit'); if (h) return pick('e', h.dataset.e); const g = e.target.closest('.blk'); if (g) pick('b', g.dataset.id); });
+$('#map').addEventListener('dblclick', e => { const h = e.target.closest('.ehit'), g = e.target.closest('.blk'); if (h || g) { sel = h ? {t:'e', id:h.dataset.e} : {t:'b', id:g.dataset.id}; runDiag(); } });
 $('#map').addEventListener('keydown', e => { const g = e.target.closest('.blk'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick('b', g.dataset.id); } });
-$('#panel').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; sel = t.dataset.e ? {t:'e', id:t.dataset.e} : {t:'b', id:t.dataset.b}; render(); });
+$('#panel').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.q) return runDiag(); if (t.dataset.send) return sendDiag(); sel = t.dataset.e ? {t:'e', id:t.dataset.e} : {t:'b', id:t.dataset.b}; render(); });
 $('#refresh').addEventListener('click', check);
 $('#live').addEventListener('click', e => { if (e.target.closest('#mapIn')) window.scMapSignIn?.(); });
 let lastPhone = $('#map').parentElement.clientWidth < 900;
