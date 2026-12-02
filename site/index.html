@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796242743">
+<meta name="smartcart-build" content="1796244125">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -144,9 +144,9 @@ td s{color:var(--mut);font-size:11px;display:block}
 .catc{width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:16px}
 .cathd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.cathd h3{flex:1;margin:0}
 .cathd button{border:0;background:var(--soft);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
-.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;overflow:auto}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));grid-auto-rows:max-content;gap:8px;overflow:auto;min-height:0}
 .catgrid button{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 8px;font:inherit;cursor:pointer;text-align:center}
-.catgrid b{display:block;font-size:22px}.catgrid small{color:var(--mut)}
+.catgrid b{display:block;font-size:22px}.catgrid button{overflow:hidden;padding:0 0 10px;min-height:max-content}.catgrid img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;margin-bottom:8px}.catgrid b{padding-top:12px}.catgrid small{color:var(--mut)}
 .catq{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;margin-bottom:8px;background:var(--card);color:inherit}
 .catl{overflow:auto;flex:1;margin:0;padding:0;list-style:none}
 .catl li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}
@@ -374,6 +374,8 @@ const DEPTS=[
 ['טיפוח ותינוקות','🧴',/(שמפו|סבון|משחת שיניים|מברשת שיניים|משחת|דאודורנט|קרם|תחליב|גילוח|טיטול|חיתול|מטרנה|סימילאק|נוטרילון|מחית|פמפרס|האגיס|פלסטר|צמר גפן|מקלוני|לחות|צבע לשיער|שיער)/],
 ];
 const OTHER=['שונות','🛒'];
+// department pictures Avi chose (site/cat/d<index>.jpg); the rest keep their emoji
+const CATIMG=new Set([0,1,3,4,5,6,7,9,10,11]);
 let DEPT=null;
 function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const n=D.products[i][1];const k=DEPTS.findIndex(x=>x[2].test(n));return d[i]=k}
 function avgPrice(i){const v=D.prices[i].filter(Boolean).map(unitPrice);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
@@ -386,7 +388,7 @@ function drawCatalog(){
     for(let i=0;i<D.products.length;i++){if(carried(i)<1||!pass(prod(i)))continue;const k=deptOf(i);cnt[k<0?DEPTS.length:k]++}
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><h3 id="cath">קטלוג לפי מחלקות</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי בכל הקטלוג" value="${esc(CAT.q)}">
-      <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}"><b>${x[1]}</b>${esc(x[0])}<br><small>${cnt[k]} מוצרים</small></button>`:'').join('')}</div></div>`;
+      <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}">${CATIMG.has(k)?`<img src="cat/d${k}.jpg" alt="" loading="lazy">`:`<b>${x[1]}</b>`}${esc(x[0])}<br><small>${cnt[k]} מוצרים</small></button>`:'').join('')}</div></div>`;
   }else{
     const words=CAT.q.replace(/["'׳״`]/g,'').split(/\s+/).filter(Boolean);const all_=CAT.dep==='all';const hits=[];
     for(let i=0;i<D.products.length;i++){
