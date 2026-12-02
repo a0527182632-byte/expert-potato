@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796200456">
+<meta name="smartcart-build" content="1796201123">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -206,6 +206,7 @@ main{padding-top:10px;gap:14px}
         <option value="3">בד"ץ</option>
       </select>
     </div>
+    <button class="acct" id="scAcct" hidden aria-label="חשבון"></button>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" id="t-list" aria-selected="true">הרשימה שלי</button>
@@ -256,7 +257,12 @@ const DEFQ=[['חלב 3%',2,/חלב.*3%.*1 ?ל/],['לחם אחיד',1],['ביצי
 const QUICK=['חלב','לחם','ביצים','גבינה לבנה','שמנת','קמח','סוכר','מים מינרליים','ביסלי','חומוס'];
 let st={list:null,k:true,lvl:2,unk:true,mode:'store',city:'ירושלים'};
 try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={...st,...s}}catch(e){}
-const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}window.SCSync&&SCSync.saved(st)};
+// used by the account sync (end of page): read the state, and take the list and settings saved in the Google account
+window.scState={get:()=>st,set:async s=>{const c0=st.city,m0=st.mode,me=st.me;st={...st,...s};if(me)st.me=me;else delete st.me;
+  try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}
+  if(!IDX||!D)return;if(!IDX.cities.some(c=>c.city===st.city))st.city=c0;
+  try{if(st.city!==c0||st.mode!==m0)await loadCity(st.mode==='online'?ONLINE:st.city);if(!Array.isArray(st.list))st.list=defaultList();all()}catch(e){}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nis=v=>'₪'+v.toFixed(2);
@@ -644,5 +650,102 @@ function openSheet(){
 fab.addEventListener('contextmenu',e=>{e.preventDefault();setPick(false);openSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(picking)setPick(false);else if(sheet)closeSheet()}});
 }
+}
+</script>
+
+<!-- SmartCart account: sign in with Google, and the list and settings sync between the phone app and the site (Firebase).
+     Active only on the published site when firebase-config.json exists next to the page. -->
+<style>
+.acct{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;color:var(--green)}
+.acct[hidden]{display:none}
+.acct img{width:100%;height:100%;object-fit:cover}
+.acct svg{width:22px;height:22px}
+.acct.on{border-color:var(--green);border-width:2px}
+.acct-pop{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 64px);inset-inline-end:max(4vw,16px);width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:16px;font-size:15px;line-height:1.5}
+.acct-pop h3{margin:0 0 6px;font-size:17px;padding-inline-end:28px}
+@media(max-width:600px){.acct{width:34px;height:34px}.acct svg{width:20px;height:20px}.toprow:has(.acct:not([hidden])) .kosher b{display:none}}
+.acct-pop p{margin:0 0 12px}
+.acct-pop .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:#1f1f1f;font:inherit;font-weight:700;cursor:pointer}
+.acct-pop .gbtn svg{width:20px;height:20px}
+.acct-pop .lnk{background:none;border:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;padding:8px 0 0}
+.acct-pop .err{color:#c62828;margin-top:10px}
+.acct-pop .x{position:absolute;top:8px;inset-inline-end:10px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit}
+</style>
+<script type="module">
+const btn=document.getElementById('scAcct');
+const APP=window.SmartCartApp;
+let cfg=null;
+if(btn&&/^https:/.test(location.protocol)&&window.parent===window){
+  try{const r=await fetch('firebase-config.json',{cache:'no-cache'});if(r.ok)cfg=await r.json()}catch(e){}
+}
+if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
+  const G='https://www.gstatic.com/firebasejs/12.6.0/';
+  const ICON_USER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+  const ICON_G='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  btn.innerHTML=ICON_USER;btn.hidden=false;
+  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='';
+  // what is synced: the list and the settings, not this device's GPS position
+  const KEYS=['list','k','lvl','unk','mode','city','home'];
+  const pick=s=>{const o={};KEYS.forEach(k=>{if(s&&s[k]!==undefined)o[k]=s[k]});return JSON.stringify(o)};
+  const ref=()=>F.doc(db,'users',user.uid);
+  async function push(j){
+    last=j;
+    try{await F.setDoc(ref(),{state:j,updated:F.serverTimestamp(),from:APP?'app':'site'})}
+    catch(e){err='לא הצלחתי לשמור את הרשימה בחשבון ('+(e.code||e.message)+')';draw()}
+  }
+  window.SCSync={saved(s){if(!user||last===null)return;const j=pick(s);if(j===last)return;clearTimeout(timer);timer=setTimeout(()=>push(j),700)}};
+  function follow(){
+    if(unsub){unsub();unsub=null}
+    last=null;if(!user)return;
+    unsub=F.onSnapshot(ref(),snap=>{
+      if(snap.metadata.hasPendingWrites)return;
+      const d=snap.data();
+      if(!d||!d.state){push(pick(window.scState.get()));return} // first sign-in anywhere: the account starts from this device's list
+      if(d.state===last)return;
+      last=d.state;
+      try{window.scState.set(JSON.parse(d.state))}catch(e){}
+    },e=>{err='לא הצלחתי לקרוא את הרשימה מהחשבון ('+(e.code||e.message)+')';draw()});
+  }
+  function draw(){
+    btn.classList.toggle('on',!!user);
+    btn.innerHTML=user&&user.photoURL?'<img alt="" referrerpolicy="no-referrer" src="'+esc(user.photoURL)+'">':ICON_USER;
+    btn.title=user?'מחובר: '+(user.email||user.displayName||''):'כניסה עם חשבון Google';
+    if(!pop)return;
+    const e=err?'<p class="err">'+esc(err)+'</p>':'';
+    pop.innerHTML='<button class="x" aria-label="סגירה">×</button>'+(user
+      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p><button class="lnk" data-out>התנתקות</button>'
+      :'<h3>כניסה לחשבון</h3><p>התחבר עם חשבון Google, והרשימה שלך תהיה זהה בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
+    pop.querySelector('.x').onclick=close;
+    const i=pop.querySelector('[data-in]'),o=pop.querySelector('[data-out]');
+    if(i)i.onclick=signIn;
+    if(o)o.onclick=async()=>{err='';await A.signOut(auth);if(APP&&APP.googleSignOut)APP.googleSignOut();close()};
+  }
+  function close(){if(pop){pop.remove();pop=null}}
+  btn.onclick=()=>{if(pop){close();return}pop=document.createElement('div');pop.className='acct-pop';pop.setAttribute('role','dialog');document.body.appendChild(pop);draw()};
+  document.addEventListener('click',e=>{const w=e.composedPath();if(pop&&!w.includes(pop)&&!w.includes(btn))close()});
+  async function signIn(){
+    err='';
+    if(APP){
+      // Google does not allow its sign-in page inside an app's web view: the app shows the phone's own Google account picker
+      if(typeof APP.googleSignIn!=='function'){err='צריך לעדכן את האפליקציה כדי להתחבר. הורד את הגרסה החדשה מהאתר.';draw();return}
+      APP.googleSignIn(cfg.webClientId||'');return;
+    }
+    const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    try{await A.signInWithPopup(auth,p)}
+    catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){err='הכניסה לא הצליחה ('+(e.code||e.message)+')';draw()}}
+  }
+  window.scGoogleToken=async(tok,why)=>{
+    if(!tok){if(why&&why!=='cancel'){err='הכניסה לא הצליחה ('+why+')';draw()}return}
+    try{await A.signInWithCredential(auth,A.GoogleAuthProvider.credential(tok))}
+    catch(e){err='הכניסה לא הצליחה ('+(e.code||e.message)+')';draw()}
+  };
+  try{
+    const [a,f,{initializeApp}]=await Promise.all([import(G+'firebase-auth.js'),import(G+'firebase-firestore.js'),import(G+'firebase-app.js')]);
+    A=a;F=f;
+    const app=initializeApp(cfg.firebase);
+    auth=A.getAuth(app);db=F.getFirestore(app);
+    A.onAuthStateChanged(auth,u=>{user=u;if(u)err='';follow();draw()});
+  }catch(e){btn.hidden=true;console.warn('SmartCart account unavailable',e)}
 }
 </script>

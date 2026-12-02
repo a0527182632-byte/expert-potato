@@ -1,7 +1,9 @@
 package il.smartcart.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -111,9 +113,15 @@ public class ShopActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String sc = u.getScheme();
+                if (isGoogleSignIn(u)) { googleBlocked(); return true; }
                 if ("http".equals(sc) || "https".equals(sc)) return false; // stay inside: sign-in and payment pages too
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView v, String url, Bitmap icon) {
+                if (isGoogleSignIn(Uri.parse(url))) { v.stopLoading(); if (v.canGoBack()) v.goBack(); googleBlocked(); }
             }
 
             @Override
@@ -134,6 +142,26 @@ public class ShopActivity extends Activity {
                 runOnUiThread(() -> web.loadUrl(url));
             }).start();
         }
+    }
+
+    static boolean isGoogleSignIn(Uri u) {
+        String h = u.getHost();
+        return h != null && (h.equals("accounts.google.com") || h.startsWith("accounts.google."));
+    }
+
+    /**
+     * Google refuses its sign-in page inside apps' web views (error 403 disallowed_useragent), and a store
+     * signed in through Chrome would not share its cart with the app. Explain instead of showing Google's error.
+     */
+    private void googleBlocked() {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("כניסה עם Google לא אפשרית כאן")
+            .setMessage("Google לא מאפשרת להתחבר עם חשבון Google בתוך אפליקציות אחרות.\n\n"
+                + "באתר הרשת בחרו כניסה עם מספר טלפון (קוד ב-SMS) או עם מייל וסיסמה. "
+                + "צריך להתחבר רק פעם אחת: SmartCart זוכרת את הכניסה בפעם הבאה.")
+            .setPositiveButton("הבנתי", null)
+            .show();
     }
 
     private static String fetch(String u) {
