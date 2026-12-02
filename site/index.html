@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796241457">
+<meta name="smartcart-build" content="1796241690">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -269,7 +269,7 @@ const nis=v=>'₪'+v.toFixed(2);
 let IDX=null,D=null,BC={};const cache={};
 // product view: {i, bc, n, b, s, kg, k, sup}
 // barcodes from a mehadrin chain's catalog (Yesh Chesed branch 300) count as mehadrin
-let KX=null;const KX_SUP='נמכר ברשת יש חסד (מהדרין)';
+let KX=null;const KX_SUP='מהדרין';
 async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
