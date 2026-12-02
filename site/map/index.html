@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מפת SmartCart</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#06222e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plant control-room wiring board, separate from the app
+   IDEA every box is a real part or outside service, every pipe says exactly what goes through it
+   PICTURE the full system: your devices, Claude, GitHub, Google and outside sites, lines glowing by real signals
+   COLOUR ice ground, deep ink, green/amber/red states; outside services get a dashed edge
+   TYPE Heebo 800 titles, Heebo 400/500 text
+   LAYOUT laptop: finding, map full width, details beside it on wide screens; phone: finding, tall map, details below */
+:root{color-scheme:light;--bg:#e6f2f6;--card:#ffffff;--ink:#06222e;--mute:#4d6672;--line:#b8ccd4;--ok:#16834a;--warn:#c27a00;--bad:#d42a2a;--off:#93a5ad;--idle:#2b5a6e;--panel:#f6fbfc;--ext:#eef3f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#06222e;--card:#0d3140;--ink:#e6f2f6;--mute:#9fb8c2;--line:#2a4d5c;--ok:#3ccf7f;--warn:#ffb636;--bad:#ff5a5a;--off:#5f7883;--idle:#8fc2d6;--panel:#0a2a37;--ext:#0a2733}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#06222e;--card:#0d3140;--ink:#e6f2f6;--mute:#9fb8c2;--line:#2a4d5c;--ok:#3ccf7f;--warn:#ffb636;--bad:#ff5a5a;--off:#5f7883;--idle:#8fc2d6;--panel:#0a2a37;--ext:#0a2733}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:20px 8px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.08;letter-spacing:-.01em;margin:0 0 6px}
+.finding{font-size:18px;font-weight:500;margin:0;max-width:70ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--off);flex:none;display:inline-block}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 16px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .ex{width:18px;height:12px;border:2px dashed var(--mute);border-radius:3px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:40px}
+@media(min-width:1800px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
+.board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.board svg{display:block;width:100%;height:auto}
+.blk,.ehit{cursor:pointer}
+.blk rect.box{fill:var(--card);stroke:var(--line);stroke-width:2}
+.blk.ext rect.box{fill:var(--ext);stroke:var(--mute);stroke-dasharray:9 6}
+.blk:hover rect.box,.blk.sel rect.box{stroke:var(--ink);stroke-width:3}
+.blk text{fill:var(--ink);direction:rtl}
+.blk .t{font-weight:800}
+.blk .s,.blk .k{fill:var(--mute)}
+.edge{fill:none;stroke-width:4;stroke-linecap:round}
+.edge.sel{stroke-width:9;stroke-opacity:.45}
+.ehit{fill:none;stroke:transparent;stroke-width:22}
+.flow{fill:none;stroke-width:4;stroke-dasharray:4 18;stroke-linecap:round;animation:flow 1.6s linear infinite;pointer-events:none}
+.flow.bad{animation-duration:3.5s}
+.elabel{font-size:15px;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:6px;pointer-events:none}
+@keyframes flow{to{stroke-dashoffset:-44}}
+@keyframes pulse{50%{opacity:.25}}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.flow,.pulse{animation:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+@media(min-width:1800px){.panel{position:sticky;top:12px}}
+.panel h2{margin:0 0 4px;font-size:24px;font-weight:800;line-height:1.15}
+.panel .lvl{display:inline-flex;align-items:center;gap:8px;font-weight:700;margin-bottom:8px}
+.panel h3{font-size:15px;margin:16px 0 6px;color:var(--mute);font-weight:700}
+.panel p{margin:0 0 8px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:15px;margin:8px 0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.sig{list-style:none;margin:0;padding:0}
+.sig li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.sig li button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sig small{display:block;color:var(--mute);font-size:13px}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;margin-inline-start:6px;white-space:nowrap;border:1px solid var(--line);color:var(--mute)}
+.tag.live{border-color:var(--ok);color:var(--ok)}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>מפת SmartCart</h1>
+      <p class="finding" id="finding">בודק את המערכת…</p>
+    </div>
+    <div class="meta">
+      <span class="pill" id="checked"><span class="dot"></span>עוד לא נבדק</span>
+      <button id="refresh" type="button">בדוק עכשיו</button>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--ok)"></i>עובד</span>
+    <span><i class="dot" style="background:var(--warn)"></i>לתשומת לב</span>
+    <span><i class="dot" style="background:var(--bad)"></i>מתקשה</span>
+    <span><i class="dot" style="background:var(--idle)"></i>אין סימן חי</span>
+    <span><i class="dot" style="background:var(--off)"></i>לא פעיל עדיין</span>
+    <span><i class="ex"></i>שירות חיצוני</span>
+    <span>לחיצה על קובייה או על קו מראה בדיוק מה עובר בו</span>
+  </div>
+</header>
+<main class="band wrap">
+  <div class="board"><svg id="map" role="img" aria-label="מפת חלקי SmartCart, השירותים החיצוניים והחיבורים ביניהם"></svg></div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H = 3600e3;
+const ago = t => { if (!t) return 'לא ידוע'; const m = Math.round((Date.now() - t) / 60000); if (m < 2) return 'עכשיו'; if (m < 60) return `לפני ${m} דקות`; const h = Math.round(m / 60); if (h < 48) return h === 1 ? 'לפני שעה' : `לפני ${h} שעות`; return `לפני ${Math.round(h / 24)} ימים`; };
+const clock = t => t ? new Date(t).toLocaleString('he-IL', {timeZone:'Asia/Jerusalem', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+const day = t => clock(t).split(' ')[0].replace(',', '');
+// generated_at from the PC is Israel local time without a zone
+const ilTime = s => { if (!s) return 0; const m = +s.slice(5, 7); return Date.parse(s + (m >= 4 && m <= 10 ? '+03:00' : '+02:00')); };
+const RANK = {bad:4, warn:3, ok:2, idle:1, off:0};
+const worst = (...l) => l.reduce((a, b) => RANK[b] > RANK[a] ? b : a, 'off');
+const byAge = (t, okH, warnH) => !t ? 'warn' : (Date.now() - t < okH * H ? 'ok' : Date.now() - t < warnH * H ? 'warn' : 'bad');
+const runLvl = r => !r ? 'warn' : r.status !== 'completed' ? 'ok' : r.conclusion === 'success' ? 'ok' : r.conclusion === 'failure' ? 'bad' : 'warn';
+const runTxt = r => !r ? 'אין מידע' : r.status !== 'completed' ? 'רץ עכשיו' : r.conclusion === 'success' ? 'הצליח' : r.conclusion === 'failure' ? 'נכשל' : r.conclusion;
+const LVL_TXT = {ok:'עובד', warn:'לתשומת לב', bad:'מתקשה', idle:'אין סימן חי', off:'לא פעיל עדיין'};
+const KIND = {you:'אצלך', claude:'Claude', gh:'GitHub', google:'Google · חיצוני', ext:'חיצוני'};
+
+const CHAINS = [
+  {n:'רמי לוי', h:'www.rami-levy.co.il', k:'ok', note:'מילוי עגלה בנוי. תוקן באפליקציה ב-2.12, מחכה לבדיקה שלך.'},
+  {n:'מהדרין אונליין', h:'www.mehadrinonline.co.il', k:'warn', note:'האתר חוסם הוספה אוטומטית. אפשר לשמור את המחירים מהאתר להשוואה.'},
+  {n:'אקספרס מהדרין', h:'www.expressmehadrin.co.il', k:'warn', note:'בנוי כמו מהדרין אונליין, עוד לא נבדק.'},
+  {n:'חצי חינם', h:'shop.hazi-hinam.co.il', k:'ok', note:'מילוי עגלה בנוי.'},
+  {n:'שופרסל', h:'www.shufersal.co.il', k:'warn', note:'נחסם אצלך בסינון כשנבדק מהמחשב.'},
+  {n:'ויקטורי', h:'www.victoryonline.co.il', k:'warn', note:'החיפוש באתר נחסם אצלך בסינון.'},
+  {n:'יוחננוף', h:'yochananof.co.il', k:'warn', note:'נחסם אצלך בסינון כשנבדק מהמחשב.'},
+  {n:'קרפור', h:'www.carrefour.co.il', k:'bad', note:'האתר מחזיר חסימה (403) לכל כלי אוטומטי.'}
+];
+const PORTALS = [
+  {n:'פורטל Cerberus (רמי לוי, יוחננוף, אושר עד ועוד)', h:'url.publishedprices.co.il'},
+  {n:'פורטל המחירים של שופרסל', h:'prices.shufersal.co.il'}
+];
+
+// blocks. k: kind. d/p: centre in desktop (1500x880) and phone (620x1330) layouts
+const B = {
+  portals:{t:'פורטלי מחירים', k:'ext', d:[1340,100], p:[455,90],
+    what:'האתרים שבהם הרשתות מפרסמות כל יום את כל המחירים והמבצעים, לפי חוק שקיפות המחירים.',
+    where:'url.publishedprices.co.il, prices.shufersal.co.il ופורטלים של שאר הרשתות.',
+    known:['פתוחים רק מכתובת בישראל, לכן ההורדה רצה מהמחשב שלך.','הכניסה של Cerberus דרך FTP נכשלת (504); ההורדה עוברת דרך אתר הפורטל.']},
+  pc:{t:'המחשב שלך', k:'you', d:[1050,100], p:[165,90],
+    what:'כל בוקר ב-07:00 מוריד את קבצי המחירים, מכניס למאגר מקומי ומכין קובץ מחירים לכל עיר.',
+    where:'C:\\Users\\USER\\Documents\\smartcart-parser, משימה "SmartCart daily prices".',
+    known:['הסינון אצלך חוסם את github.com, לכן המחשב לא מעלה בעצמו.','את המחשב עצמו אי אפשר לראות מכאן; המצב נלמד מזמן הקובץ.']},
+  upload:{t:'העלאת המחירים', k:'claude', d:[760,100], p:[165,255],
+    what:'משימה מתוזמנת של Claude קוראת את קבצי המחירים מהמחשב שלך ומעלה אותם לענף data במאגר.',
+    where:'משימה "SmartCart העלאת מחירים יומית" (09:13, 12:13, 17:13 שעון ישראל).',
+    known:['עובדת רק כשהמחשב דלוק ומחובר לאפליקציית Claude.']},
+  meta:{t:'WhatsApp של Meta', k:'ext', d:[1340,300], p:[455,1245],
+    what:'השירות הרשמי של וואטסאפ לעסקים, שדרכו הבוט אמור לקבל ולשלוח הודעות. החיבור מהאינטרנט למחשב עובר דרך ngrok.',
+    where:'Meta WhatsApp Cloud API, כתובת ngrok קבועה.', known:['ההרשמה כמפתח ב-Meta נחסמה; ניסיון חוזר ב-5.12.']},
+  bot:{t:'בוט וואטסאפ', k:'you', d:[1050,300], p:[455,1080],
+    what:'תוכנה במחשב שלך שמבינה הודעות כמו "תוסיף חלב", שומרת רשימה משותפת ועונה מה הכי זול.',
+    where:'smartcart_bot במחשב, רשימות ב-data\\bot_lists.db.', known:['עוד לא מחובר לוואטסאפ, ולכן לא פעיל.','הרשימה שלו נפרדת מהרשימה באפליקציה.']},
+  repo:{t:'מאגר הקוד', k:'gh', d:[760,300], p:[165,420],
+    what:'המקום שבו שמור כל הקוד של האתר והאפליקציה (ענף main) והמחירים (ענף data).',
+    where:'github.com/a0527182632-byte/expert-potato', known:[]},
+  firebase:{t:'Firebase', k:'google', d:[470,300], p:[455,750],
+    what:'מסד הנתונים של Google ששומר את הרשימה שלך, כדי שאותה רשימה תופיע באתר ובטלפון.',
+    where:'פרויקט smartcart-39c30, אוסף users לפי החשבון שלך.', known:[]},
+  gauth:{t:'כניסה עם Google', k:'google', d:[180,300], p:[455,915],
+    what:'מסך הכניסה של Google. מחזיר אסימון כניסה שמזהה אותך, בלי סיסמה שעוברת דרך SmartCart.',
+    where:'accounts.google.com; בטלפון דרך מנהל החשבונות של אנדרואיד.', known:['Google לא מרשה להיכנס איתו בתוך אתרי הרשתות שבאפליקציה.']},
+  yesh:{t:'קטלוג יש חסד', k:'ext', d:[1340,470], p:[455,255],
+    what:'קובץ הקטלוג של יש חסד סניף 300 ששלחת. ממנו נבנתה רשימת המוצרים שמסומנים מהדרין.',
+    where:'נשמר באתר כ-kosher-extra.json.', known:['זה קובץ חד פעמי; הוא לא מתעדכן לבד.']},
+  editing:{t:'Claude: שינויים', k:'claude', d:[1050,470], p:[455,420],
+    what:'כל שינוי שאתה מבקש (בצ\'אט, בחדר העריכה או בכפתור העיפרון) Claude כותב בקוד ומעלה כשינוי למאגר.',
+    where:'חדר העריכה ב-Claude, הצ\'אט של הפרויקט.', known:['אין סימן חי שאפשר לקרוא מכאן.']},
+  actions:{t:'בנייה ופרסום', k:'gh', d:[760,470], p:[165,585],
+    what:'מכונות של GitHub שמרכיבות את האתר, בונות את האפליקציה ובודקות את המצב לבד.',
+    where:'GitHub Actions: Publish site, Build Android app, System map status.', known:[]},
+  pages:{t:'האתר', k:'gh', d:[470,470], p:[165,750],
+    what:'השרת של GitHub שמגיש את האתר, קבצי המחירים, סקריפט מילוי העגלה וקובץ האפליקציה.',
+    where:'a0527182632-byte.github.io/expert-potato', known:['github.io פתוח אצלך גם כש-github.com חסום.']},
+  app:{t:'האפליקציה שלך', k:'you', d:[180,470], p:[165,915],
+    what:'מה שאתה פותח בטלפון או במחשב: הרשימה, ההשוואה והמחירים. האפליקציה בטלפון טוענת את האתר.',
+    where:'אפליקציית SmartCart באנדרואיד, או האתר בדפדפן.', known:[]},
+  places:{t:'מפות: מיקום סניפים', k:'ext', d:[1340,640], p:[455,585],
+    what:'Google Places ו-OpenStreetMap, שמהם נלקח המיקום המדויק של כל סניף.',
+    where:'הורץ פעם אחת מהמחשב שלך; נשמר באתר כ-branches.json.', known:['902 מתוך 930 סניפים קיבלו מיקום מדויק.','מפתח Google מחקת; זה לא רץ שוב לבד.']},
+  cart:{t:'מילוי עגלה', k:'you', d:[180,640], p:[165,1080],
+    what:'כשאתה לוחץ "הזמן", נפתח אתר הרשת, אתה נכנס לחשבון, והסקריפט מוסיף את המוצרים. התשלום תמיד אצלך.',
+    where:'cart.js מהאתר, בתוך האפליקציה או בתוסף כרום במחשב.', known:CHAINS.map(c => `${c.n}: ${c.note}`)},
+  shops:{t:'אתרי הקניות', k:'ext', d:[180,800], p:[165,1245],
+    what:'אתרי הקנייה של הרשתות, שאליהם מתמלאת העגלה. הבדיקה כאן היא האם האתר נפתח מהמכשיר שעליו פתוחה המפה.',
+    where:CHAINS.map(c => c.h).join(', '), known:[]}
+};
+
+// connections: what exactly goes through each line
+const E = [
+  {a:'portals', b:'pc', lab:'קבצי מחירים', what:'קבצי Stores, PriceFull ו-PromoFull (XML דחוס) של כל רשת: כל הסניפים, כל המוצרים לפי ברקוד, מחירים ומבצעים.', how:'הורדה מהאינטרנט בישראל', when:'כל בוקר 07:00'},
+  {a:'pc', b:'upload', lab:'מחירים לפי עיר', what:'index.json ועוד קובץ city-N.json לכל עיר (33 קבצים, כ-165MB): לכל מוצר ורשת מחיר חציוני, מבצע זול, מספר סניפים.', how:'Claude קורא את התיקייה data\\web במחשב, קובץ אחד בכל פעם', when:'09:13, 12:13, 17:13'},
+  {a:'upload', b:'repo', lab:'ענף data', what:'אותם קבצי מחירים, כגרסה חדשה בענף data.', how:'שמירה (commit) מ-Claude, ואחריה הפעלת הפרסום', when:'אחרי כל העלאה'},
+  {a:'pc', b:'bot', ph:false, lab:'מחירים מקומיים', what:'הבוט קורא את אותם קבצי city-N.json ישירות מהדיסק.', how:'קריאת קבצים במחשב', when:'בכל הודעה'},
+  {a:'bot', b:'meta', lab:'הודעות', two:true, what:'הודעות וואטסאפ נכנסות ותשובות יוצאות.', how:'ngrok מעביר את הבקשות מהאינטרנט למחשב', when:'לא פעיל עדיין'},
+  {a:'yesh', b:'editing', lab:'קובץ קטלוג', what:'קובץ הקטלוג ששלחת (7,852 ברקודים).', how:'שלחת ל-Claude בצ\'אט', when:'פעם אחת, 2.12'},
+  {a:'places', b:'editing', lab:'מיקומים', what:'קו רוחב וקו אורך לכל סניף, לפי הכתובת שבקובץ Stores.', how:'סקריפט שרץ במחשב שלך, Claude שמר את התוצאה', when:'פעם אחת, 2.12'},
+  {a:'editing', b:'repo', lab:'קוד', what:'שינויי קוד באתר, באפליקציה ובסקריפט העגלה, וגם kosher-extra.json ו-branches.json.', how:'שינוי (PR) שאתה מאשר, ואז מיזוג לענף main', when:'כשאתה מבקש שינוי'},
+  {a:'repo', b:'actions', lab:'כל שינוי מפעיל', what:'כל עדכון ב-main או ב-data מפעיל פרסום; שינוי בקוד האפליקציה מפעיל בנייה; בדיקת מצב רצה כל חצי שעה.', how:'GitHub Actions', when:'אוטומטי'},
+  {a:'actions', b:'pages', lab:'אתר מורכב', what:'האתר (index.html), תיקיית data עם המחירים, cart.js, branches.json, kosher-extra.json, smartcart.apk, status.json והמפה הזו.', how:'דחיפה לענף gh-pages', when:'אחרי כל פרסום'},
+  {a:'pages', b:'app', lab:'דף ומחירים', what:'הדף עצמו, ואחר כך רק קבצי המחירים של העיר שבחרת, הסניפים ורשימת המהדרין.', how:'הורדה בכל פתיחה (בטלפון: לפי חותמת גרסה)', when:'בכל פתיחה'},
+  {a:'app', b:'gauth', lab:'כניסה', two:true, what:'בקשת כניסה יוצאת; חוזר אסימון כניסה (לא סיסמה).', how:'חלון Google באתר, מנהל החשבונות בטלפון', when:'בכניסה'},
+  {a:'gauth', b:'firebase', lab:'אסימון', what:'האסימון מ-Google עובר ל-Firebase, שמזהה אותך לפי מספר חשבון.', how:'Firebase Auth', when:'בכניסה'},
+  {a:'app', b:'firebase', lab:'הרשימה שלך', two:true, what:'הרשימה, הכמויות, רמת הכשרות, המצב (חנות/אונליין), העיר ומיקום הבית. לא המיקום מה-GPS.', how:'Firestore, מסמך users/החשבון שלך', when:'בכל שמירה ובכל פתיחה'},
+  {a:'app', b:'cart', lab:'הזמנה', what:'רשימת ברקודים, שמות וכמויות של הרשת שבחרת (#smartcart= בכתובת).', how:'נפתח בתוך האפליקציה או בדפדפן עם התוסף', when:'בלחיצה על הזמן'},
+  {a:'pages', b:'cart', ph:false, lab:'cart.js', what:'סקריפט מילוי העגלה, הגרסה העדכנית.', how:'האפליקציה מורידה אותו בכל הזמנה', when:'בכל הזמנה'},
+  {a:'cart', b:'shops', lab:'מוצרים לעגלה', two:true, what:'יוצא: חיפוש לפי ברקוד והוספה לעגלה. חוזר: מחירים שנשמרו מהאתר (#shopprices=) להשוואה.', how:'השירותים של האתר עצמו, בחשבון שלך', when:'בכל הזמנה'}
+];
+E.forEach((e, i) => e.id = 'e' + i);
+
+let S = {chains:[], portals:[]}, sel = {t:'b', id:'pc'}, lastCheck = 0;
+const bust = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+const getJSON = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.json() : null; } catch { return null; } };
+const getText = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.text() : null; } catch { return null; } };
+// can this device open the site? (no-cors: only reachable or not)
+const reach = async host => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000); try { await fetch(`https://${host}/favicon.ico?t=${Date.now()}`, {mode:'no-cors', cache:'no-store', signal:c.signal}); return true; } catch { return false; } finally { clearTimeout(tm); } };
+
+async function check() {
+  $('#finding').textContent = 'בודק את המערכת…';
+  const [status, index, branches, kosher, cart, fbcfg, fs, ga, gh, ...rest] = await Promise.all([
+    getJSON('../status.json'), getJSON('../data/index.json'), getJSON('../branches.json'), getJSON('../kosher-extra.json'),
+    getText('../cart.js'), getJSON('../firebase-config.json'), reach('firestore.googleapis.com'), reach('accounts.google.com'), reach('github.com'),
+    ...CHAINS.map(c => reach(c.h)), ...PORTALS.map(p => reach(p.h))
+  ]);
+  S = {status, index, branches, kosher, cart, fbcfg, fs, ga, gh, chains:rest.slice(0, CHAINS.length), portals:rest.slice(CHAINS.length)};
+  lastCheck = Date.now();
+  render();
+}
+
+// state of every block. sig: [text, level, live, sub]
+function evaluate() {
+  const st = S.status, r = st?.runs || {}, R = {};
+  const gen = ilTime(S.index?.generated_at), dataAt = Date.parse(st?.branches?.data?.at || '') || 0;
+  const genL = S.index ? byAge(gen, 30, 54) : 'bad';
+  const stSig = [st ? `בדיקת GitHub האחרונה ${ago(Date.parse(st.at))}` : 'בדיקת GitHub עוד לא רצה', st && Date.now() - Date.parse(st.at) < 2 * H ? 'ok' : 'warn', true, 'רצה כל חצי שעה ובכל פרסום'];
+  const pOk = S.portals.filter(Boolean).length;
+  R.portals = {l: genL, s: S.index ? `ענו בהורדה של ${day(gen)}` : 'אין הורדה',
+    sig: [[S.index ? `ההורדה האחרונה הצליחה ${ago(gen)}` : 'אין קובץ מחירים', genL, true, 'נלמד מזמן הקובץ שהמחשב הכין'],
+      ...PORTALS.map((p, i) => [`${p.n} ${S.portals[i] ? 'נפתח' : 'לא נפתח'} מהמכשיר הזה`, S.portals[i] ? 'ok' : 'idle', true, `${p.h}. מחוץ לישראל זה צפוי להיחסם.`])]};
+  R.pc = {l: genL, s: S.index ? `מחירים מ-${clock(gen)}` : 'אין קובץ מחירים',
+    sig: [[S.index ? `ההורדה האחרונה: ${ago(gen)}` : 'לא נמצא קובץ מחירים באתר', genL, true, S.index ? `${clock(gen)} שעון ישראל. תקין עד 30 שעות.` : ''],
+      [S.gh ? 'github.com נפתח מהמכשיר הזה' : 'github.com חסום מהמכשיר הזה', S.gh ? 'ok' : 'warn', true, 'בגלל זה המחשב לא מעלה מחירים בעצמו']]};
+  R.upload = {l: st ? byAge(dataAt, 30, 54) : 'warn', s: dataAt ? `הועלה ${ago(dataAt)}` : 'אין מידע',
+    sig: [[dataAt ? `העלאה אחרונה לענף data: ${ago(dataAt)}` : 'אין מידע על ענף data', st ? byAge(dataAt, 30, 54) : 'warn', true, st?.branches?.data?.msg || ''], stSig]};
+  R.meta = {l:'off', s:'לא מחובר', sig: [['עוד לא נפתח חשבון', 'off', false]]};
+  R.bot = {l:'off', s:'לא פעיל עדיין', sig: [['עוד לא מחובר לוואטסאפ', 'off', false]]};
+  const prs = st?.prs || [];
+  R.repo = {l: st ? (prs.length > 3 ? 'warn' : 'ok') : 'warn', s: st ? `${prs.length} שינויים מחכים` : 'אין מידע',
+    sig: [[`עדכון קוד אחרון: ${st?.branches?.main?.msg || 'אין מידע'}`, st ? 'ok' : 'warn', true, st ? ago(Date.parse(st.branches.main.at)) : ''],
+      [`שינויים פתוחים שמחכים לאישור: ${st ? prs.length : '?'}`, prs.length > 3 ? 'warn' : 'ok', true, prs.map(p => p.t).join(' · ')], stSig]};
+  R.actions = {l: st ? worst(runLvl(r.publish), runLvl(r.apk)) : 'warn', s: `פרסום ${runTxt(r.publish)}`,
+    sig: [[`פרסום אחרון: ${runTxt(r.publish)}`, runLvl(r.publish), true, r.publish ? `${ago(Date.parse(r.publish.at))}, ${clock(Date.parse(r.publish.at))}` : ''],
+      [`בניית האפליקציה האחרונה: ${runTxt(r.apk)}`, runLvl(r.apk), true, r.apk ? ago(Date.parse(r.apk.at)) : ''], stSig]};
+  const nCities = S.index?.cities?.length || 0;
+  R.pages = {l: worst(S.index ? 'ok' : 'bad', st ? runLvl(r.pages) : 'ok'), s: S.index ? `${nCities} ערים במחירים` : 'המחירים לא נטענים',
+    sig: [['האתר נפתח מהמכשיר הזה', 'ok', true], [S.index ? `קובץ המחירים נטען: ${nCities} ערים` : 'קובץ המחירים לא נטען', S.index ? 'ok' : 'bad', true],
+      [`הפצת האתר: ${runTxt(r.pages)}`, st ? runLvl(r.pages) : 'warn', true, r.pages ? ago(Date.parse(r.pages.at)) : '']]};
+  R.firebase = {l: !S.fbcfg ? 'bad' : S.fs ? 'ok' : 'bad', s: !S.fbcfg ? 'אין הגדרות' : S.fs ? 'נפתח מכאן' : 'חסום מכאן',
+    sig: [[S.fbcfg ? 'הגדרות Firebase קיימות באתר' : 'קובץ ההגדרות של Firebase חסר', S.fbcfg ? 'ok' : 'bad', true],
+      [S.fs ? 'שרת הרשימות של Google נפתח מהמכשיר הזה' : 'שרת הרשימות של Google חסום מהמכשיר הזה', S.fs ? 'ok' : 'bad', true, 'firestore.googleapis.com']]};
+  R.gauth = {l: S.ga ? 'ok' : 'bad', s: S.ga ? 'נפתח מכאן' : 'חסום מכאן', sig: [[S.ga ? 'מסך הכניסה של Google נפתח מהמכשיר הזה' : 'מסך הכניסה של Google חסום מהמכשיר הזה', S.ga ? 'ok' : 'bad', true, 'accounts.google.com']]};
+  const nK = S.kosher?.bc?.length || 0;
+  R.yesh = {l: nK ? 'idle' : 'bad', s: nK ? `${nK.toLocaleString('he-IL')} ברקודים` : 'הקובץ לא נטען', sig: [[nK ? `${nK.toLocaleString('he-IL')} ברקודים מסומנים מהדרין באתר` : 'הקובץ לא נטען מהאתר', nK ? 'ok' : 'bad', true]]};
+  const nB = S.branches?.length || 0;
+  R.places = {l: nB ? 'idle' : 'bad', s: nB ? `${nB} סניפים` : 'הקובץ לא נטען', sig: [[nB ? `${nB} סניפים עם מיקום באתר` : 'קובץ הסניפים לא נטען', nB ? 'ok' : 'bad', true]]};
+  R.editing = {l:'idle', s:'בקשות שינוי ממך', sig: [['זה בתוך Claude ואי אפשר לקרוא אותו מכאן', 'idle', false]]};
+  const apkAt = Date.parse(st?.apkfile?.at || '') || 0;
+  R.app = {l: S.index ? 'ok' : 'bad', s: apkAt ? `אפליקציה מ-${day(apkAt)}` : 'אתר ואפליקציה',
+    sig: [[`גרסת אפליקציה אחרונה: ${st?.apkfile?.msg || 'אין מידע'}`, apkAt ? 'ok' : 'warn', true, apkAt ? clock(apkAt) : '']]};
+  R.cart = {l: S.cart ? 'ok' : 'bad', s: S.cart ? `cart.js ${Math.round(S.cart.length / 1024)}KB` : 'הסקריפט חסר',
+    sig: [[S.cart ? 'סקריפט מילוי העגלה נטען מהאתר' : 'סקריפט מילוי העגלה לא נטען', S.cart ? 'ok' : 'bad', true]]};
+  const okN = S.chains.filter(Boolean).length;
+  R.shops = {l: okN === 0 ? 'bad' : okN < CHAINS.length ? 'warn' : 'ok', s: '',
+    sig: CHAINS.map((c, i) => [`${c.n} ${S.chains[i] ? 'נפתח' : 'לא נפתח'} מהמכשיר הזה`, S.chains[i] ? 'ok' : 'bad', true, c.h])};
+  return R;
+}
+// a line is as healthy as both ends; a line into something not running yet is off
+const edgeLvl = (e, R) => { const a = R[e.a].l, b = R[e.b].l; if (a === 'off' || b === 'off') return 'off'; const w = worst(a === 'idle' ? 'ok' : a, b === 'idle' ? 'ok' : b); return a === 'idle' && b === 'idle' ? 'idle' : w; };
+
+function render() {
+  const R = evaluate();
+  const phone = $('#map').parentElement.clientWidth < 900;
+  const [VW, VH, bw, bh, fs1, fs2] = phone ? [620, 1330, 250, 110, 23, 19] : [1500, 870, 250, 110, 23, 18];
+  const P = id => phone ? B[id].p : B[id].d;
+  const col = l => `var(--${l})`;
+  const side = (a, b) => { const [x, y] = P(a), [X, Y] = P(b); return Math.abs(X - x) * bh > Math.abs(Y - y) * bw ? [x + Math.sign(X - x) * bw / 2, y, 'h'] : [x, y + Math.sign(Y - y) * bh / 2, 'v']; };
+  let edges = '', labels = '';
+  for (const e of E) {
+    if (phone && e.ph === false) continue;
+    const l = edgeLvl(e, R);
+    const [x1, y1, o] = side(e.a, e.b), [x2, y2] = side(e.b, e.a);
+    const d = o === 'h' ? `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}` : `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
+    const on = sel.t === 'e' && sel.id === e.id;
+    edges += `<path class="edge${on ? ' sel' : ''}" d="${d}" stroke="${col(l)}" stroke-opacity="${on ? .45 : l === 'off' ? .7 : .28}"${l === 'off' ? ' stroke-dasharray="8 10"' : ''}/>`;
+    if (l !== 'off') {
+      edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-end="url(#ar-${l})"/>`;
+      if (e.two) edges += `<path class="flow ${l}" d="${d}" stroke="${col(l)}" marker-start="url(#ar-${l})" style="animation-direction:reverse"/>`;
+    }
+    edges += `<path class="ehit" data-e="${e.id}" d="${d}"><title>${esc(e.lab)}</title></path>`;
+    if (!phone && Math.hypot(x2 - x1, y2 - y1) > 90) labels += `<text class="elabel" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + (o === 'h' ? -12 : 5)}" text-anchor="${o === 'h' ? 'middle' : 'start'}" dx="${o === 'h' ? 0 : -10}">${esc(e.lab)}</text>`;
+  }
+  const marks = ['ok', 'warn', 'bad', 'idle', 'off'].map(l => `<marker id="ar-${l}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col(l)}"/></marker>`).join('');
+  const blocks = Object.keys(B).map(id => {
+    const [x, y] = P(id), r = R[id], c = col(r.l), b = B[id];
+    const mini = id === 'shops' ? CHAINS.map((ch, i) => `<circle cx="${x + bw / 2 - 26 - i * 26}" cy="${y + 30}" r="7" fill="${S.chains[i] ? 'var(--ok)' : 'var(--bad)'}"><title>${esc(ch.n)}</title></circle>`).join('') : '';
+    return `<g class="blk${b.k === 'ext' || b.k === 'google' ? ' ext' : ''}${sel.t === 'b' && sel.id === id ? ' sel' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(b.t)}: ${LVL_TXT[r.l]}">
+      <rect class="box" x="${x - bw / 2}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="12"/>
+      <rect x="${x + bw / 2 - 10}" y="${y - bh / 2}" width="10" height="${bh}" rx="5" fill="${c}"/>
+      <circle cx="${x - bw / 2 + 22}" cy="${y - bh / 2 + 22}" r="8" fill="${c}" class="${r.l === 'bad' ? 'pulse' : ''}"/>
+      <text class="k" x="${x + bw / 2 - 24}" y="${y - bh / 2 + 26}" font-size="${fs2 - 3}" text-anchor="start">${esc(KIND[b.k])}</text>
+      <text class="t" x="${x + bw / 2 - 24}" y="${y + 8}" font-size="${fs1}" text-anchor="start">${esc(b.t)}</text>
+      ${mini || `<text class="s" x="${x + bw / 2 - 24}" y="${y + 38}" font-size="${fs2}" text-anchor="start">${esc(r.s)}</text>`}
+    </g>`;
+  }).join('');
+  const svg = $('#map');
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+  svg.innerHTML = `<defs>${marks}</defs>${edges}${labels}${blocks}`;
+
+  const bad = Object.keys(R).filter(k => R[k].l === 'bad'), warn = Object.keys(R).filter(k => R[k].l === 'warn');
+  $('#finding').textContent = bad.length ? `מתקשה עכשיו: ${bad.map(k => B[k].t).join(', ')}.` + (warn.length ? ` לתשומת לב: ${warn.map(k => B[k].t).join(', ')}.` : '')
+    : warn.length ? `הכול עובד. לתשומת לב: ${warn.map(k => B[k].t).join(', ')}.` : 'הכול זורם כרגע.';
+  $('#checked').innerHTML = `<span class="dot" style="background:var(--${bad.length ? 'bad' : warn.length ? 'warn' : 'ok'})"></span>נבדק ב-${esc(clock(lastCheck).split(' ').pop())}`;
+  showPanel(R);
+}
+
+const li = ([t, l, live, sub]) => `<li><span class="dot" style="background:var(--${l})"></span><span>${esc(t)}${live ? '<span class="tag live">חי</span>' : '<span class="tag">ידוע</span>'}${sub ? `<small>${esc(sub)}</small>` : ''}</span></li>`;
+function showPanel(R) {
+  if (sel.t === 'e') {
+    const e = E.find(x => x.id === sel.id), l = edgeLvl(e, R);
+    $('#panel').innerHTML = `<h2>${esc(B[e.a].t)} ${e.two ? '⇄' : '←'} ${esc(B[e.b].t)}</h2>
+      <div class="lvl"><span class="dot" style="background:var(--${l})"></span>${LVL_TXT[l]}</div>
+      <dl class="kv"><dt>מה עובר</dt><dd>${esc(e.what)}</dd><dt>איך</dt><dd>${esc(e.how)}</dd><dt>מתי</dt><dd>${esc(e.when)}</dd></dl>
+      <h3>שני הצדדים עכשיו</h3><ul class="sig">${[e.a, e.b].map(id => `<li><span class="dot" style="background:var(--${R[id].l})"></span><span><button type="button" data-b="${id}">${esc(B[id].t)}</button>: ${LVL_TXT[R[id].l]}${R[id].s ? `<small>${esc(R[id].s)}</small>` : ''}</span></li>`).join('')}</ul>
+      <p class="note">הקו מקבל את הצבע של הצד החלש מבין השניים. לשיפור: כתוב ל-Claude "בקו ${esc(e.lab)}…".</p>`;
+    return;
+  }
+  const b = B[sel.id], r = R[sel.id];
+  const links = E.filter(e => e.a === sel.id || e.b === sel.id);
+  $('#panel').innerHTML = `<h2>${esc(b.t)}</h2>
+    <div class="lvl"><span class="dot" style="background:var(--${r.l})"></span>${LVL_TXT[r.l]} · ${esc(KIND[b.k])}</div>
+    <p>${esc(b.what)}</p>${b.where ? `<p class="note" style="margin-top:0;overflow-wrap:anywhere">איפה: ${esc(b.where)}</p>` : ''}
+    <h3>מה רואים עכשיו</h3><ul class="sig">${r.sig.map(li).join('')}</ul>
+    <h3>מה נכנס ומה יוצא</h3><ul class="sig">${links.map(e => { const out = e.a === sel.id, o = out ? e.b : e.a; return `<li><span class="dot" style="background:var(--${edgeLvl(e, R)})"></span><span><button type="button" data-e="${e.id}">${e.two ? '⇄' : out ? 'יוצא אל ' : 'נכנס מ-'}${esc(B[o].t)}: ${esc(e.lab)}</button><small>${esc(e.what)}</small></span></li>`; }).join('')}</ul>
+    ${b.known.length ? `<h3>ידוע מהעבודה עד היום (2.12)</h3><ul class="sig">${b.known.map(k => li([k, 'idle', false])).join('')}</ul>` : ''}
+    <p class="note">"חי" נבדק עכשיו. "ידוע" נכתב ידנית ולא מתעדכן לבד. לשיפור: כתוב ל-Claude "בקוביית ${esc(b.t)}…".</p>`;
+}
+
+const pick = (t, id) => { sel = {t, id}; render(); if (innerWidth < 1800) $('#panel').scrollIntoView({behavior:'smooth', block:'start'}); };
+$('#map').addEventListener('click', e => { const h = e.target.closest('.ehit'); if (h) return pick('e', h.dataset.e); const g = e.target.closest('.blk'); if (g) pick('b', g.dataset.id); });
+$('#map').addEventListener('keydown', e => { const g = e.target.closest('.blk'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick('b', g.dataset.id); } });
+$('#panel').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; sel = t.dataset.e ? {t:'e', id:t.dataset.e} : {t:'b', id:t.dataset.b}; render(); });
+$('#refresh').addEventListener('click', check);
+let lastPhone = $('#map').parentElement.clientWidth < 900;
+const ro = new ResizeObserver(() => { const p = $('#map').parentElement.clientWidth < 900; if (p !== lastPhone && lastCheck) { lastPhone = p; render(); } });
+ro.observe($('.board'));
+check();
+setInterval(() => { if (!document.hidden) check(); }, 60000);
+}
+</script>
+</body>
+</html>
