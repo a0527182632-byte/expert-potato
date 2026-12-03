@@ -28,6 +28,8 @@ jobs:
             echo "no prices yet (data branch missing)"
           fi
           touch _site/.nojekyll
+      - name: Split the price files (the app downloads only the products in the list)
+        run: python3 .github/scripts/split_prices.py _site/data || echo "split skipped, the app uses the whole files"
       - name: Signals for the system map (status.json)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/status.sh _site/status.json deploy || echo "status skipped"
