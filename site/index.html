@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796313815">
+<meta name="smartcart-build" content="1796319974">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -925,7 +925,15 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     });
     window.scNeedLogin=()=>{if(user)return false;err='';setTimeout(()=>{if(!pop)btn.click();else draw()},0);return true};
     document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-login]')){e.preventDefault();e.stopPropagation();window.scNeedLogin()}},true);
-  }catch(e){btn.hidden=true;console.warn('SmartCart account unavailable',e)}
+  }catch(e){
+    // keep the account button on screen even when Google's sign-in service can't be reached, and say why
+    console.warn('SmartCart account unavailable',e);btn.hidden=false;
+    btn.onclick=()=>{let q=document.querySelector('.acct-pop');if(q){q.remove();return}
+      q=document.createElement('div');q.className='acct-pop';q.setAttribute('role','dialog');
+      q.innerHTML='<button class="x" aria-label="סגור">×</button><h3>כניסה לחשבון</h3><p>לא הצלחתי להגיע לשירות ההתחברות של Google. בדוק שיש אינטרנט (או שהסינון לא חוסם את gstatic.com) ונסה שוב.</p><button class="gbtn" data-retry>נסה שוב</button>';
+      q.querySelector('.x').onclick=()=>q.remove();q.querySelector('[data-retry]').onclick=()=>location.reload();
+      document.body.appendChild(q)};
+  }
 }
 </script>
 
