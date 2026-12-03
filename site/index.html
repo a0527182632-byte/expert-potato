@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>document.documentElement.dir="rtl";document.documentElement.lang="he"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE everyday money tool, calm and precise
    IDEA a receipt / price shelf tag: list on one side, a ranked shelf of chains on the other
@@ -338,9 +338,11 @@ const avgTxt=p=>{if(!p||p.i<0||!D.prices[p.i])return '';const a=avgPrice(p.i);re
 const cell=(p,ci)=>p.i<0?null:D.prices[p.i][ci];
 const unitPrice=c=>c[1]!=null&&c[1]<c[0]?c[1]:c[0];
 
+// first visit, before the offline cache (sw.js) is active: save today's price file into it now, so the next visit doesn't download it again
+function keepOffline(u,r){try{if(!r.ok||!window.caches||!/^https?:/.test(location.protocol))return;const c=r.clone();caches.open('sc-data-v1').then(async C=>{const abs=new URL(u,location.href);for(const k of await C.keys())if(new URL(k.url).pathname===abs.pathname)await C.delete(k);await C.put(abs.href,c)}).catch(()=>{})}catch(e){}}
 async function loadCity(name){
   const e=IDX.cities.find(c=>c.city===name)||IDX.cities.find(c=>c.city!==ONLINE);
-  if(!cache[e.file]){const t0=Date.now();const r=await fetch('data/'+e.file);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
+  if(!cache[e.file]){const t0=Date.now();const u='data/'+e.file+(IDX.generated_at?'?v='+encodeURIComponent(IDX.generated_at):'');const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);const r=await fetch(u);if(!viaSW)keepOffline(u,r);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
   D=cache[e.file];BC={};D.products.forEach((r,i)=>{BC[r[0]]=i});
   D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
 }
@@ -371,7 +373,8 @@ function ac(){
   const v=$('q').value.trim();const box=$('ac');
   if(!v){box.hidden=true;return}
   const nq=s=>s.replace(/["'׳״`]/g,'');const words=nq(v).split(/\s+/).filter(Boolean);const hits=[];let hiddenCnt=0;
-  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=nq(r[1]+' '+r[2]+' '+r[0]);
+  const T=D._s||(D._s=D.products.map(r=>nq(r[1]+' '+r[2]+' '+r[0])));
+  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=T[i];
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
   res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
@@ -710,6 +713,7 @@ function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="c
 <!-- SmartCart editing room: point at a part of the app and send a change request to Claude (GitHub issue with label עריכה) -->
 <script>/* keeps the search box just under the top bar while scrolling */(function(){var h=document.querySelector('header.top');if(!h)return;function f(){document.documentElement.style.setProperty('--sc-toph',h.offsetHeight+'px')}f();addEventListener('resize',f);if(window.ResizeObserver)new ResizeObserver(f).observe(h)})()</script>
 <style>
+.er-fab[hidden]{display:none}
 .er-fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#e0156b;color:#fff;box-shadow:0 3px 10px #0004;cursor:pointer;display:grid;place-items:center}
 .er-fab[aria-pressed=true]{background:#fff;color:#e0156b;outline:3px solid #e0156b}
 .er-hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;background:#e0156b;color:#fff;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;white-space:nowrap;display:flex;gap:10px;align-items:center}
@@ -744,7 +748,8 @@ let picking=false,hov=null,sel=null,sheet=null,hint=null;
 const fab=document.createElement('button');
 fab.className='er-fab';fab.type='button';fab.setAttribute('aria-label','חדר עריכה: הצבע על משהו לשינוי');fab.setAttribute('aria-pressed','false');
 fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
-document.body.appendChild(fab);
+fab.hidden=!window.scIsOwner;document.body.appendChild(fab);
+addEventListener('sc-owner',()=>{fab.hidden=!window.scIsOwner;if(fab.hidden&&picking)setPick(false)});
 function setHov(el){if(hov)hov.classList.remove('er-hov');hov=el;if(hov)hov.classList.add('er-hov')}
 function setPick(on){
   picking=on;fab.setAttribute('aria-pressed',on);setHov(null);
@@ -1056,7 +1061,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 window.addEventListener('sc-user',async e=>{
   user=e.detail;owner=false;
   try{if(user&&user.email)owner=(await sha(user.email.trim().toLowerCase()))===OWNER}catch(x){}
-  window.scIsOwner=owner;
+  window.scIsOwner=owner;window.dispatchEvent(new Event('sc-owner'));
   if(!owner&&editing)stop(true);
 });
 
@@ -1182,3 +1187,5 @@ function drawSheet(){
 window.SCLayout={begin,stop,isEditing:()=>editing};
 })();
 </script>
+<script>/* offline cache (sw.js): prices are downloaded once per day, and the app opens without internet */
+if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/localhost)/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
