@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796253393">
+<meta name="smartcart-build" content="1796295859">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -488,21 +488,59 @@ function openCityPicker(){
   $('csearch').oninput=e=>draw(e.target.value);
   $('clist').onclick=e=>{const b=e.target.closest('[data-c]');if(b)chooseCity(b.dataset.c)};
   $('cclose').onclick=()=>{d.hidden=true};
-  $('gps').onclick=()=>{
-    const m=$('cmsg');
-    if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
-    m.textContent='מחפש את המיקום שלך...';
-    navigator.geolocation.getCurrentPosition(pos=>{
-      const me=['',pos.coords.latitude,pos.coords.longitude];
-      let near=null,nd=1e9;PLACES.forEach(p=>{const k=km(me,p);if(k<nd){nd=k;near=p[0]}});
-      const [dc,dk]=nearestData(me);
-      if(!dc){m.textContent='לא מצאתי עיר עם מחירים ליד המיקום שלך.';return}
-      m.textContent='נמצא: '+(near||dc);
-      chooseCity(nd<15&&near?near:dc,[me[1],me[2]]);
-    },err=>{
-      m.textContent=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות, או לחפש את העיר למטה.':'לא הצלחתי למצוא את המיקום. אם זו האפליקציה בטלפון, צריך להתקין את הגרסה החדשה שלה. בינתיים אפשר לחפש את העיר למטה.';
-    },{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
-  };
+  $('gps').onclick=()=>locateMe($('cmsg'));
+}
+// precise location: real GPS (high accuracy, no cached position), several readings until accurate,
+// then the actual locality name (reverse geocode) or the nearest known locality/branch town
+const normName=n=>String(n||'').replace(/[\s\-–־'"״׳]/g,'').replace(/יי/g,'י').replace(/^ת"?א$/,'תלאביביפו').replace(/^תלאביב$/,'תלאביביפו');
+function placeByName(n){const k=normName(n);if(!k)return null;for(const c of dataCities())if(normName(c)===k)return c;for(const p of PLACES)if(normName(p[0])===k)return p[0];return null}
+function getPrecisePos(onProgress){
+  return new Promise((res,rej)=>{
+    let best=null,done=false,id=null;
+    const fin=()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(id)}catch(e){}clearTimeout(t1);clearTimeout(t2);best?res(best):rej({code:3})};
+    const t1=setTimeout(()=>{if(best&&best.coords.accuracy<=150)fin()},8000);
+    const t2=setTimeout(fin,20000);
+    id=navigator.geolocation.watchPosition(p=>{
+      if(!best||p.coords.accuracy<best.coords.accuracy)best=p;
+      onProgress&&onProgress(best.coords.accuracy);
+      if(best.coords.accuracy<=40)fin();
+    },e=>{if(e&&e.code===1){done=true;clearTimeout(t1);clearTimeout(t2);try{navigator.geolocation.clearWatch(id)}catch(x){}rej(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+}
+async function reverseName(lat,lon){
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=he&lat='+lat+'&lon='+lon,{signal:ctl.signal});
+    if(!r.ok)return null;const j=await r.json(),a=j.address||{};
+    return a.city||a.town||a.village||a.municipality||a.suburb||null;
+  }catch(e){return null}
+}
+function nearestLocality(me){
+  // known localities plus the towns of all branches (exact branch coordinates), nearest wins
+  let near=null,nd=1e9;
+  PLACES.forEach(p=>{const k=km(me,p);if(k<nd){nd=k;near=p[0]}});
+  (BR||[]).forEach(b=>{if(!b.g||b.lat==null)return;const k=km(me,['',b.lat,b.lon]);if(k<nd){nd=k;near=placeByName(b.t)||b.t}});
+  return [near,nd];
+}
+async function locateMe(m){
+  if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
+  m.textContent='מחפש את המיקום המדויק שלך... (עד 20 שניות, עדיף ליד חלון או בחוץ)';
+  let pos;
+  try{pos=await getPrecisePos(acc=>{m.textContent='מחפש את המיקום המדויק שלך... דיוק כרגע: '+kmTxt(acc/1000)})}
+  catch(err){m.textContent=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות, או לחפש את העיר למטה.':'לא הצלחתי למצוא את המיקום. כדאי לבדוק שה-GPS (מיקום) דלוק בטלפון ולנסות שוב, או לחפש את העיר למטה.';return}
+  const lat=pos.coords.latitude,lon=pos.coords.longitude,acc=pos.coords.accuracy,me=['',lat,lon];
+  m.textContent='נמצא מיקום (דיוק '+kmTxt(acc/1000)+'). מזהה את היישוב...';
+  await loadBranches();
+  const [dc]=nearestData(me);
+  if(!dc){m.textContent='לא מצאתי עיר עם מחירים ליד המיקום שלך.';return}
+  const rn=await reverseName(lat,lon);
+  let name=rn&&placeByName(rn);
+  if(!name&&rn){name=rn;PL[rn]=[rn,lat,lon]}
+  if(!name){const [near,nd]=nearestLocality(me);name=nd<6&&near?near:dc;if(!PL[name]&&!dataCities().includes(name))PL[name]=[name,lat,lon]}
+  scLog('gps',{acc:Math.round(acc),rn,name});
+  m.textContent='נמצא: '+name+' (דיוק '+kmTxt(acc/1000)+')';
+  const [c2]=nearestData(me);
+  st.me=[lat,lon];st.home=name;st.city=dataCities().includes(name)?name:c2;save();$('dlg').hidden=true;await loadCity(st.city);all();
 }
 // branches of a chain in the chosen city, each with a link that opens the phone's map app (Waze, Google Maps)
 function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
