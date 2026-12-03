@@ -636,5 +636,106 @@ else try {
   });
 } catch (e) { M.state('none'); }
 </script>
+<!-- Point at anything in the system map and send a message to Claude (same format as the app's editing room) -->
+<style>
+.er-fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:90;width:52px;height:52px;border-radius:50%;border:0;background:#e0156b;color:#fff;box-shadow:0 3px 12px #0008;cursor:pointer;display:grid;place-items:center}
+.er-fab[aria-pressed=true]{background:#fff;color:#e0156b;outline:3px solid #e0156b}
+.er-hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:95;background:#e0156b;color:#fff;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0005;white-space:nowrap;display:flex;gap:10px;align-items:center}
+.er-hint button{border:0;border-radius:99px;background:#fff;color:#e0156b;font-weight:600;padding:4px 10px;cursor:pointer;font-size:13px;font-family:inherit}
+.er-hov{outline:3px dashed #ff5c9d!important;outline-offset:2px!important;cursor:crosshair!important}
+.er-sel{outline:3px solid #ff5c9d!important;outline-offset:2px!important}
+svg .er-hov,svg .er-sel{filter:drop-shadow(0 0 6px #ff5c9d) drop-shadow(0 0 2px #ff5c9d)!important}
+svg path.er-sel{stroke:#ff5c9d!important}
+.er-sheet{position:fixed;inset:auto 0 0 0;z-index:96;background:#0b1d38;color:#eaf3ff;border:1px solid rgba(57,213,255,.35);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0008;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:85svh;overflow:auto;display:grid;gap:12px;max-width:640px;margin:auto;direction:rtl;font-size:15px;line-height:1.5}
+.er-sheet h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.er-sheet h3 button{margin-inline-start:auto;border:0;background:none;font-size:26px;line-height:1;color:#9fb3cc;cursor:pointer;padding:4px 8px}
+.er-on{border:2px solid #ff5c9d;border-radius:12px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere}
+.er-on b{color:#ff5c9d;display:block;font-size:13px}
+.er-off{border:2px dashed #2b4566;border-radius:12px;padding:8px 10px;font-size:14px;color:#9fb3cc}
+.er-kind{display:flex;gap:6px;flex-wrap:wrap}
+.er-kind label{border:1.5px solid #2b4566;border-radius:99px;padding:6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.er-kind label:has(input:checked){border-color:#2bd08a;background:rgba(43,208,138,.15);font-weight:600}
+.er-sheet textarea{width:100%;box-sizing:border-box;min-height:100px;border:1.5px solid #2b4566;border-radius:12px;padding:10px;font-family:inherit;font-size:16px;line-height:1.5;background:#061428;color:#eaf3ff}
+.er-go,.er-open{border:0;border-radius:14px;background:#14a86b;color:#fff;font-weight:600;font-size:17px;padding:13px;cursor:pointer;font-family:inherit;text-align:center;text-decoration:none;display:block}
+.er-msg{font-size:14px;color:#5fe3a8;margin:0}
+.er-done{display:grid;gap:10px}
+.er-done textarea{min-height:80px;font-size:13px}
+</style>
+<script>
+{
+const KIND={fix:'לתקן',change:'לשנות',new:'להוסיף חדש',remove:'להוריד'};
+const CLAUDE='https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let picking=false,hov=null,sel=null,sheet=null,hint=null;
+const fab=document.createElement('button');
+fab.className='er-fab';fab.type='button';fab.title='הצבע על משהו ושלח הודעה ל-Claude';fab.setAttribute('aria-label','הצבע על משהו ושלח הודעה ל-Claude');fab.setAttribute('aria-pressed','false');
+fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+document.body.appendChild(fab);
+function setHov(el){if(hov)hov.classList.remove('er-hov');hov=el;if(hov)hov.classList.add('er-hov')}
+function setPick(on){
+  picking=on;fab.setAttribute('aria-pressed',on);setHov(null);
+  if(on&&!hint){hint=document.createElement('div');hint.className='er-hint';hint.innerHTML='<span>לחץ על החלק שעליו תרצה לכתוב</span><button type="button">הודעה כללית</button>';hint.querySelector('button').onclick=()=>{setPick(false);openSheet()};document.body.appendChild(hint)}
+  if(!on&&hint){hint.remove();hint=null}
+}
+const mine=el=>fab.contains(el)||(sheet&&sheet.contains(el))||(hint&&hint.contains(el));
+function pathOf(el){const p=[];while(el&&el.nodeType===1&&el.tagName!=='BODY'&&p.length<8){let s=el.tagName.toLowerCase();if(el.id){p.unshift(s+'#'+el.id);break}const c=[...el.classList].filter(x=>!x.startsWith('er-')).slice(0,2);if(c.length)s+='.'+c.join('.');const sib=el.parentElement?[...el.parentElement.children].filter(x=>x.tagName===el.tagName):[];if(sib.length>1)s+=':nth-of-type('+(sib.indexOf(el)+1)+')';p.unshift(s);el=el.parentElement}return p.join(' > ')}
+function describe(el){
+  const inSvg=el.closest('svg')&&el.tagName.toLowerCase()!=='svg';
+  if(inSvg){const blk=el.closest('g.blk[data-id]');
+    if(blk)return {el:blk,kind:'קובייה',text:(blk.getAttribute('aria-label')||blk.textContent||'').replace(/\s+/g,' ').trim().slice(0,140),path:'g.blk[data-id="'+blk.dataset.id+'"]'};
+    if(el.matches('[data-e]')){const ti=el.querySelector('title');return {el,kind:'קו',text:(ti?ti.textContent:'').trim().slice(0,140),path:'[data-e="'+el.dataset.e+'"]'}}
+    el=el.closest('svg')}
+  const t=(el.innerText||el.value||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.title||'').replace(/\s+/g,' ').trim().slice(0,140);
+  const k={BUTTON:'כפתור',A:'קישור',INPUT:'שדה',SELECT:'רשימה נפתחת',IMG:'תמונה',SVG:'סמל',H1:'כותרת',H2:'כותרת',H3:'כותרת',LABEL:'תווית',TEXTAREA:'שדה טקסט'}[el.tagName.toUpperCase()]||'אזור';
+  return {el,kind:k,text:t,path:pathOf(el)};
+}
+document.addEventListener('mouseover',e=>{if(picking&&!mine(e.target))setHov(e.target)},true);
+['pointerdown','mousedown','mouseup','touchstart','click','submit','change'].forEach(t=>document.addEventListener(t,e=>{
+  if(!picking||mine(e.target))return;
+  if(t!=='touchstart')e.preventDefault();
+  e.stopPropagation();e.stopImmediatePropagation();
+  if(t==='click'){if(sel)sel.el.classList.remove('er-sel');sel=describe(e.target);sel.el.classList.add('er-sel');setPick(false);openSheet()}
+},true));
+fab.onclick=()=>{if(sheet)closeSheet();setPick(!picking)};
+function closeSheet(){if(sheet){sheet.remove();sheet=null}if(sel){sel.el.classList.remove('er-sel');sel=null}}
+function body(text,kind){
+  const w=innerWidth<=700?'טלפון':'מחשב';
+  return 'סוג: '+KIND[kind]+'\n\n'+text+'\n\n'+(sel?'---\nעל: '+sel.kind+(sel.text?' "'+sel.text+'"':'')+'\nמיקום: `'+sel.path+'`\n':'---\nבקשה כללית\n')+'מסך: '+w+' ('+innerWidth+'px)';
+}
+function copyText(t){
+  let ok=false;
+  try{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);ok=document.execCommand('copy');x.remove()}catch(e){}
+  if(!ok&&navigator.clipboard){try{navigator.clipboard.writeText(t).then(()=>{},()=>{});ok=true}catch(e){}}
+  return ok;
+}
+function openSheet(){
+  if(sheet)sheet.remove();
+  sheet=document.createElement('div');sheet.className='er-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','הודעה ל-Claude');
+  sheet.innerHTML='<h3>מה לכתוב ל-Claude? <button type="button" data-x aria-label="סגור">×</button></h3>'+
+    (sel?'<div class="er-on"><b>החלק שבחרת: '+esc(sel.kind)+'</b>'+esc(sel.text||'(ללא טקסט)')+'</div>':'<div class="er-off">הודעה כללית. כדי לבחור חלק מסוים, סגור ולחץ על העיפרון הוורוד.</div>')+
+    '<div class="er-kind">'+Object.entries(KIND).map(([k,v],i)=>'<label><input type="radio" name="er-k" value="'+k+'"'+(i?'':' checked')+'> '+v+'</label>').join('')+'</div>'+
+    '<textarea placeholder="מה תרצה שאעשה כאן?"></textarea>'+
+    '<button type="button" class="er-go">שלח ל-Claude</button>'+
+    '<p class="er-msg" hidden></p>'+
+    '<div class="er-done" hidden><a class="er-open" href="'+CLAUDE+'" target="_blank" rel="noopener">פתח את Claude</a><textarea readonly aria-label="ההודעה"></textarea></div>';
+  document.body.appendChild(sheet);
+  const ta=sheet.querySelector('textarea'),msg=sheet.querySelector('.er-msg'),done=sheet.querySelector('.er-done');
+  const say=t=>{msg.textContent=t;msg.hidden=false};
+  sheet.querySelector('[data-x]').onclick=closeSheet;
+  sheet.querySelector('.er-go').onclick=()=>{
+    const text=ta.value.trim();if(!text){say('כתוב קודם מה תרצה');ta.focus();return}
+    const kind=sheet.querySelector('input[name=er-k]:checked').value;
+    const full='בקשה ממפת המערכת:\n'+body(text,kind);
+    const ok=copyText(full);
+    let win=null;try{win=window.open(CLAUDE,'_blank');if(win)win.opener=null}catch(e){}
+    done.querySelector('textarea').value=full;done.hidden=false;
+    say(ok?'ההודעה הועתקה. בצ\'אט עם Claude: לחץ לחיצה ארוכה בתיבת הכתיבה, בחר "הדבק" ושלח.'+(win?'':' אם הצ\'אט לא נפתח, לחץ על הכפתור הירוק.')
+          :'לא הצלחתי להעתיק לבד. סמן את ההודעה שלמטה, העתק, לחץ על הכפתור הירוק והדבק.');
+  };
+  setTimeout(()=>ta.focus(),50);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(picking)setPick(false);else if(sheet)closeSheet()}});
+}
+</script>
 </body>
 </html>
