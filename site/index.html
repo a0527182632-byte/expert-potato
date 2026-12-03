@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796305487">
+<meta name="smartcart-build" content="1796308289">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -864,11 +864,12 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     if(!pop)return;
     const e=err?'<p class="err">'+esc(err)+'</p>':'';
     pop.innerHTML='<button class="x" aria-label="סגירה">×</button>'+(user
-      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p><button class="lnk" data-out>התנתקות</button>'
+      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p>'+(window.scIsOwner&&window.SCLayout?'<button class="gbtn" data-edit>✏️ <span>מצב עריכה: טקסטים, צבעים ומיקומים</span></button>':'')+'<button class="lnk" data-out>התנתקות</button>'
       :'<h3>כניסה לחשבון</h3><p>הרשימה נשמרת בחשבון Google שלך. התחבר כדי ליצור רשימה ולראות אותה בכל מכשיר: בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
     pop.querySelector('.x').onclick=close;
     const i=pop.querySelector('[data-in]'),o=pop.querySelector('[data-out]');
     if(i)i.onclick=signIn;
+    const ed=pop.querySelector('[data-edit]');if(ed)ed.onclick=()=>{close();window.SCLayout.begin()};
     if(o)o.onclick=async()=>{err='';await A.signOut(auth);if(APP&&APP.googleSignOut)APP.googleSignOut();close()};
   }
   function close(){if(pop){pop.remove();pop=null}}
@@ -895,8 +896,10 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     A=a;F=f;
     const app=initializeApp(cfg.firebase);
     auth=A.getAuth(app);db=F.getFirestore(app);
+    window.dispatchEvent(new CustomEvent('sc-fire',{detail:{F,db}})); // the owner's layout edits (site/layout) load for everyone
     A.onAuthStateChanged(auth,u=>{
       if(!!u!==!!user||u)scLog(u?'auth':'signout',{});user=u;if(u)err='';
+      window.dispatchEvent(new CustomEvent('sc-user',{detail:u}));
       // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
       window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
       if(!u)window.scState.set({list:[]});
@@ -906,4 +909,250 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-login]')){e.preventDefault();e.stopPropagation();window.scNeedLogin()}},true);
   }catch(e){btn.hidden=true;console.warn('SmartCart account unavailable',e)}
 }
+</script>
+
+<!-- Owner edit mode: the owner changes texts, colours, sizes, hides and moves parts of the page, from the phone app or the site.
+     The changes are saved once in Firestore (site/layout) and every device (app and site) applies them when it opens. -->
+<style>
+.le-sel{outline:3px dashed #7c3aed!important;outline-offset:2px!important}
+html.le-on [data-sck]:hover{outline:1px dashed #7c3aed88}
+.le-bar{position:fixed;top:0;left:0;right:0;z-index:90;background:#7c3aed;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;display:flex;gap:6px;align-items:center;font-size:14px;box-shadow:0 2px 10px #0004;min-height:52px;box-sizing:border-box}
+html.le-on body{padding-top:52px}
+html.le-on .top{top:calc(env(safe-area-inset-top,0px) + 52px)}
+.le-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.le-bar button{flex:none;border:0;border-radius:99px;padding:7px 11px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:#7c3aed}
+.le-bar button.q{background:transparent;color:#fff;border:1.5px solid #fff}
+.le-bar button[disabled]{opacity:.5;cursor:default}
+.le-sheet{position:fixed;inset:auto 0 0 0;z-index:91;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0004;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;max-height:58vh;overflow:auto;font-size:15px}
+.le-sheet h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.le-sheet h3 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.le-sheet h3 .x{margin-inline-start:auto;border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer;padding:2px 8px}
+.le-sec{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.le-sec>b{font-size:13px;color:var(--mut)}
+.le-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.le-sheet button.b{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
+.le-sheet button.b.on{border-color:#7c3aed;background:#7c3aed;color:#fff}
+.le-sheet button.lk{border:0;background:none;color:#7c3aed;font:inherit;font-weight:600;padding:4px 0;cursor:pointer;text-decoration:underline}
+.le-sheet textarea{width:100%;min-height:64px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.le-sheet input[type=color]{width:44px;height:36px;border:1.5px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+.le-sheet .m{font-size:13px;color:var(--mut);margin:0}
+.le-msg{position:fixed;z-index:92;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);background:#10201a;color:#fff;border-radius:12px;padding:9px 14px;font-size:14px;max-width:calc(100vw - 32px);box-shadow:0 4px 14px #0005}
+.le-msg.err{background:#c62828}
+</style>
+<script>
+(function(){
+const LS='sc-layout';
+const SKIP='.le-bar,.le-sheet,.le-msg,.er-fab,.er-hint,.er-sheet,.acct-pop';
+let model={el:{},mv:{}};      // what everyone sees (published)
+let draft=null;               // the owner's unsaved changes while editing
+const cur=()=>draft||model;
+try{const s=localStorage.getItem(LS);if(s)model=norm(JSON.parse(s))}catch(e){}
+function norm(m){m=m&&typeof m==='object'?m:{};return {el:m.el&&typeof m.el==='object'?m.el:{},mv:m.mv&&typeof m.mv==='object'?m.mv:{}}}
+const skip=el=>!!(el.closest(SKIP)||/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(el.tagName)||(el.parentElement&&el.parentElement.closest('svg')));
+const q=k=>'[data-sck="'+String(k).replace(/["\\]/g,'\\$&')+'"]';
+
+// every part of the page gets a stable name: its id, or its place under the parent (computed before any move)
+function tag(){
+  for(const el of document.body.querySelectorAll('*')){
+    if(el.dataset.sck||skip(el))continue;
+    if(el.id){el.dataset.sck='#'+el.id;continue}
+    const p=el.parentElement;if(!p)continue;
+    const pk=p===document.body?'body':p.dataset.sck;if(!pk)continue;
+    let n=0;for(const s of p.children){if(s.tagName===el.tagName&&!s.matches(SKIP))n++;if(s===el)break}
+    el.dataset.sck=pk+'>'+el.tagName.toLowerCase()+':'+n;
+  }
+}
+const orig=new WeakMap();
+const textOk=el=>/^(INPUT|TEXTAREA)$/.test(el.tagName)?!!el.placeholder||el.placeholder==='':![...el.children].some(c=>c.tagName!=='BR');
+function setText(el,t){
+  if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){if(!orig.has(el))orig.set(el,el.placeholder);if(el.placeholder!==t)el.placeholder=t;return}
+  if(!textOk(el))return;
+  if(!orig.has(el))orig.set(el,el.textContent);
+  if(el.textContent!==t)el.textContent=t;
+}
+function restoreText(el){if(!orig.has(el))return;const o=orig.get(el);if(/^(INPUT|TEXTAREA)$/.test(el.tagName))el.placeholder=o;else if(el.textContent!==o)el.textContent=o;orig.delete(el)}
+const prevEl=el=>{let p=el.previousElementSibling;while(p&&(p.matches(SKIP)||!p.dataset.sck))p=p.previousElementSibling;return p};
+const nextEl=el=>{let p=el.nextElementSibling;while(p&&(p.matches(SKIP)||!p.dataset.sck))p=p.nextElementSibling;return p};
+function apply(){
+  if(!document.body)return;
+  tag();
+  const m=cur();
+  for(const k in m.el){const t=m.el[k].t;if(typeof t==='string')document.querySelectorAll(q(k)).forEach(el=>setText(el,t))}
+  for(let pass=0;pass<2;pass++)for(const k in m.mv){
+    const a=m.mv[k];
+    document.querySelectorAll(q(k)).forEach(el=>{
+      const p=el.parentElement;if(!p)return;
+      if(a==='^'){if(prevEl(el)){const f=[...p.children].find(c=>c.dataset.sck&&!c.matches(SKIP));if(f&&f!==el)p.insertBefore(el,f)}return}
+      const an=[...p.children].find(c=>c.dataset.sck===a);
+      if(an&&an!==el&&prevEl(el)!==an)an.after(el);
+    });
+  }
+}
+function css(){
+  const m=cur(),ed=document.documentElement.classList.contains('le-on');let s='';
+  for(const k in m.el){const o=m.el[k],r=[];
+    if(o.c)r.push('color:'+o.c+'!important');
+    if(o.b)r.push('background:'+o.b+'!important');
+    if(o.fs)r.push('font-size:'+(+o.fs)+'px!important');
+    if(o.w)r.push('font-weight:'+(o.w==='b'?700:400)+'!important');
+    if(o.h)r.push(ed?'opacity:.35!important;outline:2px dashed #c62828!important':'display:none!important');
+    if(r.length)s+=q(k)+'{'+r.join(';')+'}\n';
+  }
+  let st=document.getElementById('le-css');
+  if(!st){st=document.createElement('style');st.id='le-css';document.head.appendChild(st)}
+  if(st.textContent!==s)st.textContent=s;
+}
+let sched=0;
+function soon(){if(sched)return;sched=setTimeout(()=>{sched=0;apply()},30)}
+function start(){css();apply();new MutationObserver(soon).observe(document.body,{childList:true,subtree:true})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+
+// the published layout from the account database (read by everyone, written only by the owner)
+let F=null,db=null,user=null,owner=false,unsub=null;
+const OWNER='e7b181adbdc5bcb41c8dd7d60844928311f1275b03b364fbaa8e2aa14e15d462';
+const ref=()=>F.doc(db,'site','layout');
+function published(data){
+  let m;try{m=norm(JSON.parse(data||'{}'))}catch(e){return}
+  const gone=Object.keys(model.mv).some(k=>m.mv[k]!==model.mv[k]);
+  model=m;try{localStorage.setItem(LS,JSON.stringify(m))}catch(e){}
+  if(draft)return;
+  if(gone&&sessionStorage.getItem('le-rl')!==JSON.stringify(m.mv)){try{sessionStorage.setItem('le-rl',JSON.stringify(m.mv))}catch(e){}location.reload();return} // a part went back to its first place
+  reset();css();apply();
+}
+// undo the old changes on the screen before applying new ones (texts and moves that are gone)
+function reset(){document.querySelectorAll('[data-sck]').forEach(restoreText)}
+window.addEventListener('sc-fire',e=>{
+  ({F,db}=e.detail);
+  if(unsub)unsub();
+  unsub=F.onSnapshot(ref(),s=>{if(s.metadata.hasPendingWrites)return;const d=s.data();published(d?d.data:'{}')},()=>{});
+});
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+window.addEventListener('sc-user',async e=>{
+  user=e.detail;owner=false;
+  try{if(user&&user.email)owner=(await sha(user.email.trim().toLowerCase()))===OWNER}catch(x){}
+  window.scIsOwner=owner;
+  if(!owner&&editing)stop(true);
+});
+
+// ---- edit mode (owner only) ----
+let editing=false,bar=null,sheet=null,sel=null,resetArm=0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t,err){const d=document.createElement('div');d.className='le-msg'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:2600)}
+const dirty=()=>!!draft&&JSON.stringify(draft)!==JSON.stringify(model);
+function count(){const m=cur();return Object.keys(m.el).length+Object.keys(m.mv).length}
+function drawBar(){
+  if(!bar)return;
+  const d=dirty();
+  bar.innerHTML='<span>'+(d?'יש שינויים שלא נשמרו':'מצב עריכה: לחץ על חלק במסך')+'</span>'+
+    '<button type="button" data-s'+(d?'':' disabled')+'>שמירה ופרסום</button><button type="button" class="q" data-x>'+(d?'ביטול':'יציאה')+'</button>';
+  bar.querySelector('[data-s]').onclick=save;
+  bar.querySelector('[data-x]').onclick=()=>stop(true);
+}
+function begin(){
+  if(!owner){toast('רק בעל האפליקציה יכול לערוך',true);return}
+  if(editing)return;
+  editing=true;draft=JSON.parse(JSON.stringify(model));
+  document.documentElement.classList.add('le-on');
+  bar=document.createElement('div');bar.className='le-bar';document.body.appendChild(bar);drawBar();css();
+  document.addEventListener('click',onClick,true);document.addEventListener('mousedown',block,true);document.addEventListener('submit',block,true);
+}
+function stop(discard){
+  if(!editing)return;
+  editing=false;
+  document.removeEventListener('click',onClick,true);document.removeEventListener('mousedown',block,true);document.removeEventListener('submit',block,true);
+  closeSheet();if(bar){bar.remove();bar=null}
+  document.documentElement.classList.remove('le-on');
+  const was=dirty();draft=null;
+  if(discard&&was){location.reload();return}
+  reset();css();apply();
+}
+async function save(){
+  if(!F||!db||!user){toast('צריך להיות מחובר לחשבון כדי לשמור',true);return}
+  const b=bar&&bar.querySelector('[data-s]');if(b){b.disabled=true;b.textContent='שומר...'}
+  const data=JSON.stringify(draft);
+  try{
+    await F.setDoc(ref(),{data,updated:F.serverTimestamp(),from:window.SmartCartApp?'app':'site'});
+    model=norm(JSON.parse(data));try{localStorage.setItem(LS,data)}catch(e){}
+    try{window.scLog&&scLog('layout',{n:count()})}catch(e){}
+    toast('נשמר. השינויים יופיעו באפליקציה ובאתר בכל מכשיר.');
+  }catch(e){
+    toast(e&&e.code==='permission-denied'?'אין עדיין הרשאה לשמור עיצוב. צריך להוסיף כלל אחד ב-Firebase (שלחתי לך הסבר).':'השמירה לא הצליחה ('+(e.code||e.message)+')',true);
+  }
+  drawBar();
+}
+function block(e){if(e.target.closest&&e.target.closest(SKIP))return;e.preventDefault();e.stopPropagation()}
+function onClick(e){
+  const t=e.target;if(t.closest&&t.closest(SKIP))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  let el=t.nodeType===1?t:t.parentElement;
+  if(el&&el.closest('svg'))el=el.closest('svg');
+  while(el&&!el.dataset.sck)el=el.parentElement;
+  if(el)select(el);
+}
+function select(el){
+  if(sel)sel.classList.remove('le-sel');
+  sel=el;el.classList.add('le-sel');
+  drawSheet();
+  requestAnimationFrame(()=>{const r=el.getBoundingClientRect();if(r.top<70||r.top>innerHeight*0.38)scrollBy({top:r.top-80,behavior:'smooth'})});
+}
+function closeSheet(){if(sheet){sheet.remove();sheet=null}if(sel){sel.classList.remove('le-sel');sel=null}}
+function name(el){
+  const t=(/^(INPUT|TEXTAREA)$/.test(el.tagName)?el.placeholder:el.textContent||'').replace(/\s+/g,' ').trim();
+  if(t)return '"'+(t.length>34?t.slice(0,34)+'…':t)+'"';
+  return el.tagName==='svg'?'סמל':el.tagName==='IMG'?'תמונה':'חלק בלי טקסט';
+}
+const hex=c=>{const m=String(c).match(/\d+(\.\d+)?/g);if(!m||(m[3]!==undefined&&+m[3]===0))return '#ffffff';return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('')};
+function change(fn){
+  const k=sel.dataset.sck,o=draft.el[k]||{};fn(o,k);
+  for(const x in o)if(o[x]===undefined||o[x]===null||o[x]==='')delete o[x];
+  if(Object.keys(o).length)draft.el[k]=o;else delete draft.el[k];
+  css();apply();drawBar();drawSheet();
+}
+function move(dir){
+  const el=sel,k=el.dataset.sck;
+  if(dir<0){const p=prevEl(el);if(!p){toast('זה כבר הראשון כאן');return}const pp=prevEl(p);draft.mv[k]=pp?pp.dataset.sck:'^'}
+  else{const n=nextEl(el);if(!n){toast('זה כבר האחרון כאן');return}draft.mv[k]=n.dataset.sck}
+  apply();drawBar();drawSheet();select(el);
+}
+function drawSheet(){
+  if(!sel)return;
+  if(!sheet){sheet=document.createElement('div');sheet.className='le-sheet';sheet.setAttribute('role','dialog');document.body.appendChild(sheet)}
+  const el=sel,k=el.dataset.sck,o=draft.el[k]||{},cs=getComputedStyle(el),isIn=/^(INPUT|TEXTAREA)$/.test(el.tagName);
+  const canText=isIn||textOk(el)&&(el.textContent.trim()!==''||orig.has(el));
+  const fs=parseFloat(cs.fontSize)||16,bold=(+cs.fontWeight||400)>=600;
+  const up=el.parentElement&&el.parentElement!==document.body&&el.parentElement.dataset.sck;
+  const text=isIn?el.placeholder:el.textContent;
+  sheet.innerHTML=`<h3><span>עריכה:</span><b>${esc(name(el))}</b><button type="button" class="x" aria-label="סגירה">×</button></h3>
+  ${up?'<div class="le-row"><button type="button" class="lk" data-up>בחר את החלק הגדול שמסביב</button></div>':''}
+  <div class="le-sec"><b>${isIn?'הטקסט בתוך התיבה':'טקסט'}</b>${canText?`<textarea data-t>${esc(text)}</textarea><div class="le-row"><button type="button" class="b" data-ts>עדכון הטקסט</button>${o.t!==undefined?'<button type="button" class="lk" data-tr>חזרה לטקסט המקורי</button>':''}</div>`:'<p class="m">בחלק הזה יש כמה חלקים. כדי לשנות מילים, לחץ על המילים עצמן.</p>'}</div>
+  <div class="le-sec"><b>מראה</b>
+   <div class="le-row"><label class="le-row">צבע טקסט <input type="color" data-c value="${hex(o.c||cs.color)}"></label>${o.c?'<button type="button" class="lk" data-cr>רגיל</button>':''}</div>
+   <div class="le-row"><label class="le-row">צבע רקע <input type="color" data-bg value="${hex(o.b||cs.backgroundColor)}"></label>${o.b?'<button type="button" class="lk" data-br>רגיל</button>':''}</div>
+   <div class="le-row">גודל <button type="button" class="b" data-f="-1" aria-label="קטן יותר">A−</button><button type="button" class="b" data-f="1" aria-label="גדול יותר">A+</button><span class="m">${Math.round(fs)}px</span>${o.fs?'<button type="button" class="lk" data-fr>רגיל</button>':''}</div>
+   <div class="le-row"><button type="button" class="b${bold?' on':''}" data-w>מודגש</button></div></div>
+  <div class="le-sec"><b>מיקום</b><div class="le-row"><button type="button" class="b" data-m="-1">הזזה קודימה ⬆</button><button type="button" class="b" data-m="1">הזזה אחורה ⬇</button>${draft.mv[k]!==undefined?'<button type="button" class="lk" data-mr>למקום המקורי</button>':''}</div>
+   <p class="m">קודימה = למעלה, או ימינה כשהחלקים באותה שורה.</p>
+   <div class="le-row"><button type="button" class="b${o.h?' on':''}" data-h>${o.h?'הצג שוב את החלק הזה':'הסתרת החלק הזה'}</button></div></div>
+  <div class="le-sec"><div class="le-row"><button type="button" class="lk" data-all>ביטול כל השינויים בחלק הזה</button></div>
+   <div class="le-row"><button type="button" class="lk" data-reset style="color:#c62828">${resetArm>Date.now()?'לחץ שוב לאישור: מחיקת כל השינויים בכל האפליקציה':'מחיקת כל השינויים בכל האפליקציה'}</button></div></div>`;
+  const $$=s=>sheet.querySelector(s),on=(s,ev,f)=>{const n=$$(s);if(n)n[ev]=f};
+  on('.x','onclick',closeSheet);
+  on('[data-up]','onclick',()=>select(el.parentElement));
+  on('[data-ts]','onclick',()=>{const v=$$('[data-t]').value;change(x=>{x.t=v});toast('הטקסט עודכן. לחץ "שמירה ופרסום" למעלה כשתסיים.')});
+  on('[data-tr]','onclick',()=>{change(x=>{delete x.t});document.querySelectorAll(q(k)).forEach(restoreText);drawSheet()});
+  on('[data-c]','oninput',e=>change(x=>{x.c=e.target.value}));
+  on('[data-bg]','oninput',e=>change(x=>{x.b=e.target.value}));
+  on('[data-cr]','onclick',()=>change(x=>{delete x.c}));
+  on('[data-br]','onclick',()=>change(x=>{delete x.b}));
+  sheet.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>change(x=>{x.fs=Math.max(9,Math.min(48,Math.round(fs+2*(+b.dataset.f))))}));
+  on('[data-fr]','onclick',()=>change(x=>{delete x.fs}));
+  on('[data-w]','onclick',()=>change(x=>{x.w=bold?'n':'b'}));
+  sheet.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>move(+b.dataset.m));
+  on('[data-mr]','onclick',()=>{delete draft.mv[k];drawBar();toast('החלק יחזור למקומו המקורי אחרי השמירה');drawSheet()});
+  on('[data-h]','onclick',()=>change(x=>{x.h=x.h?undefined:1}));
+  on('[data-all]','onclick',()=>{delete draft.el[k];const hadMove=draft.mv[k]!==undefined;delete draft.mv[k];document.querySelectorAll(q(k)).forEach(restoreText);css();apply();drawBar();drawSheet();if(hadMove)toast('המיקום יחזור למקורי אחרי השמירה')});
+  on('[data-reset]','onclick',()=>{if(resetArm>Date.now()){resetArm=0;draft={el:{},mv:{}};reset();css();apply();drawBar();closeSheet();toast('כל השינויים נמחקו. לחץ "שמירה ופרסום" כדי שזה יחול בכל מקום.')}else{resetArm=Date.now()+5000;drawSheet()}});
+}
+window.SCLayout={begin,stop,isEditing:()=>editing};
+})();
 </script>
