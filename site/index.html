@@ -337,6 +337,12 @@ const meta=p=>[/^(לא ידוע|-+|,|\.)?$/.test(p.b)?'':p.b,p.s].filter(Boolean
 const avgTxt=p=>{if(!p||p.i<0)return '';const a=avgPrice(p.i);return a==null?'':`<span class="avgp">ממוצע ${nis(a)}</span>`};
 const cell=(p,ci)=>{if(p.i<0)return null;const r=D.prices[p.i];return r?r[ci]:null};
 const unitPrice=c=>c[1]!=null&&c[1]<c[0]?c[1]:c[0];
+// exact cost of q units by the branch's official files: a single-unit deal (c[1]) always applies;
+// an "X for Y" deal (c[4] units for c[5], at most c[6] times) applies only to full sets of X, the rest at the regular price
+function costOf(c,q){
+  if(c[4]>1&&c[5]!=null&&c[5]<c[4]*c[0]){const sets=Math.min(Math.floor(q/c[4]+1e-9),c[6]||Infinity);return sets*c[5]+(q-sets*c[4])*unitPrice(c)}
+  return unitPrice(c)*q}
+const dealTxt=c=>c[4]>1&&c[5]!=null?`${c[4]} ב-${c[5].toFixed(2)}`:'';
 
 // first visit, before the offline cache (sw.js) is active: save today's price file into it now, so the next visit doesn't download it again
 function keepOffline(u,r){try{if(!r.ok||!window.caches||!/^https?:/.test(location.protocol))return;const c=r.clone();caches.open('sc-data-v1').then(async C=>{const abs=new URL(u,location.href);for(const k of await C.keys())if(new URL(k.url).pathname===abs.pathname)await C.delete(k);await C.put(abs.href,c)}).catch(()=>{})}catch(e){}}
@@ -503,9 +509,9 @@ function compute(){
       if(!v){miss.push(p.n);return}
       if(v[2]!=null)hasStock=true;
       if(v[2]===0){out.push(p.n);return}
-      const u=unitPrice(v);tot+=u*x.q;if(u<v[0])save+=(v[0]-u)*x.q});
-    const fee=st.mode==='online'&&L.length?feeOf(c.name):0;
-    return {c,ci,tot,save,miss,out,hasStock,fee,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
+      const k=costOf(v,x.q);tot+=k;if(k<v[0]*x.q-0.005)save+=v[0]*x.q-k});
+    const feeX=c.delivery!=null,fee=st.mode==='online'&&L.length?(feeX?c.delivery:feeOf(c.name)):0;
+    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
   }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
 }
 function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
@@ -617,12 +623,12 @@ function branchList(c){
   return `<details class="brs"><summary>הסניפים ב${esc(city)} (${s.length})</summary><ul>${s.map(x=>{const addr=String(x[2]||'').trim(),q=(addr&&!addr.includes(city)?addr+', '+city:addr||x[1]+', '+city)+', '+c.name.split(/[\s\/-]/)[0];
     return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div><a class="nav" href="${esc(mapLink(q))}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul></details>`;
 }
-function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת';const s=c.stores[0];return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
+function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
-  $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות · הסכומים כוללים דמי משלוח משוערים. המחיר המדויק תלוי בכתובת ובמועד המשלוח':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
+  $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות, לפי קבצי המחירים הרשמיים · הסכומים כוללים דמי משלוח לפי המחירון של כל רשת (סימון "משוער" כשאין מחיר רשמי). מבצע כמו "2 ב-15" נכלל רק כשיש ברשימה את הכמות שלו':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
   const cs=$('city');if(cs)cs.onclick=openCityPicker;
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
@@ -632,7 +638,7 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${best.fee?` · <span class="nw">כולל משלוח ${nis(best.fee)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${best.fee?` · <span class="nw">כולל משלוח ${nis(best.fee)}${best.feeX?'':' (משוער)'}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
@@ -641,7 +647,7 @@ function renderCmp(){
     return `<article class="ch${isB?' best':''}"><div class="chtop"><div class="rank">${i+1}</div>
     <div><div class="cname"><span class="cdot" style="background:${r.c.color}"></span>${esc(r.c.name)}${isB?'<span class="badge k2">הכי משתלם</span>':''}${r.c.kosher_focus?'<span class="badge k1">רשת מהדרין</span>':''}${r.save>0.005?`<span class="badge warn">מבצעים: חיסכון ${nis(r.save)}</span>`:''}</div>
     <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div></div>
-    <div class="ctot">${nis(r.sum)}${r.fee?'<small>כולל משלוח '+nis(r.fee)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
+    <div class="ctot">${nis(r.sum)}${r.fee?'<small>כולל משלוח '+nis(r.fee)+(r.feeX?'':' (משוער)')+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}
     ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:(SHOPS[r.c.name]?`<div class="chact"><button class="btn" data-order="${r.ci}">עדכון מחירים מהאתר של ${esc(r.c.name)}</button></div>`:'')+branchList(r.c)}</article>`}).join('');
@@ -652,8 +658,8 @@ function renderCmp(){
   // matrix
   const ord=R.map(r=>r.c);
   $('tbl').innerHTML=`<thead><tr><th>מוצר</th>${ord.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${L.map(x=>{const p=P(x);
-    const vals=R.map(r=>cell(p,r.ci));const ok=vals.filter(v=>v&&v[2]!==0).map(unitPrice);const lo=ok.length?Math.min(...ok):null;
-    return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span></td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${unitPrice(v)===lo?'lo':''}" title="${v[3]>1?'חציון של '+v[3]+' סניפים':''}">${unitPrice(v).toFixed(2)}${unitPrice(v)<v[0]?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
+    const vals=R.map(r=>cell(p,r.ci));const per=v=>costOf(v,x.q)/x.q;const ok=vals.filter(v=>v&&v[2]!==0).map(per);const lo=ok.length?Math.min(...ok):null;
+    return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span></td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
   $('sticky').innerHTML=`<div><span>הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
   $('goCmp').onclick=()=>tab($('main').dataset.tab==='cmp'?'list':'cmp');
 }
