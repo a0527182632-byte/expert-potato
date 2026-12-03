@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796295859">
+<meta name="smartcart-build" content="1796305487">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -240,7 +240,6 @@ main{padding-top:10px;gap:14px}
       <div class="ac" id="ac" hidden></div>
     </form>
     <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
-    <div class="chips" id="chips"></div>
     <ul class="items" id="items"></ul>
     <div class="listfoot"><span id="kinfo"></span><button class="link" id="reset" type="button">איפוס לרשימה הבסיסית</button></div>
   </section>
@@ -346,9 +345,6 @@ function renderList(){
   const known=L.filter(x=>P(x).k!=null).length;
   $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
   const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
-  const quick=QUICK.map(w=>{let best=-1,bn=-1;D.products.forEach((r,i)=>{if(!r[1].startsWith(w))return;const n=carried(i)*1000-r[1].length;if(n>bn){bn=n;best=i}});return best<0?null:prod(best)})
-    .filter(p=>p&&pass(p)&&!L.some(x=>x.bc===p.bc)).slice(0,5);
-  $('chips').innerHTML=quick.map(p=>`<button class="chip" data-add="${esc(p.bc)}">+ ${esc(p.n)}${(a=>a==null?'':' · '+nis(a))(avgPrice(p.i))}</button>`).join('');
 }
 function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
