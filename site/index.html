@@ -399,7 +399,7 @@ function renderList(){
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
-    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
+    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
     <button class="del" data-del="${i}" aria-label="הסר">×</button></li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
@@ -413,6 +413,7 @@ let hl=-1,res=[];
 function ac(){
   const v=$('q').value.trim();const box=$('ac');
   if(!v){box.hidden=true;return}
+  if(!D){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;return}
   if(D._split&&!D._cat){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;loadCat(D).catch(()=>{});return}
   const nq=s=>s.replace(/["'׳״`]/g,'');const words=nq(v).split(/\s+/).filter(Boolean);const hits=[];let hiddenCnt=0;
   const T=D._s||(D._s=D.products.map(r=>nq(r[1]+' '+r[2]+' '+r[0])));
@@ -462,7 +463,7 @@ let DEPT=null;
 function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const n=D.products[i][1];const k=DEPTS.findIndex(x=>x[2].test(n));return d[i]=k}
 function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?D.stats[i][1]:null;const v=D.prices[i].filter(Boolean).map(unitPrice);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 let CAT={dep:null,q:'',n:40};
-function openCatalog(){if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
+function openCatalog(){if(!D)return;if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
 function drawCatalog(){
   const d=$('dlg');const inList=new Set(st.list.map(x=>x.bc));
   if(CAT.dep==null){
@@ -625,6 +626,7 @@ function branchList(c){
 }
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
+  if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
   if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
