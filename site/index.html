@@ -313,6 +313,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nis=v=>'₪'+v.toFixed(2);
 let IDX=null,D=null,BC={};const cache={};
+// resolves once the first price file is loaded: buttons tapped before that wait for it and then do their job
+let readyOk;const READY=new Promise(r=>{readyOk=r});
 // product view: {i, bc, n, b, s, kg, k, sup}
 // barcodes from a mehadrin chain's catalog (Yesh Chesed branch 300) count as mehadrin
 let KX=null;const KX_SUP='מהדרין';
@@ -463,7 +465,7 @@ let DEPT=null;
 function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const n=D.products[i][1];const k=DEPTS.findIndex(x=>x[2].test(n));return d[i]=k}
 function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?D.stats[i][1]:null;const v=D.prices[i].filter(Boolean).map(unitPrice);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 let CAT={dep:null,q:'',n:40};
-function openCatalog(){if(!D)return;if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
+function openCatalog(){if(!D){READY.then(openCatalog);return}if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
 function drawCatalog(){
   const d=$('dlg');const inList=new Set(st.list.map(x=>x.bc));
   if(CAT.dep==null){
@@ -494,7 +496,7 @@ $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.catc'))return
   const t=e.target.closest('[data-cat],[data-catadd]');if(!t)return;e.stopPropagation();
   if(t.dataset.catadd){const n=st.list.length;addItem(t.dataset.catadd);if(st.list.length>=n&&st.list.some(x=>x.bc===t.dataset.catadd)){t.classList.add('on');t.textContent='✓'}return}
   const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
-$('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;if(D._split)await loadCat(D);st.list=defaultList();all()};
+$('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await READY;if(D._split)await loadCat(D);st.list=defaultList();all()};
 
 // comparison
 // typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
@@ -524,7 +526,7 @@ const dataCities=()=>IDX.cities.filter(c=>c.city!==ONLINE).map(c=>c.city);
 function nearestData(pt){let best=null,bd=1e9;for(const n of dataCities()){const q=PL[n];if(!q)continue;const d=km(pt,q);if(d<bd){bd=d;best=n}}return [best,bd]}
 function placeFor(name){if(dataCities().includes(name))return [name,0];const p=PL[name];return p?nearestData(p):[null,0]}
 async function chooseCity(name,me){
-  const [dc]=placeFor(name);if(!dc)return;
+  await READY;const [dc]=placeFor(name);if(!dc)return;
   st.me=me||null;st.home=name;st.city=dc;save();$('dlg').hidden=true;await loadCity(st.city);all();
 }
 function openCityPicker(){
@@ -719,12 +721,13 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
 }
 function tab(t){$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
 $('t-list').onclick=()=>tab('list');$('t-cmp').onclick=()=>tab('cmp');
-const setMode=async m=>{st.mode=m;await loadCity(m==='online'?ONLINE:st.city);all()};
+const setMode=async m=>{st.mode=m;if(!D){renderCmp();await READY}await loadCity(m==='online'?ONLINE:st.city);all()};
 $('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
 $('ksw').onclick=()=>{st.k=!st.k;all()};
 $('klvl').onchange=e=>{st.lvl=+e.target.value;st.k=true;all()};
 function all(){
   $('ksw').setAttribute('aria-checked',st.k);$('kbox').classList.toggle('off',!st.k);$('klvl').value=st.lvl;$('klvl').disabled=!st.k;
+  if(!D){renderCmp();save();return} // still loading: the list and the comparison are drawn as soon as the prices arrive
   renderList();renderCmp();if($('q').value)ac();save();
 }
 // prices a store's own site showed while filling the cart (saved from the SmartCart panel there via #shopprices=)
@@ -746,7 +749,7 @@ function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="c
     if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
     await loadCity(st.mode==='online'?ONLINE:st.city);
     if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}
-    all();loadBranches();loadKX();
+    all();readyOk();loadBranches();loadKX();
   }catch(e){
     $('items').innerHTML='<li class="emptylist">לא הצלחתי לטעון את קובץ המחירים. נסו לרענן את הדף.</li>';
     $('chains').innerHTML='';
