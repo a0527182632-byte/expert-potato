@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   if (path.endsWith('.apk') || path.endsWith('/status.json')) return;
 
   // a price file of a given day: from the cache, or once from the network
-  if (/\/data\/city-\d+\.json$/.test(path) && url.searchParams.has('v')) {
+  if (/\/data\/city-\d+(\.json|\/[\w-]+\.json)$/.test(path) && url.searchParams.has('v')) {
     e.respondWith(priceFile(req, url));
     return;
   }
