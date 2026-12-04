@@ -549,6 +549,11 @@ $('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await R
 // typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
 const FEES=[['שופרסל',29.9],['רמי לוי',35.9],['ויקטורי',24.9],['יוחננוף',29.9],['קרפור',29.9],['חצי חינם',29.9],['משנת יוסף',25],['נתיב החסד',25],['אושר עד',29.9],['מהדרין',30]];
 const feeOf=n=>{const f=FEES.find(([k])=>n.includes(k));return f?f[1]:29.9};
+// published home-delivery fees of the chains' sites (checked 2026-12-04: arbiter.co.il comparison 12.11.2026, ynet/dott 7.2026).
+// They win over the price-file line; p:1 = the site has no home delivery, only pickup; min = minimum order
+const KNOWN_FEES=[['שופרסל',{f:35.9}],['רמי לוי',{f:35.9}],['ויקטורי',{f:35.9}],['חצי חינם',{f:35.9,min:500}],['קרפור',{f:29.9}],['יוחננוף',{f:15,p:1}]];
+const knownFee=n=>{const f=KNOWN_FEES.find(([k])=>n.includes(k));return f?f[1]:null};
+const feeLabel=r=>(r.feeP?'כולל איסוף עצמי ':'כולל משלוח ')+nis(r.fee)+(r.feeX?'':' (משוער)');
 function compute(){
   const L=st.list.map(x=>({x,p:P(x)})).filter(o=>pass(o.p));
   return D.chains.map((c,ci)=>{
@@ -560,8 +565,8 @@ function compute(){
       if(v[2]!=null)hasStock=true;
       if(v[2]===0){out.push(p.n);return}
       const k=costOf(v,x.q);tot+=k;if(k<v[0]*x.q-0.005)save+=v[0]*x.q-k});
-    const feeX=c.delivery!=null,fee=st.mode==='online'&&L.length?(feeX?c.delivery:feeOf(c.name)):0;
-    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
+    const kf=knownFee(c.name),feeX=!!kf||c.delivery!=null,feeP=!!(kf&&kf.p),feeMin=kf&&kf.min||0,fee=st.mode==='online'&&L.length?(kf?kf.f:c.delivery!=null?c.delivery:feeOf(c.name)):0;
+    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,feeP,feeMin,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
   }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
 }
 function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
@@ -689,7 +694,7 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${best.fee?` · <span class="nw">כולל משלוח ${nis(best.fee)}${best.feeX?'':' (משוער)'}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
@@ -698,7 +703,7 @@ function renderCmp(){
     return `<article class="ch${isB?' best':''}"><div class="chtop"><div class="rank">${i+1}</div>
     <div><div class="cname"><span class="cdot" style="background:${r.c.color}"></span>${esc(r.c.name)}${isB?'<span class="badge k2">הכי משתלם</span>':''}${r.c.kosher_focus?'<span class="badge k1">רשת מהדרין</span>':''}${r.save>0.005?`<span class="badge warn">מבצעים: חיסכון ${nis(r.save)}</span>`:''}</div>
     <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div></div>
-    <div class="ctot">${nis(r.sum)}${r.fee?'<small>כולל משלוח '+nis(r.fee)+(r.feeX?'':' (משוער)')+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
+    <div class="ctot">${nis(r.sum)}${r.fee?'<small>'+feeLabel(r)+'</small>':''}${r.fee&&r.feeMin>r.tot?'<small>מינימום הזמנה '+nis(r.feeMin)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}
     ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:(SHOPS[r.c.name]?`<div class="chact"><button class="btn" data-order="${r.ci}">עדכון מחירים מהאתר של ${esc(r.c.name)}</button></div>`:'')+branchList(r.c)}</article>`}).join('');
