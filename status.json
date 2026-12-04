@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "at": "2026-12-04T11:01:45Z",
+  "at": "2026-12-04T19:41:43Z",
   "by": "schedule",
   "runs": {
     "publish": {
@@ -20,18 +20,18 @@
       "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/46974505166"
     },
     "pages": {
-      "at": "2026-12-04T08:33:16Z",
+      "at": "2026-12-04T11:04:41Z",
       "conclusion": "success",
       "status": "completed",
-      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47298419529"
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47321432831"
     },
     "status": {
-      "at": "2026-12-04T11:01:43Z",
+      "at": "2026-12-04T19:41:41Z",
       "branch": "main",
       "conclusion": null,
       "event": "schedule",
       "status": "in_progress",
-      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47321386349"
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47410942297"
     }
   },
   "branches": {
@@ -51,6 +51,11 @@
     "msg": "אפליקציה חתומה: תיקון רמי לוי (#35)"
   },
   "prs": [
+    {
+      "at": "2026-12-04T13:56:33Z",
+      "n": 58,
+      "t": "מפה: כניסת Google לא נצבעת 'מתקשה' בגלל תשובה איטית אחת"
+    },
     {
       "at": "2026-12-04T08:15:50Z",
       "n": 57,
