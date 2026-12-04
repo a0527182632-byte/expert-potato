@@ -344,7 +344,9 @@ const bust = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 const getJSON = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.json() : null; } catch { return null; } };
 const getText = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.text() : null; } catch { return null; } };
 // can this device open the site? (no-cors: only reachable or not)
-const reach = async host => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000); try { await fetch(`https://${host}/favicon.ico?t=${Date.now()}`, {mode:'no-cors', cache:'no-store', signal:c.signal}); return true; } catch { return false; } finally { clearTimeout(tm); } };
+const reach1 = async host => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000); try { await fetch(`https://${host}/favicon.ico?t=${Date.now()}`, {mode:'no-cors', cache:'no-store', signal:c.signal}); return true; } catch { return false; } finally { clearTimeout(tm); } };
+// one slow or dropped answer (many checks start together) is not "blocked": try once more before saying so
+const reach = async host => (await reach1(host)) || (await reach1(host));
 
 async function check() {
   $('#finding').textContent = 'בודק את המערכת…';
@@ -515,7 +517,8 @@ async function diagBlock(id) {
       break;
     case 'firebase': case 'gauth':
       checks.push(await tGet('הגדרות Firebase באתר', '../firebase-config.json'), await tReach('שרת הרשימות של Google', 'firestore.googleapis.com'), await tReach('מסך הכניסה של Google', 'accounts.google.com'));
-      checks.push({t: liveState === 'on' ? 'המפה מחוברת לחשבון שלך' : 'המפה לא מחוברת לחשבון', l: liveState === 'on' ? 'ok' : 'idle'});
+      S.fs = checks[1].l === 'ok'; S.ga = checks[2].l === 'ok'; if (checks[0].l === 'ok' && !S.fbcfg) S.fbcfg = {};
+      checks.push({t: liveState === 'on' ? 'המפה מחוברת לחשבון שלך' : 'המפה לא מחוברת לחשבון (לא חובה: רק כדי לראות כאן פעילות בלייב)', l: liveState === 'on' ? 'ok' : 'idle'});
       if (checks.slice(0, 3).some(c => c.l === 'bad')) { why.push('שרת של Google לא נפתח מהמכשיר הזה. בלי זה הכניסה והסנכרון של הרשימה לא עובדים ברשת הזו.'); fix.push('לבדוק אם הסינון באינטרנט חוסם את googleapis.com או accounts.google.com, ולבקש מספק הסינון לפתוח אותם.', 'לנסות מרשת אחרת (למשל גלישה בסלולר) כדי לראות אם זה הסינון.'); }
       else why.push('הכניסה והסנכרון נפתחים מהמכשיר הזה.');
       break;
@@ -531,7 +534,7 @@ async function diagBlock(id) {
       break; }
     case 'cart': case 'shops':
       checks.push(await tGet('סקריפט מילוי העגלה (cart.js)', '../cart.js'));
-      for (const c of CHAINS) { const x = await tReach(c.n, c.h); x.sub += '. ' + c.note; checks.push(x); }
+      for (const [i, c] of CHAINS.entries()) { const x = await tReach(c.n, c.h); x.sub += '. ' + c.note; checks.push(x); S.chains[i] = x.l === 'ok'; }
       { const bad = checks.slice(1).filter(c => c.l === 'bad').map(c => c.t.split(' (')[0]);
         if (bad.length) { why.push(`אתרי הרשתות האלה לא נפתחים מהמכשיר הזה: ${bad.join(', ')}. בלי האתר אי אפשר למלא בו עגלה.`); fix.push('אם זה בבית: כנראה הסינון חוסם אותם. אפשר לבקש מספק הסינון לפתוח את האתר.', 'אם זה רק ברשת מסוימת: לנסות מרשת אחרת.'); }
         else why.push('כל אתרי הרשתות נפתחים מהמכשיר הזה.'); }
@@ -548,7 +551,8 @@ async function diagBlock(id) {
       break;
   }
   const f = io()[id]; const recent = f ? f.in.concat(f.out).map(x => x.ev).sort((a, b) => b.t - a.t).slice(0, 5) : [];
-  return {name: B[id].t, l: R[id].l, s: R[id].s, checks, why, fix, recent};
+  const R2 = evaluate();
+  return {name: B[id].t, l: R2[id].l, s: R2[id].s, checks, why, fix, recent};
 }
 async function diagEdge(eid) {
   const e = E.find(x => x.id === eid), R = evaluate(), A = await diagBlock(e.a), Bb = await diagBlock(e.b), l = edgeLvl(e, R);
@@ -573,7 +577,7 @@ function diagHtml() {
     <p class="note" id="qsent" hidden>הטקסט הועתק. בחלון שנפתח, הדבק אותו בצ'אט של הפרויקט ושלח.</p></div>`;
 }
 async function runDiag() { const key = diagKey(); DIAG = {key, busy:true}; showPanel(evaluate());
-  const d = sel.t === 'e' ? await diagEdge(sel.id) : await diagBlock(sel.id); if (diagKey() !== key) return; DIAG = {key, d, at: Date.now()}; showPanel(evaluate()); }
+  const d = sel.t === 'e' ? await diagEdge(sel.id) : await diagBlock(sel.id); if (diagKey() !== key) return; DIAG = {key, d, at: Date.now()}; render(); }
 async function sendDiag() { const t = diagText(DIAG.d); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {}
   const n = $('#qsent'); if (n) { n.hidden = false; if (!ok) n.textContent = 'לא הצלחתי להעתיק אוטומטית. סמן והעתק את הטקסט: ' + t; }
   window.open('https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe', '_blank', 'noopener'); }
