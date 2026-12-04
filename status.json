@@ -1,0 +1,64 @@
+{
+  "v": 1,
+  "at": "2026-12-04T08:31:50Z",
+  "by": "deploy",
+  "runs": {
+    "publish": {
+      "status": "completed",
+      "conclusion": "success",
+      "at": "2026-12-04T08:31:50Z",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47298196271",
+      "event": "this run"
+    },
+    "apk": {
+      "at": "2026-12-02T21:28:32Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "push",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/46974505166"
+    },
+    "pages": {
+      "at": "2026-12-04T08:05:15Z",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47294375751"
+    },
+    "status": {
+      "at": "2026-12-03T22:04:47Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/47213470101"
+    }
+  },
+  "branches": {
+    "data": {
+      "at": "2026-12-04T07:45:56Z",
+      "msg": "prices 2026-12-04 08:45 (daily run, exact official prices)",
+      "sha": "4fe9b05"
+    },
+    "main": {
+      "at": "2026-12-04T08:30:50Z",
+      "msg": "דמי משלוח מדויקים לפי המחירון של כל רשת (#56)",
+      "sha": "b3c0de0"
+    }
+  },
+  "apkfile": {
+    "at": "2026-12-02T21:31:49Z",
+    "msg": "אפליקציה חתומה: תיקון רמי לוי (#35)"
+  },
+  "prs": [
+    {
+      "at": "2026-12-04T08:15:50Z",
+      "n": 57,
+      "t": "מילוי עגלה: הסכום כולל גם מוצרים שנמצאו לפי שם"
+    },
+    {
+      "at": "2026-12-02T13:52:20Z",
+      "n": 20,
+      "t": "חיפוש: קוטג' וקוטג מוצאים אותו דבר"
+    }
+  ]
+}

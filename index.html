@@ -1,0 +1,1291 @@
+<!doctype html>
+<html dir="rtl" lang="he"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="smartcart-build" content="1796319974">
+<script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
+<title>SmartCart IL</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>document.documentElement.dir="rtl";document.documentElement.lang="he"</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* VOICE everyday money tool, calm and precise
+   IDEA a receipt / price shelf tag: list on one side, a ranked shelf of chains on the other
+   PICTURE the ranked chain comparison with bars sized to basket total
+   COLOUR white ground, deep ink, savings green, trust blue, orange/red for stock alerts
+   TYPE Rubik for everything, weights for hierarchy
+   LAYOUT desktop: list + comparison side by side; phone: tabs with sticky total bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1512);--soft:light-dark(#f3f7f5,#16201b);--card:light-dark(#ffffff,#18231e);
+--ink:light-dark(#10201a,#e8f1ec);--mut:light-dark(#5b6b64,#97a8a0);--line:light-dark(#e2e9e5,#26332c);
+--green:light-dark(#0a8f55,#3fcf8a);--greenbg:light-dark(#e3f6ec,#123326);
+--blue:light-dark(#1d5fd1,#7aa7ff);--bluebg:light-dark(#e8f0ff,#16233d);
+--red:light-dark(#d6352b,#ff7a6e);--redbg:light-dark(#fdecea,#3a1a17);
+--orange:light-dark(#c25e00,#ffaa55);--orangebg:light-dark(#fff3e4,#33240f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{direction:rtl;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,16px,env(safe-area-inset-right,0px)) 12px max(4vw,16px,env(safe-area-inset-left,0px))}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1240px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;flex:none;display:block}
+.brand h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.brand small{display:block;color:var(--mut);font-size:13px;margin-top:-2px}
+.kosher{display:flex;align-items:center;gap:10px;background:var(--greenbg);border:1.5px solid var(--green);border-radius:14px;padding:6px 10px 6px 12px}
+.kosher.off{background:var(--soft);border-color:var(--line)}
+.sw{position:relative;width:48px;height:28px;border-radius:99px;border:0;background:var(--line);cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:right .2s}
+.sw[aria-checked=true]{background:var(--green)}
+.sw[aria-checked=true]::after{right:23px}
+.kosher b{font-weight:600;font-size:15px;white-space:nowrap}
+.kosher select{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:3px 6px;font-size:14px}
+.tabs{display:none}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-right,0px)) 110px max(4vw,16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.panel h2{font-size:20px;margin:0 0 12px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h2 span{font-size:14px;color:var(--mut);font-weight:400}
+.add{position:relative;display:flex;gap:8px;margin-bottom:12px}
+.add input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--bg)}
+.add input:focus{outline:none;border-color:var(--blue)}
+.ac{position:absolute;top:100%;right:0;left:0;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0002;z-index:30;max-height:330px;overflow:auto;padding:4px}
+.ac button{display:flex;width:100%;text-align:right;gap:10px;align-items:center;border:0;background:none;padding:9px 10px;border-radius:10px;cursor:pointer}
+.ac button:hover,.ac button.hl{background:var(--soft)}
+.ac .nm{flex:1}
+.ac .sub{display:block;font-size:13px;color:var(--mut)}
+.ac .empty{padding:12px;color:var(--mut);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--blue)}
+.items{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.it .nm{font-weight:500;line-height:1.3}
+.it .meta{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.badge{font-size:12px;border-radius:6px;padding:1px 6px;font-weight:500;white-space:nowrap}
+.k1{background:var(--bluebg);color:var(--blue)}.k2{background:var(--greenbg);color:var(--green)}.k3{background:var(--green);color:var(--bg)}.k0{background:var(--redbg);color:var(--red)}.kn{background:var(--soft);color:var(--mut)}
+.warn{background:var(--orangebg);color:var(--orange)}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{width:34px;height:36px;border:0;background:var(--soft);cursor:pointer;font-size:18px}
+.qty span{min-width:58px;text-align:center;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.del{border:0;background:none;color:var(--mut);cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:18px}
+.del:hover{background:var(--redbg);color:var(--red)}
+.it.bad .nm{text-decoration:line-through;color:var(--mut)}
+.listfoot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.link{border:0;background:none;color:var(--blue);cursor:pointer;padding:0;font-size:14px}
+.emptylist{padding:28px 8px;text-align:center;color:var(--mut)}
+.mode{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.mode button{border:0;border-radius:9px;padding:9px;background:none;cursor:pointer;font-weight:500}
+.mode button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002;color:var(--blue)}
+.ctx{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:14px;flex-wrap:wrap}
+.citybtn{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.citybtn svg{flex:none}
+.cmap{width:100%;font-size:13px;color:var(--orange)}
+.cpick input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);margin:10px 0}
+.cpick input:focus{outline:none;border-color:var(--green)}
+.gps{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--blue);color:var(--blue);background:var(--bluebg);border-radius:12px;padding:10px;font-weight:600;cursor:pointer}
+.clist{list-style:none;margin:10px 0 0;padding:0;max-height:min(46svh,380px);overflow:auto}
+.clist button{width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.clist button:hover{background:var(--soft)}
+.clist small{color:var(--mut);font-size:13px;white-space:nowrap}
+.clist .has small{color:var(--green);font-weight:600}
+.cmsg{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1em}
+.ctx select{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 8px}
+.hero{background:var(--green);color:#fff;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.hero .big{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1;letter-spacing:-.02em}
+.hero p{margin:4px 0 0;font-size:15px;opacity:.95}
+.nw{white-space:nowrap}
+@media(max-width:600px){.hero svg{display:none}}
+.chains{display:flex;flex-direction:column;gap:10px}
+.ch{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}
+.ch.best{border-color:var(--green);box-shadow:0 0 0 3px var(--greenbg)}
+.chtop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.rank{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600;font-size:14px}
+.best .rank{background:var(--green);color:#fff}
+.cname{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cdot{width:10px;height:10px;border-radius:3px;flex:none}
+.csub{font-size:13px;color:var(--mut)}
+.ctot{text-align:left;font-weight:700;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctot small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.bar{height:6px;border-radius:9px;background:var(--soft);margin:10px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--blue)}
+.best .bar i{background:var(--green)}
+.stock{font-size:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ok{color:var(--green);font-weight:500}
+.miss{background:var(--redbg);color:var(--red);border-radius:7px;padding:1px 8px;font-size:13px}
+.minwarn{font-size:13px;color:var(--orange);margin-top:6px}
+.brs{margin-top:10px;font-size:14px}
+.brs summary{cursor:pointer;color:var(--blue);font-weight:500;padding:4px 0}
+.brs ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.brs li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.brs li span{display:block;color:var(--mut);font-size:13px}
+.brs .brn{margin:6px 0 0;color:var(--mut);font-size:12px}
+.brs .nav{flex:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:10px;padding:6px 12px;text-decoration:none;font-weight:600}
+.chact{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
+.btn.gh{background:var(--soft);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+details.mx{margin-top:16px}
+details.mx summary{cursor:pointer;font-weight:600;padding:6px 0}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:right;white-space:normal;min-width:120px;position:sticky;right:0;background:var(--card)}
+th{font-weight:600;font-size:13px;background:var(--soft)}
+td.lo{background:var(--greenbg);color:var(--green);font-weight:600}
+td.na{background:var(--redbg);color:var(--red);font-size:12px}
+td s{color:var(--mut);font-size:11px;display:block}
+.deal{color:var(--orange);font-size:11px;display:block}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+.acrow{display:flex;align-items:center;gap:6px}.acrow>button{flex:1;min-width:0}
+.qs{flex:none;background:var(--card)}.ac .qs button{display:block;width:34px;height:36px;padding:0;text-align:center;border-radius:0}.qs .qadd{width:38px;background:var(--blue);color:#fff;font-size:20px}.qs span{min-width:44px;font-size:13px}
+.avgp{display:inline-block;font-size:12px;font-weight:600;color:var(--blue);background:var(--soft);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.catbtn{display:block;width:100%;margin:-4px 0 10px;border:1px dashed var(--blue);background:none;color:var(--blue);border-radius:12px;padding:8px;font:inherit;font-weight:600;cursor:pointer}
+.catc{width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:16px}
+.cathd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.cathd h3{flex:1;margin:0}
+.cathd button{border:0;background:var(--soft);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));grid-auto-rows:max-content;gap:8px;overflow:auto;min-height:0}
+.catgrid button{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 8px;font:inherit;cursor:pointer;text-align:center}
+.catgrid b{display:block;font-size:22px}.catgrid button{overflow:hidden;padding:0 0 10px;min-height:max-content}.catgrid img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;margin-bottom:8px}.catgrid b{padding-top:12px}.catgrid small{color:var(--mut)}
+.catq{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;margin-bottom:8px;background:var(--card);color:inherit}
+.catl{overflow:auto;flex:1;margin:0;padding:0;list-style:none}
+.catl li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.catl .nm{flex:1;min-width:0}.catl .sub{display:block;font-size:12px;color:var(--mut)}
+.catl .avg{font-weight:700;white-space:nowrap;text-align:left}.catl .avg small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+.catl .plus{border:0;background:var(--blue);color:#fff;border-radius:10px;width:34px;height:34px;font-size:20px;cursor:pointer;flex:none}
+.catl .plus.on{background:var(--green)}
+.catmore{margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:8px;font:inherit;cursor:pointer}
+.dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:50;padding:16px}
+.dlgc{background:var(--card);border-radius:20px;padding:22px;width:min(440px,100%)}
+.dlgc h3{margin:0 0 4px;font-size:20px}
+.steps{list-style:none;padding:0;margin:14px 0}
+.steps li{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--mut)}
+.steps li.done{color:var(--ink)}
+.steps li i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px}
+.steps li.done i{background:var(--green);border-color:var(--green);color:#fff}
+.steps li.cur i{border-color:var(--blue);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rlsteps{margin:14px 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px;font-size:15px}.rlsteps .chact{margin-top:6px;align-items:center}.bm{display:inline-block;border:2px dashed var(--blue);color:var(--blue);background:var(--bluebg);border-radius:11px;padding:7px 12px;font-weight:600;text-decoration:none;cursor:grab}a.btn{text-decoration:none;display:inline-block}
+.pbar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+.sticky{display:none}
+@media(prefers-reduced-motion:reduce){.steps li.cur i{animation:none}.sw::after{transition:none}}
+@media(max-width:860px){
+main{grid-template-columns:minmax(0,1fr);padding-top:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:1240px;margin:10px auto 0;background:var(--soft);border-radius:12px;padding:4px}
+.tabs button{border:0;border-radius:9px;padding:8px;background:none;font-weight:500;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+main[data-tab=list] #cmp,main[data-tab=cmp] #lst{display:none}
+.sticky{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:25;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));justify-content:space-between;align-items:center;gap:10px}
+.sticky b{font-size:18px}
+.sticky span{font-size:13px;color:var(--mut);display:block}
+.panel{padding:14px;border-radius:16px}
+}
+@media(max-width:480px){.kosher{width:100%;justify-content:space-between}.it{grid-template-columns:minmax(0,1fr) auto}.it .del{grid-column:2;grid-row:1}.it .qty{grid-column:1/-1;justify-self:start}}
+/* phone: compact header, one-line list rows, larger touch targets */
+@media(max-width:600px){
+.top{padding-top:8px;padding-bottom:8px}
+.toprow{flex-wrap:nowrap;gap:8px}
+.brand{gap:8px}.brand small{display:none}.logo{width:34px;height:34px}.brand h1{font-size:20px}
+.kosher{width:auto;padding:4px 6px 4px 8px;gap:6px;border-radius:12px}
+.kosher b{font-size:13px}.kosher select{font-size:13px;padding:2px 2px}
+.sw{width:40px;height:24px}.sw::after{width:18px;height:18px}.sw[aria-checked=true]::after{right:19px}
+.tabs{margin-top:8px}.tabs button{padding:10px 8px}
+main{padding-top:10px;gap:14px}
+.panel{padding:12px;border-radius:14px}
+.panel h2{font-size:18px}
+.it{grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.it .del{grid-column:auto;grid-row:auto}.it .qty{grid-column:auto;justify-self:auto}
+.qty button{width:34px;height:38px}.qty span{min-width:46px;font-size:13px}
+.chip{padding:6px 12px}
+.btn{padding:11px 16px}
+.hero{padding:14px}
+}
+@media(max-width:360px){.kosher b{display:none}}
+/* easier phone layout (thread "ממשק יותר נוח"): no box-in-box, full-width product name, big +/- buttons, search box stays on screen */
+@media(max-width:600px){
+main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.panel{border:0;background:none;padding:0;border-radius:0}
+.panel h2{margin-bottom:8px}
+.add{position:sticky;top:var(--sc-toph,0px);z-index:15;background:var(--bg);padding:6px 0;margin:0 0 6px}
+.add input{padding:13px 14px;font-size:17px;border-radius:14px}
+.it{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 2px;align-items:center}
+.it>div:first-child{display:contents}
+.it .nm{grid-column:1;grid-row:1;font-size:16px;font-weight:600}
+.it .del{grid-column:2;grid-row:1;justify-self:end;align-self:start;width:40px;height:40px;margin:-8px 0 -8px -6px;font-size:22px}
+.it .meta{grid-column:1;grid-row:2;margin:0}
+.it .qty{grid-column:2;grid-row:2;justify-self:end;border-radius:12px}
+.qty button{width:44px;height:44px;font-size:22px}
+.qty span{min-width:50px;font-size:15px;font-weight:600}
+.ch{padding:12px}
+}
+</style>
+
+<header class="top">
+  <div class="toprow">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="SmartCart"><defs><linearGradient id="sclogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs>
+<rect width="120" height="120" rx="28" fill="url(#sclogo)"/>
+<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g>
+<circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToxZWZhYzhkOS00MGZhLTQ0MWUtOTVjOS1jNzQ0ZjM1Mzk0OTIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaAfo+rvcz5hllOiCH+fHKGQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowODFmM2FiMC05NzUxLTRmNDktODEwZC0xOWZkNWQ0NmU0OGZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoTtHCeABmEEx8OKeVy0dVQwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggWs9DVmFdwFGAkMaOgH1lMHRqNTPK7XeRkqLixhtFaFSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKfdswayTSH3F4N4/jWMh6QAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKNqsJElwjsdg2J0Xre2Nfr2jujzGv8Hv2B6TSEzcHoLZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQKCZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjFlZmFjOGQ5LTQwZmEtNDQxZS05NWM5LWM3NDRmMzUzOTQ5Mi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmExZWI3ZjExLTYzNmQtNDYyYS1hZWE5LTczMTljNDA2ZjYzYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBaz0NWYV3AUYCQxo6AfWUwdGo1M8rtd5GSouLGG0VoVKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg/y3tMUFlG/iyAssi7krzyFQ4Pw2XRnH/Jra9TjdlA4OiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggzHbaFVEfD+CjDeWfovrMdJDe1MntWWNM4lS+0r/ELl50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMlq/ldP9MBBEenVC23uFSvhWI28yBeHdbQQN90X0glt1z23BiUIJHgj+A2Zm/UKcbpe5d63AY/3G1z/hxraX/g=</c2pa:manifest></metadata></svg>
+      <div><h1>Smart<span style="color:var(--green)">Cart</span></h1><small>רשימת קניות חכמה והשוואת מחירים</small></div>
+    </div>
+    <div class="kosher" id="kbox">
+      <button class="sw" id="ksw" role="switch" aria-checked="true" aria-label="כשר בלבד"></button>
+      <b>כשר בלבד</b>
+      <select id="klvl" aria-label="רמת כשרות">
+        <option value="1">כל השגחה</option>
+        <option value="2" selected>מהדרין</option>
+        <option value="3">בד"ץ</option>
+      </select>
+    </div>
+    <button class="acct" id="scAcct" hidden aria-label="חשבון"></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-list" aria-selected="true">הרשימה שלי</button>
+    <button role="tab" id="t-cmp" aria-selected="false">השוואת מחירים</button>
+  </div>
+</header>
+
+<main id="main" data-tab="list">
+  <section class="panel" id="lst">
+    <h2>הרשימה שלי <span id="cnt"></span></h2>
+    <form class="add" id="addf" autocomplete="off">
+      <input id="q" type="search" placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="חיפוש מוצר">
+      <div class="ac" id="ac" hidden></div>
+    </form>
+    <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
+    <ul class="items" id="items"></ul>
+    <div class="listfoot"><span id="kinfo"></span><button class="link" id="reset" type="button">איפוס לרשימה הבסיסית</button></div>
+  </section>
+
+  <section class="panel" id="cmp">
+    <h2>השוואת מחירים <span id="upd"></span></h2>
+    <div class="mode" role="group" aria-label="סוג קנייה">
+      <button id="m-store" aria-pressed="true">קנייה בסניף</button>
+      <button id="m-online" aria-pressed="false">הזמנה אונליין</button>
+    </div>
+    <div class="ctx" id="ctx"></div>
+    <div id="hero"></div>
+    <div class="chains" id="chains"></div>
+    <details class="mx" id="mx">
+      <summary>טבלת מחירים לפי מוצר</summary>
+      <div class="scroll"><table id="tbl"></table></div>
+    </details>
+    <p class="note"><b id="updnote"></b>מחירים אמיתיים מקבצי "שקיפות מחירים" שהרשתות מפרסמות כל יום. המחיר של כל רשת הוא החציון בסניפים שלה בעיר, ו"מבצע" הוא המחיר ליחידה במבצע פעיל שלא דורש מועדון או קופון. ברשתות אין מידע על מלאי, ולכן מוצג "נמכר בסניף". נתוני מלאי וכשרות עדיין לא זמינים, ולכן ליד כל מוצר כתוב "כשרות: אין מידע".</p>
+  </section>
+</main>
+
+<div class="sticky" id="sticky"></div>
+<div class="dlg" id="dlg" hidden></div>
+
+<script>
+// SmartCart activity log: what the app does behind the scenes (no list contents, only counts),
+// kept in the signed-in account so the companion map (/map/) can show it live.
+(function(){var Q=window.scLogQ=[];var dev=window.SmartCartApp?'app':'site';
+  window.scLog=function(ty,d){try{var e={t:Date.now(),ty:ty,dev:dev};for(var k in d||{})e[k]=d[k];Q.push(e);if(Q.length>120)Q.shift()}catch(x){}};
+  window.addEventListener('error',function(e){scLog('error',{msg:String(e.message||'').slice(0,160)})});
+  window.addEventListener('unhandledrejection',function(e){scLog('error',{msg:String(e.reason&&(e.reason.message||e.reason)||'').slice(0,160)})});
+  scLog('open',{})})();
+</script>
+<script>
+{
+const COLORS={'רמי לוי':'#1e56c8','חצי חינם':'#e0322b','אושר עד':'#f0a000','יוחננוף':'#0c8a4b','ויקטורי':'#7a2ea8','קרפור / יינות ביתן':'#0b4ea2','שופרסל':'#d71920','מהדרין אונליין':'#0a8f55'};
+const PAL=['#8a5a00','#00838f','#6d4c41','#ad1457','#2e7d32','#455a64','#5e35b1','#c62828','#00695c','#4e342e'];
+const KL={1:['השגחה','k1'],2:['מהדרין','k2'],3:['בד"ץ','k3']};
+const ONLINE='אונליין';
+// default list: for each pattern, the matching product carried by the most chains in the city
+const DEFQ=[['חלב 3%',2,/חלב.*3%.*1 ?ל/],['לחם אחיד',1],['ביצים',1,/ביצים.*(L|12)/],['קוטג',2,/קוטג.*5%/],['במבה',3,/במבה.*80/],['טונה',1],['אורז',1],['קפה נמס',1],['נייר טואלט',1],['טחינה',1],['פיתות',1],['שמן קנולה',1]];
+const QUICK=['חלב','לחם','ביצים','גבינה לבנה','שמנת','קמח','סוכר','מים מינרליים','ביסלי','חומוס'];
+let st={list:null,k:true,lvl:2,unk:false,mode:'store',city:'ירושלים'};
+try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={...st,...s}}catch(e){}
+// 2026-12-02: the kosher filter hides products without kashrut data unless the box is ticked again
+if(!st.unk2){st.unk=false;st.unk2=1}
+const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}window.SCSync&&SCSync.saved(st)};
+// used by the account sync (end of page): read the state, and take the list and settings saved in the Google account
+window.scState={get:()=>st,set:async s=>{const c0=st.city,m0=st.mode,me=st.me;st={...st,...s};if(me)st.me=me;else delete st.me;
+  try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}
+  if(!IDX||!D)return;if(!IDX.cities.some(c=>c.city===st.city))st.city=c0;
+  try{if(st.city!==c0||st.mode!==m0)await loadCity(st.mode==='online'?ONLINE:st.city);if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}all()}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nis=v=>'₪'+v.toFixed(2);
+let IDX=null,D=null,BC={};const cache={};
+// resolves once the first price file is loaded: buttons tapped before that wait for it and then do their job
+let readyOk;const READY=new Promise(r=>{readyOk=r});
+// product view: {i, bc, n, b, s, kg, k, sup}
+// barcodes from a mehadrin chain's catalog (Yesh Chesed branch 300) count as mehadrin
+let KX=null;const KX_SUP='מהדרין';
+async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
+const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
+const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
+const P=x=>BC[x.bc]!=null?prod(BC[x.bc]):ghost(x);
+const pass=p=>!st.k||(p.k==null?st.unk:p.k>=st.lvl);
+const kb=p=>p.k==null?'<span class="badge kn" title="אין עדיין מידע כשרות למוצר הזה">כשרות: אין מידע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`;
+const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
+// quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list
+function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
+  return x?`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" data-sq="${esc(p.bc)}" data-d="-1" aria-label="הפחת ${esc(p.n)}">−</button><span>${qtxt(p,x.q)}</span><button type="button" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוסף ${esc(p.n)}">+</button></span>`
+    :`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" class="qadd" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוספה לרשימה: ${esc(p.n)}">+</button></span>`}
+function stepItem(bc,d){if(window.scNeedLogin&&scNeedLogin())return;const p=prod(BC[bc]);const step=p.kg?.5:1;const i=st.list.findIndex(x=>x.bc===bc);
+  if(i<0){if(d>0)st.list.push({...remember(p),q:p.kg?1:1})}
+  else{const q=Math.round((st.list[i].q+step*d)*10)/10;if(q<step*0.99)st.list.splice(i,1);else st.list[i].q=q}
+  renderList();renderCmp();save();
+  document.querySelectorAll(`[data-qs="${CSS.escape(bc)}"]`).forEach(el=>{el.outerHTML=qctl(p)})}
+const meta=p=>[/^(לא ידוע|-+|,|\.)?$/.test(p.b)?'':p.b,p.s].filter(Boolean).map(esc).join(' · ');
+// average of today's prices for one unit across the chains here: shown next to products only, never used in the comparison
+const avgTxt=p=>{if(!p||p.i<0)return '';const a=avgPrice(p.i);return a==null?'':`<span class="avgp">ממוצע ${nis(a)}</span>`};
+const cell=(p,ci)=>{if(p.i<0)return null;const r=D.prices[p.i];return r?r[ci]:null};
+const unitPrice=c=>c[1]!=null&&c[1]<c[0]?c[1]:c[0];
+// exact cost of q units by the branch's official files: a single-unit deal (c[1]) always applies;
+// an "X for Y" deal (c[4] units for c[5], at most c[6] times) applies only to full sets of X, the rest at the regular price
+function costOf(c,q){
+  if(c[4]>1&&c[5]!=null&&c[5]<c[4]*c[0]){const sets=Math.min(Math.floor(q/c[4]+1e-9),c[6]||Infinity);return sets*c[5]+(q-sets*c[4])*unitPrice(c)}
+  return unitPrice(c)*q}
+const dealTxt=c=>c[4]>1&&c[5]!=null?`${c[4]} ב-${c[5].toFixed(2)}`:'';
+
+// first visit, before the offline cache (sw.js) is active: save today's price file into it now, so the next visit doesn't download it again
+function keepOffline(u,r){try{if(!r.ok||!window.caches||!/^https?:/.test(location.protocol))return;const c=r.clone();caches.open('sc-data-v1').then(async C=>{const abs=new URL(u,location.href);for(const k of await C.keys())if(new URL(k.url).pathname===abs.pathname)await C.delete(k);await C.put(abs.href,c)}).catch(()=>{})}catch(e){}}
+// ---- split price files (made by .github/scripts/split_prices.py when the site is published) ----
+// head.json = the chains; p-K.json = products and prices by barcode (K = crc32(barcode) % split);
+// cat.json = every product for search and the catalog, loaded in the background.
+// Only the shards of the products in the list are needed to show the comparison.
+const vq=()=>IDX.generated_at?'?v='+encodeURIComponent(IDX.generated_at):'';
+async function getJSON(u){const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);const r=await fetch(u);if(!viaSW)keepOffline(u,r);if(!r.ok)throw new Error(r.status);return r.json()}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(s){let c=0xFFFFFFFF;for(const b of new TextEncoder().encode(s))c=CRC[(c^b)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+const shardOf=(d,bc)=>crc32(String(bc))%d._split;
+// is it already known whether this product is sold here? (false only while its prices are still downloading)
+const priced=bc=>!D||!D._split||!!D._shards[shardOf(D,bc)]||(!!D._cat&&D._bc[bc]==null);
+async function need(d,bcs){
+  const ks=[...new Set(bcs.map(bc=>shardOf(d,bc)))].filter(k=>!d._shards[k]);
+  await Promise.all(ks.map(async k=>{const t0=Date.now();const sh=await getJSON(d._base+'p-'+k+'.json'+vq());
+    for(const bc in sh){const [pr,px]=sh[bc];const i=d._bc[bc];if(i==null){d._bc[bc]=d.products.length;d.products.push(pr);d.prices.push(px)}else d.prices[i]=px}
+    d._shards[k]=1;scLog('prices-part',{k,ms:Date.now()-t0})}));
+  if(d===D)BC=d._bc;
+}
+function loadCat(d){
+  if(!d._catP)d._catP=getJSON(d._base+'cat.json'+vq()).then(c=>{
+    const bcx={},X=new Array(c.products.length);c.products.forEach((r,i)=>{bcx[r[0]]=i;const j=d._bc[r[0]];if(j!=null&&d.prices[j])X[i]=d.prices[j]});
+    d.products=c.products;d.prices=X;d.stats=c.stats;d._bc=bcx;d._cat=true;delete d._s;
+    if(d===D){BC=bcx;DEPT=null;scLog('catalog',{n:c.products.length});if(Array.isArray(st.list))all()}
+  }).catch(e=>{d._catP=null;throw e});
+  return d._catP;
+}
+async function loadCity(name){
+  const e=IDX.cities.find(c=>c.city===name)||IDX.cities.find(c=>c.city!==ONLINE);
+  if(e.split){
+    if(!cache[e.file]){const base='data/'+e.file.replace(/\.json$/,'')+'/';const t0=Date.now();
+      const h=await getJSON(base+'head.json'+vq()).catch(err=>{scLog('prices-fail',{city:e.city,err:String(err)});throw err});
+      cache[e.file]={...h,products:[],prices:[],_split:e.split,_base:base,_shards:{},_bc:{}};scLog('prices',{city:e.city,split:1,ms:Date.now()-t0})}
+    D=cache[e.file];BC=D._bc;D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
+    await need(D,(Array.isArray(st.list)?st.list:[]).map(x=>x.bc));
+    const d=D;setTimeout(()=>loadCat(d).catch(()=>{}),50);
+    return;
+  }
+  if(!cache[e.file]){const t0=Date.now();const u='data/'+e.file+(IDX.generated_at?'?v='+encodeURIComponent(IDX.generated_at):'');const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);const r=await fetch(u);if(!viaSW)keepOffline(u,r);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
+  D=cache[e.file];BC={};D.products.forEach((r,i)=>{BC[r[0]]=i});
+  D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
+}
+function carried(i){const r=D.prices[i];return r?r.filter(Boolean).length:(D.stats&&D.stats[i]?D.stats[i][0]:0)}
+function defaultList(){
+  return DEFQ.map(([w,q,re])=>{let best=-1,bn=-1;
+    D.products.forEach((r,i)=>{if(!r[1].includes(w)||(re&&!re.test(r[1]+' '+r[3])))return;const n=carried(i)*1000-r[1].length;if(n>bn){bn=n;best=i}});
+    if(best<0)return null;const p=prod(best);return {bc:p.bc,q:p.kg?1:q,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup}}).filter(Boolean);
+}
+const remember=p=>({bc:p.bc,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup});
+
+function renderList(){
+  const L=st.list;
+  $('cnt').textContent=L.length+' מוצרים';
+  $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
+    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
+    <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
+    <button class="del" data-del="${i}" aria-label="הסר">×</button></li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
+  const known=L.filter(x=>P(x).k!=null).length;
+  $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
+  const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
+}
+function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
+
+// autocomplete
+let hl=-1,res=[];
+function ac(){
+  const v=$('q').value.trim();const box=$('ac');
+  if(!v){box.hidden=true;return}
+  if(!D){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;return}
+  if(D._split&&!D._cat){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;loadCat(D).catch(()=>{});return}
+  const nq=s=>s.replace(/["'׳״`]/g,'');const words=nq(v).split(/\s+/).filter(Boolean);const hits=[];let hiddenCnt=0;
+  const T=D._s||(D._s=D.products.map(r=>nq(r[1]+' '+r[2]+' '+r[0])));
+  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=T[i];
+    if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
+  res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
+  hl=res.length?0:-1;
+  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow"><button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.hidden=false;
+}
+$('q').addEventListener('input',ac);
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('[data-ac]')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
+  if(e.key==='Escape')$('ac').hidden=true;
+});
+$('addf').addEventListener('submit',e=>{e.preventDefault();if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('ac').hidden=true}});
+document.addEventListener('click',e=>{
+  const sq=e.target.closest('[data-sq]');if(sq){e.preventDefault();stepItem(sq.dataset.sq,+sq.dataset.d);return}
+  const t=e.target.closest('[data-ac],[data-add],[data-q],[data-del],[data-order],[data-shop]');
+  if(!t){if(!e.target.closest('.add'))$('ac').hidden=true;return}
+  if(t.dataset.ac){addItem(t.dataset.ac);$('q').value='';$('ac').hidden=true;$('q').focus()}
+  else if(t.dataset.add)addItem(t.dataset.add);
+  else if(t.dataset.q){const x=st.list[+t.dataset.q],step=x.kg?.5:1;x.q=Math.max(step,Math.round((x.q+step*+t.dataset.d)*10)/10);all()}
+  else if(t.dataset.del){st.list.splice(+t.dataset.del,1);all()}
+  else if(t.dataset.order)order(+t.dataset.order);
+  else if(t.dataset.shop)orderOnline(t.dataset.shop,st.list.filter(x=>pass(P(x))));
+});
+
+// catalog by department. Rules are checked in order and the first match wins: specific phrases first
+// (e.g. "מרכך כביסה", "טונה בשמן", "בננה צ'יפס"), then the department words. Words match only at the start
+// of a word, so "גיל" no longer catches "רגיל" and "חלב" no longer catches "חלבון".
+const DEPTS=[
+['פירות וירקות','🥕'],['חטיפים ומתוקים','🍫'],['משקאות','🥤'],['חלב, גבינות וביצים','🥛'],['לחם ומאפים','🍞'],
+['בשר, עוף ודגים','🍗'],['קפואים','🧊'],['שימורים, רטבים וממרחים','🥫'],['יבשים ובישול','🍚'],['ניקיון ובית','🧽'],
+['טיפוח ותינוקות','🧴'],['חיות מחמד','🐾'],['כלי מטבח וחד פעמי','🍽️'],
+];
+const OTHER=['שונות','🛒'];
+const CATIMG={0:'d0',1:'d1',2:'d2',3:'d3',4:'d4',5:'d5',6:'d6',7:'d7',8:'d8',9:'d9',10:'d10',13:'d11'};
+const DRULES=(()=>{const E='(?![א-ת])',W=s=>new RegExp('(?:^|[^א-תa-z])(?:'+s.replace(/~/g,E)+')','i');return [
+// 1. pets; things that are not groceries at all (toys, balloons, perfume, electrics) go to "שונות"
+[11,W("לכלב|לכלבים|לחתול|לחתולים|כלבים~|חתולים~|ויסקאס|פדיגרי|פריסקיז|בונזו|רויאל קנין|פרו פלאן|מיגליאור|דלידוג|חול לחתול|חול מתגבש|חול CAT|מזון יבש|מזון רטוב|מעדן חתול|לגורים|לגורי|לתוכי|לתוכים|לציפורים|לדגי נוי|שמפו לפרווה|לפרווה")],
+[-1,W("קישוט|קישוטי|בלון|בלונים|צעצוע|משחק~|משחקי|בובת|בובה~|מאוורר|מטען|כבל~|עציץ|פרחים~|זרעים~|יצירה~|ערכת יצירה|אדפ~|אדט~|בושם|גוון~|בגוון|גומי לאמבטיה|בר מים|מיחם|חשמלי~|חשמלית|מזוודה|מזוודת|גרביים|גרבי~|מכונת כביסה|מכשיר להכנת|מכונת קרח|בלנדר|מיקסר|טוסטר|מצנם")],
+// 2. phrases that contain a word of another department ("מרכך", "קרם", "חמאה", "שמן", "פירות", "טחון")
+[2,W("XL~|TEN~|מוגז|קפוצ'ינו|משקה אנרגיה|שייק~|בריזר")],
+[7,W("טחינה|מיונז|רטבי~|אסלי|צבר~|מרוקאי|סלטי~|מלפפונ מלח|שיפקה|במיונז|בטחינה|במלח~|בחומץ|חומץ~|פלפל קלוי|רצועות קלוי|פלפל רצועות|על האש|בטעם כבד|כבד קצוץ|מחית עגבניות|רוטב|רטבים|ממרח|ממרחים")],
+[10,W("קולגיט|גונסון|פטרוליום|וזלין|מב ש~|ק ידיים|שמן רחצה|שמן גוף|שמן לגוף|שמן עיסוי|ידיים~|פלמוליב|פלמול~|סכין גילוח|סכיני גילוח|מכשיר גילוח|מכונת גילוח|קצף גילוח|ג'ל גילוח|גל גילוח|אפטר שייב|משחת שיניים|משחות שיניים|מברשת שיניים|מברשות שיניים|מי פה|חוט דנטלי|אינטרדנטל|קיסמי אוזניים|מקלוני אוזניים|מגבונים לתינוק|מגבוני תינוק|מגבונים לחים|לשיער|לשער~|לשערות|שיער~|לפנים~|קרם ידיים|קרם רגליים|קרם פנים|קרם גוף|קרם יום|קרם לילה|קרם עיניים|קרם הגנה|קרם לחות|קרם לתינוק|קרם החתלה|קרם להסרת|תחליב|ג'ל רחצה|גל רחצה|סבון רחצה|סבון ידיים|סבון נוזלי|סבון מוצק|מרכך משקם|פנטן|דאו~|לגבר~|קולגן|מסיר איפור|מסכה~|מסכת|מסיכת|קוצץ ציפורניים|מספריים לציפורניים|פצירה|מוצץ|מוצצים|בקבוק לתינוק|בקבוק רחב|פטמות~|דאודורנט|דיאודורנט|רול און|מחית|מחיות|מטרנה|סימילאק|נוטרילון|חיתול|טיטול|פמפרס|האגיס|ויטמין~|ויטמינים|מולטי ויטמין|כמוסות|תוסף תזונה|אבקת חלבון|פלסטר|פלסטרים")],
+[12,W("חד פעמי|חד-פעמי|חדפ~|צלחת|צלחות|קערה|קערת|קערות|קעריות|קערית|כוסות|לפתני|מרקיות|תבנית|תבניות|קופסת אחסון|קופסאות אחסון|מקציף|סכין~|סכינים|מגש~|מגשים|שייקר")],
+[9,W("נייר ט~|טואלט|נייר טואלט|מגבות נייר|מגבת נייר|ממחטות|טישו|כלים~|פיירי|סבון כלים|נוזל כלים|נוזל לכלים|למדיח|מדיח~|כביסה|לכביסה|להסרת כתמים|מסיר כתמים|לניקוי|ניקוי|מנקה|לרצפה|לריצפה|רצפות|ריצפות|ריצפז|אקונומיקה|כלור|מטהר|מבשם|המבשם|לאוויר|אסלה|לאסלה|לאסל~|לשירותים|מברשת שירותים|שקיות אשפה|שקית אשפה|ש אשפה|שקי אשפה|לפח~|ספוג|ספוגים|ספוגית|כרית קרצוף|כריות יפניות|לקירצוף|לקרצוף|מגב~|מגבים|מטאטא|סמרטוט|מטלית|מטליות|כפפות|סוללות|סוללה|נר נשמה|נרות|נר~|נרונים|פתיל|פתילים|גפרורים|מצת|פחם|מדליק|קוטל|נגד יתושים|נגד נמלים|נגד ג'וקים|מרכך מרוכז|מרכך~|אבקה להסרת|סנו~|סנובון|אג'קס|פיניש|פרסיל|אריאל|טייד|בדין|מקסימה|וניש|קלינקס")],
+[0,W("תפו\"א גורמה|תפו\"א לאפיה|לציפס|לצ'יפס|שעועית ירוקה|אפונה ירוקה")],
+[5,W("שוק אווז|שוק עוף|שוק הודו|שוק טלה|חטיפי אנטריקוט")],
+[8,W("ברנפלקס|קרנצים|שמרית|קוקוס~|קוקוס טחון|סיני מיניס|מנה חמה|סודה לשתייה|שמן~|שמן זית|אבקה להכנת|תערובת להכנת|תערובת לאפיה|תערובת לאפייה|אבקת אפיה|אבקת אפייה|פירורי|פירורית|פתיתי תירס|קורנפלקס|דגני בוקר|דגני~|דגנים~|מוזלי|אטריות|איטריות|נודלס|פסטה|ספגטי|פתיתים|מוסקט~|אגוז מוסקט|פלפל שחור|פלפל לבן|פלפל אנגלי|פפריקה|כמון|כורכום|קינמון|זנגוויל|ג'ינג'ר טחון|תבלין|תבלינים|תיבול|אורגנו|עלי דפנה|בזיליקום יבש|ראס אל חנות|בהרט|זעתר|חוואיג|אבקת שום|אבקת בצל|אבקת מרק|מרק~|מרקים|שום כתוש|גינגר כתוש|גינגר טחון|תמצית"),],
+[8,/^קמח/],
+[1,W("בזוקה|קראנצ'וס|תפוחונים|פרילי|לקקנים|מאנצ~|פריכ~|בייגל בייגל|נשנושים|חטיף|חטיפי|כריות~|נוגט|לחמית|קצפיות|קיצפיות|קוקומן|בפלות|ופלות|פתי בר|פתיבר|חלוה|קראנץ' רולס")],
+[4,W("קדאיף|חליות|לחמ~|חלת~|לחם|לחמני|לחמניות|לחמנ~|פיתה|פיתות|פיתיות|חלה~|חלות|בגט|בגטים|טורטיה|טורטיות|טורטייה|לאפה|מאפה|מאפים|מאפינס|מאפין|עוגה|עוגת|עוגות|רוגלך|רוגעלך|קרואסון|קרואסונים|בורקס|בורקסים|ג'בטה|ציאבטה|פוקאצ'ה|פוקצ'ה|בייגל~|כעך|כעכים|פחזני|גריסיני|מצה|מצות|דונאט|סופגני|סופגניה|שטרודל|בראוניז")],
+[1,W("פ זמן|פוף~|לינדט|צ'יטוס|ציטוס|רצועת פירות|טעמי פירות|צ'יפס|ציפס|תפוצ'יפס|תפוציפס|שוקולד|שוקולדים|שוק~|שוקו מריר|פררו|קינדר|מילקה|טובלרון|כיף כף|טוויקס|סניקרס|באונטי|מקופלת|פרלין|פרלינים|פרלינו|בונבוני|בונבוניירה|טראפל|פריכיות|פריכית|פת פריכה|חטיף|חטיפי|חטיפים|קרקר|קרקרים|ביסקויט|ביסקוויט|עוגיות|עוגיה|עוגיית|עוג~|מרשמלו|מנטוס|סוכריות|סוכריה|סוכרי|סוכ~|ממתק|ממתקים|מסטיק|אורביט|ופל~|ופלים|וופל|וופלים|פופקורן|בייגלה|בייגלך|פרצל|במבה|ביסלי|דוריטוס|אפרופו|תפוצ|קרמבו|פסק זמן|קליק|גומי|דובוני|סקיטלס|מרס~|לקקן|ליקריץ|שלוקים|שטיח~|חלבה|חלווה|לוקום")],
+[7,W("טונה|סרדין|סרדינים|מקרל|עגבניות קצוצות|עגבניות מרוסקות|עגבניות שלמות|עגבניות מיובשות|עגבניות מבושלות|עגבניות מקולפות|עגבניות חתוכות|רסק|מלפפונים במלח|מלפפון במלח|מלפפונים בחומץ|מלפפון בחומץ|מלפפונים מלח|מלפפ חומץ|מלפפו בחומץ|מלפפון חמוץ|מלפפונים חמוצים|חמוצים|חמוצי~|כבוש|כבושים|כבושה|כבושות|תחמיץ|בתחמיץ|שימורי|שימורים|לבבות דקל|קרם קוקוס|חלב קוקוס|חלב מרוכז|חמאת בוטנים|חמאת שקדים|חמאת שקד|קונפיטורה|קונפי~|קונפיטור|קולסלאו|עגב' מרוסקות|מוחמץ|מוחמצים|בחומץ|עגבניות שלמ|ריבה|ריבת|תירס גמדי|גרעיני תירס|תירס מתוק|תירס בשימור|שעועית|זית~|זיתים|קפרי|פלפלים קלויים|פלפל קלוי|פלפל ממולא|חציל ממולא|ממולאים|סלט~|סלטים|סילאן")],
+[6,W("סולרו|מגנום|טורטליני|סיגרים|מן הצומח|צמחוני|צמחונית|שניצל תירס|שניצל צמחוני|בורגר צמחוני|המבורגר צמחוני|נקניקיות צמחוניות|טבעול|נאגטס|פיצה|פיצות|מלאווח|ג'חנון|גחנון|בצק~|בצק עלים|בצק פילו|רביולי|ניוקי|לביבות|כרוב ממולא|אגרול|דים סאם|מצופה~|מצופים~|בציפוי|גלידה|גלידת|גלידל|ארטיק|שלגון|קרטיב|קרח~|ירקות קפואים|ירקות מוקפאים|פירות קפואים")],
+// 3. departments by their main words
+[3,W("גב~|דנ~|פרוטאין|בוראטה|טבורוג|צוריאל|מרגרינה|בוואריה|טירמיסו|מולר|אקטימל|גמדים|דנונ~|פרופ~|ערגליות|גבי~|קצפת|נטורינה|חלב~|חלבי~|גבינ|גבינה|גבינות|קוטג|יוגורט|יופלה|לבנה~|לבניה|לאבנה|שמנת|חמאה|מעדן|מעדני|יוג~|ביצים|ביצה~|פודינג|צפתית|בולגרית|מוצרלה|פרמזן|ריקוטה|קממבר|ברי~|גאודה|צדר|צ'דר|אמנטל|רוקפור|פטה~|חלומי|קשקבל|קפיר|שוקו~|מילקשייק|דנונה|אקטיביה|מילקי|נעם~|גיל~|אשל~|עמק~|יטבתה|משקה חלב|משקה סויה|אלפרו|טופו")],
+[1,W("בונדוק|אגוזי|אגוז מלך|אגוזים|אגוז~|שקדים|שקד~|קשיו|פיסטוק|פיסטוקים|פקאן|בוטנים|בוטן|גרעינים|גרעיני|פיצוחים|צימוקים|תמרים|פירות יבשים|מיובש|מיובשים|מיובשת|חמוציות")],
+[5,W("בשר|בקר~|עגל~|טלה~|כבש~|עוף~|עופות|הודו~|אווז|ברווז|פרגית|פרגיות|חזה~|כרעיים|כרעי|ירכיים|שוקיים|כנפיים|כנפי|כבד~|כבדי|לבבות עוף|לבבות הודו|קורקבנים|גרון|צוואר|לשון~|שניצל|שניצלונים|המבורגר|קבב|קציצות|שווארמה|נקניק|נקניקיות|נקניקייה|פסטרמה|סלמי|פרושוטו|קרפצ'יו|קורנדביף|אנטריקוט|אנטרקוט|סינטה|פילה~|צלי~|צלעות|אסאדו|פיקניה|שייטל|פלאנקן|ריבס|אונטריב|כתף~|שפונדרה|שריר~|גולש|אצבעות אנטריקוט|אצבעות עוף|אצבעות דג|טחון בקר|בקר טחון|עוף טחון|טחון עוף|הודו טחון|טחון הודו|סטייק|נתחי|קובה|דג~|דגים|סלמון|אמנון|דניס|לברק|בורי|מושט|בקלה|הרינג|טילפיה|נסיכת הנילוס|שרימפס|קלמרי|פירות ים|לוקוס|ברמונדי|טרוטה|פורל|קרפיון|אנשובי")],
+[6,W("קפוא|קפואה|קפואים|קפואות|מוקפא|מוקפאת|מוקפאים|מוקפאות")],
+[2,W("מים~|מי עדן|נביעות|סודה~|קולה|קוקה|פפסי|ספרייט|פאנטה|שוופס|7אפ|סבן אפ|מיץ|מיצים|משקה|משקאות|נקטר~|תרכיז|רכז~|סירופ|פטל~|תה~|חליטה|חליטת|קפה|נס קפה|נסקפה|אספרסו|לוואצה|קפסולות|בירה|בירות|טובורג|גולדסטאר|קרלסברג|הייניקן|קורונה|יין~|יינות|קברנה|מרלו|שרדונה|סוביניון|סובניון|מוסקטו|למברוסקו|ריזלינג|גוורצטרמינר|שיראז|רוזה~|וודקה|ויסקי|וויסקי|ליקר|ערק~|טקילה|ג'ין~|רום~|קוניאק|ברנדי|שמפניה|קאווה|תירוש|פריגת|ספרינג|אייס~|גזוז|מונסטר|רד בול|רדבול|לימונענע|לימונדה|פיוז טי|מירינדה|סבנ אפ|קריסטל~")],
+[0,W("תפו\"א|תפוא~|תפוח אדמה|תפוחי אדמה|בננה|בננות|עגבני|מלפפו|בצל|שום~|תפוח|תפוחים|תפוז|תפוזים|לימון|לימונים|גזר|פלפל|גמבה|חסה|כרוב|כרובית|קישוא|חציל|אבוקדו|ענב|ענבים|אגס|אגסים|אפרסק|אפרסקים|נקטרינה|נקטרינות|שזיף|שזיפים|מנגו|אבטיח|מלון|תות|תותים|קלמנטינ|מנדרינ|אשכולית|פומלה|פומלית|פטרוזיליה|פטרוזליה|כוסברה|שמיר|נענע|סלק|צנון|צנונית|פטריות|פטריה|שמפיניון|ברוקולי|דלעת|בטטה|קולורבי|סלרי|רימון|רימונים|קיווי|אננס|מנגולד|תרד|עלי בייבי|רוקט|נבטים|שרי~|לוביה|ארטישוק|קייל|כרשה|בצלצל|ג'ינג'ר~|גינגר~|שורש|דובדבן|דובדבנים|אוכמניות|פיטאיה|פסיפלורה|ליצ'י|פפאיה|גויאבה|אפרסמון|תאנה|תאנים|משמש~|משמשים|פירות~|ירקות~|ירק~|תמר~|בזיליקום|בזיל~|רוקולה|כרישה|לוף~|טימין|רוזמרין|מרווה|עירית")],
+[7,W("קטשופ|מיונז|מיונית|חרדל|חזרת|טחינה|חומוס~|גרגרי חומוס|גרגירי חומוס|פול~|תירס|אפונה|מטבוחה|דבש|נוטלה|סחוג|ציזיקי|פסטו|חריסה|עמבה|חילבה|סויה~|חומץ")],
+[8,W("אורז|קמח|סוכר|מלח~|קוסקוס|בורגול|עדשים|גריסים|קורנפלור|עמילן|גרנולה|שיבולת|קוואקר|קווקר|סולת|קרוטונים|שמרים|ציפוי|קקאו|וניל|אצות|נורי|קינואה|כוסמת|דוחן|חיטה|שעורה|זרעי|צ'יה|פשתן|שומשום|ג'לי|ג'לטין|נמס~|פנקייק|פנה~|מקרוני|לזניה|פתיתי|דייסה|סוכרזית|ממתיק|סטיביה|קטניות|דפי אורז")],
+[12,W("כוס~|ספל~|ספלים|סכו\"ם|סכום~|מזלג|מזלגות|כפית|כפיות|כף~|כפות~|סיר~|סירים|מחבת|מחבתות|קומקום|מסננת|משטח חיתוך|קרש חיתוך|קרשי חיתוך|תרווד|קופסת אוכל|קופסאות|קנקן|רדיד|נייר אפיה|נייר אפייה|נייר כסף|ניילון נצמד|שקיות זיפר|שקיות הקפאה|שקיות סנדוויץ|גסטרונום|כותש|קולפן|פומפיה|מצקת|מרית|מערוך|מטרף|מפה~|מפות~|מפית|מפיות|קשים~|שיפודי|שיפודים|מנגל|נפנף|קיסמים|מלחייה|פורס~|מקלות אכילה|בקבוק~|בקבוקון|קופסה~|מיכל~|מכסים|מכסה~")],
+[10,W("שמפו|סבון|סבונים|משחת|קרם~|גילוח|צמר גפן|לחות~|מגבונים|מגבוני|טיפות~|משחה~|קולגייט|אורל בי|סנסודיין|ניוואה|דאב~|הד אנד שולדרס|רקסונה|ג'ונסון|בייבי~|לתינוק|לתינוקות|תינוקות")],
+];})();
+// products the name rules miss: guess from the maker
+const MRULES=[
+[5,/עוף טוב|עוף עוז|זוגלובק|טיב טירת צבי|מעדני מיקי|מחפוד|יחיעם|אדום אדום|שף הים|דגי |מאמא עוף|עוף ה|בקר |קצביה|אסאדו/],
+[0,/קטיף|ביכורי השקמה|תוצרת חקלאית|חקלאי|ירקות|פירות/],
+[3,/תנובה|מחלבות|מחלבת|שטראוס|יטבתה|גבינות|הגולן|טרה|יופלה|דנונה|משק צוריאל|גד /],
+[9,/סנו|רקיט|הנקל|זנלכל|פלסטו|כימיקלים|ניקיון/],
+[10,/קולגייט|פרוקטר|PROCTER|JOHNSON|BEIERSDORF|יוניליוור ישראל טיפוח|פישר|קימברלי/i],
+[8,/תבלין|תבלינים|סוגת|וילי פוד/],
+[2,/יקב|יקבי|החברה המרכזית|טמפו|קוקה|ג'פורה|פריגת|נביעות|מי עדן|בירה/],
+];
+let DEPT=null;
+const TASTE=/(^|[^א-ת])(בטעם|בטעמי|טעם|בניחוח|ניחוח)(?![א-ת])/,FROZ=/(^|[^א-ת])(קפוא|קפואה|קפואים|קפואות|מוקפא|מוקפאת|מוקפאים|מוקפאות)(?![א-ת])/;
+// fruit names in a bottle are juices: "תפוזים 1.5 ל", "מנגו תפוח 1ל"
+const LIQ=/\d\s*(ל|ליטר|ליט|מל|מ"ל)(?![א-ת])/;
+function deptOfName(name,maker){
+  const n=String(name||'').replace(/[׳`’]/g,"'").replace(/[״“”]/g,'"').replace(/[.,()\[\]{}*+\/\\|!:;_–-]/g,' ');
+  for(const [k,re] of DRULES){if(!re.test(n))continue;
+    if((k===0||k===5)&&TASTE.test(n))continue; // "בטעם לימון" is a flavour, not a lemon
+    if(k===0&&LIQ.test(n))return 2;            // fruit in a bottle is juice
+    if((k===0||k===1||k===4)&&FROZ.test(n))return 6; // frozen mango, frozen chips, frozen burekas
+    return k}
+  const m=String(maker||'');if(m)for(const [k,re] of MRULES)if(re.test(m))return k;
+  return -1;
+}
+function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const r=D.products[i];return d[i]=deptOfName(r[1],r[2])}
+function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?D.stats[i][1]:null;const v=D.prices[i].filter(Boolean).map(unitPrice);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+let CAT={dep:null,q:'',n:40};
+function openCatalog(){if(!D){READY.then(openCatalog);return}if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
+function drawCatalog(){
+  const d=$('dlg');const inList=new Set(st.list.map(x=>x.bc));
+  if(CAT.dep==null){
+    const cnt=new Array(DEPTS.length+1).fill(0);
+    for(let i=0;i<D.products.length;i++){if(carried(i)<1||!pass(prod(i)))continue;const k=deptOf(i);cnt[k<0?DEPTS.length:k]++}
+    d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><h3 id="cath">קטלוג לפי מחלקות</h3><button type="button" data-cat="x">סגירה</button></div>
+      <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי בכל הקטלוג" value="${esc(CAT.q)}">
+      <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}">${CATIMG[k]?`<img src="cat/${CATIMG[k]}.jpg" alt="" loading="lazy">`:`<b>${x[1]}</b>`}${esc(x[0])}<br><small>${cnt[k]} מוצרים</small></button>`:'').join('')}</div></div>`;
+  }else{
+    const words=CAT.q.replace(/["'׳״`]/g,'').split(/\s+/).filter(Boolean);const all_=CAT.dep==='all';const hits=[];
+    for(let i=0;i<D.products.length;i++){
+      if(!all_){const k=deptOf(i);if((k<0?DEPTS.length:k)!==CAT.dep)continue}
+      const r=D.products[i];if(words.length){const t=(r[1]+' '+r[2]+' '+r[0]).replace(/["'׳״`]/g,'');if(!words.every(w=>t.includes(w)))continue}
+      const p=prod(i);if(!pass(p)||!carried(i))continue;hits.push([carried(i)*100-r[1].length/10,i])}
+    hits.sort((a,b)=>b[0]-a[0]);const show=hits.slice(0,CAT.n);
+    const title=all_?'כל הקטלוג':[...DEPTS,OTHER][CAT.dep][0];
+    d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
+      <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
+      <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · מחיר ממוצע לפי המחירים שנבדקו היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
+      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>ממוצע ב-${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}</div>`;
+  }
+  const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
+}
+$('catbtn').onclick=openCatalog;
+$('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.catc'))return;
+  if(e.target===$('dlg')){$('dlg').hidden=true;return}
+  const t=e.target.closest('[data-cat],[data-catadd]');if(!t)return;e.stopPropagation();
+  if(t.dataset.catadd){const n=st.list.length;addItem(t.dataset.catadd);if(st.list.length>=n&&st.list.some(x=>x.bc===t.dataset.catadd)){t.classList.add('on');t.textContent='✓'}return}
+  const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
+$('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await READY;if(D._split)await loadCat(D);st.list=defaultList();all()};
+
+// comparison
+// typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
+const FEES=[['שופרסל',29.9],['רמי לוי',35.9],['ויקטורי',24.9],['יוחננוף',29.9],['קרפור',29.9],['חצי חינם',29.9],['משנת יוסף',25],['נתיב החסד',25],['אושר עד',29.9],['מהדרין',30]];
+const feeOf=n=>{const f=FEES.find(([k])=>n.includes(k));return f?f[1]:29.9};
+// published home-delivery fees of the chains' sites (checked 2026-12-04: arbiter.co.il comparison 12.11.2026, ynet/dott 7.2026).
+// They win over the price-file line; p:1 = the site has no home delivery, only pickup; min = minimum order
+const KNOWN_FEES=[['שופרסל',{f:35.9}],['רמי לוי',{f:35.9}],['ויקטורי',{f:35.9}],['חצי חינם',{f:35.9,min:500}],['קרפור',{f:29.9}],['יוחננוף',{f:15,p:1}]];
+const knownFee=n=>{const f=KNOWN_FEES.find(([k])=>n.includes(k));return f?f[1]:null};
+const feeLabel=r=>(r.feeP?'כולל איסוף עצמי ':'כולל משלוח ')+nis(r.fee)+(r.feeX?'':' (משוער)');
+function compute(){
+  const L=st.list.map(x=>({x,p:P(x)})).filter(o=>pass(o.p));
+  return D.chains.map((c,ci)=>{
+    let tot=0,save=0,hasStock=false,site=0;const miss=[],out=[];const sp=shopPrices()[c.name];
+    L.forEach(({x,p})=>{const v=cell(p,ci);
+      // a price saved from the chain's own website (SmartCart panel there) wins over the transparency file
+      if(sp&&sp.p[p.bc]){tot+=sp.p[p.bc]*x.q;site++;return}
+      if(!v){miss.push(p.n);return}
+      if(v[2]!=null)hasStock=true;
+      if(v[2]===0){out.push(p.n);return}
+      const k=costOf(v,x.q);tot+=k;if(k<v[0]*x.q-0.005)save+=v[0]*x.q-k});
+    const kf=knownFee(c.name),feeX=!!kf||c.delivery!=null,feeP=!!(kf&&kf.p),feeMin=kf&&kf.min||0,fee=st.mode==='online'&&L.length?(kf?kf.f:c.delivery!=null?c.delivery:feeOf(c.name)):0;
+    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,feeP,feeMin,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
+  }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
+}
+function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
+// all localities (name, lat, lon); a place without price data uses the nearest city that has data
+const PLACES=[["ירושלים",31.778,35.225],["תל אביב - יפו",32.08,34.78],["חיפה",32.794,34.99],["ראשון לציון",31.964,34.804],["פתח תקווה",32.087,34.887],["אשדוד",31.804,34.655],["נתניה",32.321,34.853],["באר שבע",31.252,34.791],["בני ברק",32.084,34.834],["חולון",32.011,34.773],["רמת גן",32.068,34.824],["אשקלון",31.669,34.574],["רחובות",31.894,34.811],["בת ים",32.017,34.751],["בית שמש",31.745,34.989],["כפר סבא",32.178,34.907],["הרצליה",32.166,34.844],["חדרה",32.434,34.919],["מודיעין-מכבים-רעות",31.899,35.01],["נצרת",32.7,35.303],["לוד",31.951,34.888],["רמלה",31.928,34.866],["רעננה",32.185,34.871],["מודיעין עילית",31.932,35.042],["ראש העין",32.096,34.957],["הוד השרון",32.155,34.89],["ביתר עילית",31.697,35.116],["קריית אתא",32.808,35.106],["קריית גת",31.61,34.77],["נהריה",33.005,35.098],["אילת",29.558,34.948],["עפולה",32.608,35.289],["אום אל-פחם",32.519,35.153],["יבנה",31.877,34.739],["גבעתיים",32.072,34.812],["קריית מוצקין",32.836,35.077],["אור יהודה",32.029,34.857],["קריית ביאליק",32.827,35.086],["קריית ים",32.849,35.068],["טבריה",32.795,35.531],["נס ציונה",31.929,34.799],["עכו",32.928,35.076],["אלעד",32.052,34.951],["רמת השרון",32.146,34.839],["כרמיאל",32.915,35.296],["טייבה",32.266,35.009],["נוף הגליל",32.708,35.327],["שפרעם",32.806,35.17],["קריית אונו",32.057,34.857],["מעלה אדומים",31.777,35.299],["דימונה",31.067,35.033],["טירה",32.234,34.95],["קריית שמונה",33.207,35.57],["יהוד-מונוסון",32.031,34.885],["ערד",31.259,35.213],["סחנין",32.864,35.297],["נשר",32.766,35.044],["קריית מלאכי",31.73,34.746],["אופקים",31.316,34.618],["שדרות",31.525,34.597],["נתיבות",31.421,34.588],["גדרה",31.814,34.776],["גני תקווה",32.06,34.873],["מגדל העמק",32.676,35.24],["צפת",32.966,35.496],["אור עקיבא",32.507,34.919],["אריאל",32.105,35.172],["באר יעקב",31.942,34.84],["זכרון יעקב",32.571,34.952],["פרדס חנה-כרכור",32.473,34.977],["קצרין",32.993,35.69],["בית שאן",32.497,35.497],["מעלות-תרשיחא",33.016,35.272],["ירוחם",30.988,34.929],["מצפה רמון",30.61,34.801],["יקנעם עילית",32.659,35.11],["טירת כרמל",32.761,34.972],["עפרה",31.955,35.257],["קדומים",32.212,35.159],["אפרת",31.653,35.15],["קרני שומרון",32.172,35.096],["אלפי מנשה",32.169,35.01],["גבעת שמואל",32.078,34.848],["כפר יונה",32.317,34.936],["אבן יהודה",32.27,34.888],["תל מונד",32.25,34.917],["קדימה-צורן",32.276,34.914],["שוהם",31.999,34.947],["מבשרת ציון",31.802,35.15],["קריית ארבע",31.531,35.12],["גבעת זאב",31.861,35.168],["כוכב יעקב",31.877,35.244],["עמנואל",32.162,35.137],["בית אל",31.943,35.223],["קריית יערים",31.804,35.101],["קריית עקרון",31.86,34.822],["מזכרת בתיה",31.854,34.842],["גן יבנה",31.789,34.708],["באר טוביה",31.734,34.722],["קריית טבעון",32.716,35.128],["עתלית",32.689,34.939],["חריש",32.46,35.044],["כפר קאסם",32.114,34.976],["רהט",31.393,34.755],["טמרה",32.853,35.198],["באקה אל-גרבייה",32.42,35.042],["כפר חב\"ד",31.99,34.854],["נוף איילון",31.871,34.988],["חשמונאים",31.928,35.025],["תפרח",31.32,34.673],["רכסים",32.749,35.096],["בית דגן",32.002,34.83],["אזור",32.024,34.806],["סביון",32.048,34.877],["כוכב יאיר-צור יגאל",32.224,34.999],["מיתר",31.327,34.936],["עומר",31.265,34.85],["להבים",31.372,34.816],["ראש פינה",32.969,35.543],["מטולה",33.278,35.579],["יסוד המעלה",33.058,35.605],["חצור הגלילית",32.983,35.545],["שלומי",33.077,35.144],["כפר ורדים",32.996,35.27],["עראבה",32.851,35.334],["טורעאן",32.775,35.373],["אבו גוש",31.806,35.111],["צור הדסה",31.718,35.098],["אלקנה",32.11,35.034],["אורנית",32.131,34.986],["בית אריה-עופרים",32.036,35.052],["גבע בנימין",31.858,35.256],["טלמון",31.938,35.13],["נווה דניאל",31.676,35.148],["אלון שבות",31.654,35.126],["תקוע",31.637,35.214],["בת חפר",32.333,35.01],["פרדסיה",32.306,34.909]];
+const PL={};PLACES.forEach(p=>PL[p[0]]=p);
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[2]-a[2])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const dataCities=()=>IDX.cities.filter(c=>c.city!==ONLINE).map(c=>c.city);
+function nearestData(pt){let best=null,bd=1e9;for(const n of dataCities()){const q=PL[n];if(!q)continue;const d=km(pt,q);if(d<bd){bd=d;best=n}}return [best,bd]}
+function placeFor(name){if(dataCities().includes(name))return [name,0];const p=PL[name];return p?nearestData(p):[null,0]}
+async function chooseCity(name,me){
+  await READY;const [dc]=placeFor(name);if(!dc)return;
+  st.me=me||null;st.home=name;st.city=dc;save();$('dlg').hidden=true;await loadCity(st.city);all();
+}
+function openCityPicker(){
+  const d=$('dlg');d.hidden=false;
+  d.innerHTML=`<div class="dlgc cpick" role="dialog" aria-modal="true" aria-labelledby="cph"><h3 id="cph">איפה אתם קונים?</h3>
+  <button type="button" class="gps" id="gps"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>מצא את המיקום שלי</button>
+  <p class="cmsg" id="cmsg"></p>
+  <input id="csearch" type="search" placeholder="חיפוש עיר או יישוב" autocomplete="off" aria-label="חיפוש עיר">
+  <ul class="clist" id="clist"></ul>
+  <div style="margin-top:12px;text-align:left"><button class="btn gh" type="button" id="cclose">סגירה</button></div></div>`;
+  const draw=q=>{
+    q=(q||'').trim();const dc=dataCities();
+    let names=[...new Set([...dc,...PLACES.map(p=>p[0])])];
+    if(q)names=names.filter(n=>n.includes(q)).sort((a,b)=>(b.startsWith(q)-a.startsWith(q))||(dc.includes(b)-dc.includes(a)));
+    else names.sort((a,b)=>(dc.includes(b)-dc.includes(a))||a.localeCompare(b,'he'));
+    $('clist').innerHTML=names.slice(0,60).map(n=>{const has=dc.includes(n);let t='יש מחירים';if(!has){const [c,k]=placeFor(n);t=c?'מחירים מ'+esc(c)+' ('+Math.round(k)+' ק"מ)':''}
+      return `<li class="${has?'has':''}"><button type="button" data-c="${esc(n)}"><span>${esc(n)}</span><small>${t}</small></button></li>`}).join('')||'<li class="cmsg">לא מצאתי יישוב בשם הזה.</li>';
+  };
+  draw('');
+  $('csearch').oninput=e=>draw(e.target.value);
+  $('clist').onclick=e=>{const b=e.target.closest('[data-c]');if(b)chooseCity(b.dataset.c)};
+  $('cclose').onclick=()=>{d.hidden=true};
+  $('gps').onclick=()=>locateMe($('cmsg'));
+}
+// precise location: real GPS (high accuracy, no cached position), several readings until accurate,
+// then the actual locality name (reverse geocode) or the nearest known locality/branch town
+const normName=n=>String(n||'').replace(/[\s\-–־'"״׳]/g,'').replace(/יי/g,'י').replace(/^ת"?א$/,'תלאביביפו').replace(/^תלאביב$/,'תלאביביפו');
+function placeByName(n){const k=normName(n);if(!k)return null;for(const c of dataCities())if(normName(c)===k)return c;for(const p of PLACES)if(normName(p[0])===k)return p[0];return null}
+function getPrecisePos(onProgress){
+  return new Promise((res,rej)=>{
+    let best=null,done=false,id=null;
+    const fin=()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(id)}catch(e){}clearTimeout(t1);clearTimeout(t2);best?res(best):rej({code:3})};
+    const t1=setTimeout(()=>{if(best&&best.coords.accuracy<=150)fin()},8000);
+    const t2=setTimeout(fin,20000);
+    id=navigator.geolocation.watchPosition(p=>{
+      if(!best||p.coords.accuracy<best.coords.accuracy)best=p;
+      onProgress&&onProgress(best.coords.accuracy);
+      if(best.coords.accuracy<=40)fin();
+    },e=>{if(e&&e.code===1){done=true;clearTimeout(t1);clearTimeout(t2);try{navigator.geolocation.clearWatch(id)}catch(x){}rej(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+}
+async function reverseName(lat,lon){
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=he&lat='+lat+'&lon='+lon,{signal:ctl.signal});
+    if(!r.ok)return null;const j=await r.json(),a=j.address||{};
+    return a.city||a.town||a.village||a.municipality||a.suburb||null;
+  }catch(e){return null}
+}
+function nearestLocality(me){
+  // known localities plus the towns of all branches (exact branch coordinates), nearest wins
+  let near=null,nd=1e9;
+  PLACES.forEach(p=>{const k=km(me,p);if(k<nd){nd=k;near=p[0]}});
+  (BR||[]).forEach(b=>{if(!b.g||b.lat==null)return;const k=km(me,['',b.lat,b.lon]);if(k<nd){nd=k;near=placeByName(b.t)||b.t}});
+  return [near,nd];
+}
+async function locateMe(m){
+  if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
+  m.textContent='מחפש את המיקום המדויק שלך... (עד 20 שניות, עדיף ליד חלון או בחוץ)';
+  let pos;
+  try{pos=await getPrecisePos(acc=>{m.textContent='מחפש את המיקום המדויק שלך... דיוק כרגע: '+kmTxt(acc/1000)})}
+  catch(err){m.textContent=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות, או לחפש את העיר למטה.':'לא הצלחתי למצוא את המיקום. כדאי לבדוק שה-GPS (מיקום) דלוק בטלפון ולנסות שוב, או לחפש את העיר למטה.';return}
+  const lat=pos.coords.latitude,lon=pos.coords.longitude,acc=pos.coords.accuracy,me=['',lat,lon];
+  m.textContent='נמצא מיקום (דיוק '+kmTxt(acc/1000)+'). מזהה את היישוב...';
+  await loadBranches();
+  const [dc]=nearestData(me);
+  if(!dc){m.textContent='לא מצאתי עיר עם מחירים ליד המיקום שלך.';return}
+  const rn=await reverseName(lat,lon);
+  let name=rn&&placeByName(rn);
+  if(!name&&rn){name=rn;PL[rn]=[rn,lat,lon]}
+  if(!name){const [near,nd]=nearestLocality(me);name=nd<6&&near?near:dc;if(!PL[name]&&!dataCities().includes(name))PL[name]=[name,lat,lon]}
+  scLog('gps',{acc:Math.round(acc),rn,name});
+  m.textContent='נמצא: '+name+' (דיוק '+kmTxt(acc/1000)+')';
+  const [c2]=nearestData(me);
+  st.me=[lat,lon];st.home=name;st.city=dataCities().includes(name)?name:c2;save();$('dlg').hidden=true;await loadCity(st.city);all();
+}
+// branches of a chain in the chosen city, each with a link that opens the phone's map app (Waze, Google Maps)
+function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+// all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
+let BR=null;
+async function loadBranches(){if(BR)return;try{const r=await fetch('branches.json');BR=r.ok?await r.json():[]}catch(e){BR=[]}scLog('branches',{n:BR.length});if(BR.length&&D)all()}
+function origin(){if(st.me)return ['',st.me[0],st.me[1]];return PL[st.home]||PL[st.city]||null}
+const kmTxt=k=>k<1?Math.round(k*1000)+' מ\'':(k<10?k.toFixed(1):Math.round(k))+' ק"מ';
+function branchList(c){
+  const o=origin(),mine=BR&&BR.length&&o?BR.filter(b=>b.ci===c.id):[];
+  if(mine.length){
+    mine.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});mine.sort((a,b)=>a.k-b.k);
+    const top=mine.slice(0,6),f=top[0];
+    return `<details class="brs"><summary>הסניף הקרוב${st.me?' אליך':''}: ${esc(f.n||f.t)} · ${kmTxt(f.k)}</summary><ul>${top.map(b=>{
+      // navigation searches Google Maps for the branch itself (chain + branch + address), so it lands on Google's exact place
+      const ch=c.name.split(/[\s\/(]/)[0],nm=b.n&&!String(b.n).includes(ch)?ch+' '+b.n:(b.n||ch);
+      const href=mapLink([nm,b.a&&!/unknown/i.test(b.a)?b.a:'',b.t].filter(Boolean).join(', '));
+      return `<li><div><b>${esc(b.n||c.name)}</b><span>${esc([b.a,b.t].filter(Boolean).join(', '))} · ${kmTxt(b.k)}</span></div><a class="nav" href="${esc(href)}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul><p class="brn">${mine.length} סניפים של ${esc(c.name)} בכל הארץ</p></details>`;
+  }
+  const s=(c.stores||[]).filter(x=>x[2]||x[1]);if(!s.length)return '';
+  const city=D.city;
+  return `<details class="brs"><summary>הסניפים ב${esc(city)} (${s.length})</summary><ul>${s.map(x=>{const addr=String(x[2]||'').trim(),q=(addr&&!addr.includes(city)?addr+', '+city:addr||x[1]+', '+city)+', '+c.name.split(/[\s\/-]/)[0];
+    return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div><a class="nav" href="${esc(mapLink(q))}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul></details>`;
+}
+function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
+function renderCmp(){
+  if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
+  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
+  const online=st.mode==='online';
+  $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
+  $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות, לפי קבצי המחירים הרשמיים · הסכומים כוללים דמי משלוח לפי המחירון של כל רשת (סימון "משוער" כשאין מחיר רשמי). מבצע כמו "2 ב-15" נכלל רק כשיש ברשימה את הכמות שלו':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
+  const cs=$('city');if(cs)cs.onclick=openCityPicker;
+  const L=st.list.filter(x=>pass(P(x)));
+  const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
+  if(!L.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
+  const R=compute();
+  if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
+  const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
+  const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
+    const stock=r.hasStock
+      ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
+      :`<span class="badge kn">נמכר בסניף · אין מידע על מלאי</span>`;
+    const miss=r.miss.length?`<div class="stock" style="margin-top:6px"><span style="color:var(--orange);font-weight:500">לא נמכרים ברשת${online?'':' בעיר'} (${r.miss.length}):</span>${r.miss.map(m=>`<span class="badge warn">${esc(m)}</span>`).join('')}</div>`:'';
+    return `<article class="ch${isB?' best':''}"><div class="chtop"><div class="rank">${i+1}</div>
+    <div><div class="cname"><span class="cdot" style="background:${r.c.color}"></span>${esc(r.c.name)}${isB?'<span class="badge k2">הכי משתלם</span>':''}${r.c.kosher_focus?'<span class="badge k1">רשת מהדרין</span>':''}${r.save>0.005?`<span class="badge warn">מבצעים: חיסכון ${nis(r.save)}</span>`:''}</div>
+    <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div></div>
+    <div class="ctot">${nis(r.sum)}${r.fee?'<small>'+feeLabel(r)+'</small>':''}${r.fee&&r.feeMin>r.tot?'<small>מינימום הזמנה '+nis(r.feeMin)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
+    <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
+    <div class="stock">${stock}</div>${miss}
+    ${online?`<div class="chact"><button class="btn" data-order="${r.ci}">הזמן אונליין ב${esc(r.c.name)}</button></div>`:(SHOPS[r.c.name]?`<div class="chact"><button class="btn" data-order="${r.ci}">עדכון מחירים מהאתר של ${esc(r.c.name)}</button></div>`:'')+branchList(r.c)}</article>`}).join('');
+  if(online&&!D.chains.some(c=>c.name==='מהדרין אונליין'))$('chains').insertAdjacentHTML('beforeend',`<article class="ch"><div class="chtop"><div class="rank">·</div>
+    <div><div class="cname"><span class="cdot" style="background:${COLORS['מהדרין אונליין']}"></span>מהדרין אונליין<span class="badge k1">רשת מהדרין</span></div>
+    <div class="csub">${shopNote('מהדרין אונליין',L)}</div></div>${shopTotal('מהדרין אונליין',L)}</div>
+    <div class="chact"><button class="btn" data-shop="מהדרין אונליין">שליחת הרשימה למהדרין אונליין</button></div></article>`);
+  // matrix
+  const ord=R.map(r=>r.c);
+  $('tbl').innerHTML=`<thead><tr><th>מוצר</th>${ord.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${L.map(x=>{const p=P(x);
+    const vals=R.map(r=>cell(p,r.ci));const per=v=>costOf(v,x.q)/x.q;const ok=vals.filter(v=>v&&v[2]!==0).map(per);const lo=ok.length?Math.min(...ok):null;
+    return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span></td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
+  $('sticky').innerHTML=`<div><span>הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
+  $('goCmp').onclick=()=>tab($('main').dataset.tab==='cmp'?'list':'cmp');
+}
+// ---- online order ----
+// Rami Levy + Mehadrin Online: real cart filling through the bookmarklet built from cart/smartcart_cart.js (build_bookmarklet.py fills RL_BM)
+const RL_BM="javascript:(async()%3D%3E%7Bconst%20t%3D%22smartcart-cart-panel%22%2Ce%3D%22smartcart-pending%22%2Ca%3Dt%3D%3EString(t%3F%3F%22%22).replace(%2F%5B%26%3C%3E%22'%5D%2Fg%2C(t%3D%3E(%7B%22%26%22%3A%22%26amp%3B%22%2C%22%3C%22%3A%22%26lt%3B%22%2C%22%3E%22%3A%22%26gt%3B%22%2C'%22'%3A%22%26quot%3B%22%2C%22'%22%3A%22%26%2339%3B%22%7D%5Bt%5D)))%2Cn%3Dt%3D%3Enew%20Promise((e%3D%3EsetTimeout(e%2Ct)))%2Cr%3Dt%3D%3EString(t%7C%7C%22%22).replace(%2F%5B%22'%D7%B3%D7%B4.%2C()*%25%5C-%5D%2Fg%2C%22%20%22).split(%2F%5Cs%2B%2F).filter((t%3D%3Et.length%3E1))%2Cs%3Dt%3D%3Enull%3D%3Dt%7C%7C%22%22%3D%3D%3Dt%7C%7CisNaN(%2Bt)%7C%7C%2Bt%3C%3D0%3Fnull%3A%2Bt%2Ci%3Dt%3D%3Er(t).map((t%3D%3Et.replace(%2F%D7%95%D7%AA%24%2F%2C%22%D7%94%22).replace(%2F%D7%99%D7%9D%24%2F%2C%22%22))).join(%22%20%22)%3Bdocument.getElementById(t)%3F.remove()%3Bconst%20o%3Ddocument.createElement(%22div%22)%3Bo.id%3Dt%2Co.dir%3D%22rtl%22%2Co.style.cssText%3D%22position%3Afixed%3Bz-index%3A2147483647%3Btop%3A16px%3Bleft%3A16px%3Bwidth%3Amin(420px%2Ccalc(100vw%20-%2032px))%3Bmax-height%3Acalc(100vh%20-%2032px)%3Boverflow%3Aauto%3Bbackground%3A%23fff%3Bcolor%3A%231d2433%3Bborder-radius%3A16px%3Bbox-shadow%3A0%2012px%2040px%20rgba(0%2C0%2C0%2C.25)%3Bfont%3A15px%2F1.5%20Arial%2Csans-serif%3Bpadding%3A18px%3Btext-align%3Aright%22%2Cdocument.body.appendChild(o)%3Blet%20c%3D%22%F0%9F%9B%92%20SmartCart%22%3Bconst%20l%3Dn%3D%3E%7Bo.innerHTML%3D%60%3Cbutton%20id%3D%22%24%7Bt%7D-x%22%20style%3D%22float%3Aleft%3Bborder%3A0%3Bbackground%3Anone%3Bfont-size%3A22px%3Bcursor%3Apointer%3Bcolor%3A%231d2433%22%20aria-label%3D%22%D7%A1%D7%92%D7%99%D7%A8%D7%94%22%3E%C3%97%3C%2Fbutton%3E%3Cdiv%20style%3D%22font-weight%3A700%3Bfont-size%3A18px%3Bmargin-bottom%3A8px%22%3E%24%7Ba(c)%7D%3C%2Fdiv%3E%24%7Bn%7D%60%2Co.querySelector(%60%23%24%7Bt%7D-x%60).onclick%3D()%3D%3E%7Bo.remove()%3Btry%7BsessionStorage.removeItem(e)%7Dcatch(t)%7B%7D%7D%7D%2Cd%3D(t%2Ce%2Ca)%3D%3E%60%3Cbutton%20id%3D%22%24%7Bt%7D%22%20style%3D%22margin-top%3A8px%3Bbackground%3A%24%7Ba%3F%22%231e56c8%22%3A%22%23eef2fb%22%7D%3Bcolor%3A%24%7Ba%3F%22%23fff%22%3A%22%231e56c8%22%7D%3Bborder%3A0%3Bborder-radius%3A10px%3Bpadding%3A8px%2016px%3Bfont-size%3A15px%3Bcursor%3Apointer%22%3E%24%7Be%7D%3C%2Fbutton%3E%60%2Cp%3D(()%3D%3E%7Bconst%20t%3Dwindow.%24nuxt%2Ce%3Dt%26%26t.%24ecomws%2Ca%3Dt%26%26t.%24store%3Bif(!%2F(%5E%7C%5C.)rami-levy%5C.co%5C.il%24%2F.test(location.hostname)%7C%7C!e%7C%7C!a%7C%7C%22function%22!%3Dtypeof%20e.getItems%7C%7C%22function%22!%3Dtypeof%20e.setItemsCart)return%20null%3Bconst%20r%3Dt%3D%3Et.is_delivery%7C%7C%2F%D7%9E%D7%A9%D7%9C%D7%95%D7%97%2F.test(t.name%7C%7C%22%22)%7C%7C85%3D%3D%3Dt.department_id%2Ci%3D()%3D%3Ea.getters%5B%22cart%2FgetStoreId%22%5D%2Co%3Dt%3D%3E(%7Bid%3AString(t.id)%2Cname%3At.name%2Cweighed%3A!(!t.prop%7C%7C!t.prop.sw_shakil)%2Cstep%3A.5%2Cprice%3As(t.price%26%26%22object%22%3D%3Dtypeof%20t.price%3Ft.price.price%3At.price)%2Cna%3A!(!(i()%26%26Array.isArray(t.available_in)%26%26t.available_in.length)%7C%7Ct.available_in.map(String).includes(String(i())))%2Coos%3A!1%2Craw%3At%7D)%3Breturn%7Bname%3A%22%D7%A8%D7%9E%D7%99%20%D7%9C%D7%95%D7%99%22%2CloggedIn%3A()%3D%3E!(!a.state.auth%7C%7C!a.state.auth.loggedIn)%2CbyBarcodes%3Aasync%20t%3D%3E%7Bconst%20a%3Dnew%20Map%3Bfor(let%20n%3D0%3Bn%3Ct.length%3Bn%2B%3D40)%7Bconst%20s%3Dawait%20e.getItems(t.slice(n%2Cn%2B40)%2C%22barcode%22)%3B(s%26%26s.data%7C%7C%5B%5D).forEach((t%3D%3E%7Br(t)%7C%7Ca.set(String(t.barcode)%2Co(t))%7D))%7Dreturn%20a%7D%2Csearch%3Aasync%20t%3D%3E%7Bconst%20e%3Dawait%20fetch(%22%2Fapi%2Fcatalog%22%2C%7Bmethod%3A%22POST%22%2Cheaders%3A%7B%22content-type%22%3A%22application%2Fjson%3Bcharset%3DUTF-8%22%2Clocale%3A%22he%22%7D%2Cbody%3AJSON.stringify(%7Bq%3At%2Caggs%3A0%2Cstore%3Ai()%7C%7C%22331%22%7D)%7D)%3Breturn((await%20e.json()).data%7C%7C%5B%5D).filter((t%3D%3E!r(t))).map(o)%7D%2Cadd%3Aasync%20t%3D%3E%7Bconst%20r%3D%7B%7D%3B(a.state.cart.items%7C%7C%5B%5D).forEach((t%3D%3E%7Bt.is_delivery%7C%7C(r%5Bt.id%5D%3D%2Bt.amount%7C%7C0)%7D))%3Bconst%20s%3D%7B...r%7D%3Bt.forEach((t%3D%3E%7Bs%5Bt.d.id%5D%3D(r%5Bt.d.id%5D%7C%7C0)%2Bt.q%7D))%2Cawait%20e.setItemsCart(s%2C!0%2C!0%2C!0)%3Bconst%20i%3Dt.map((t%3D%3Et.d.id))%3Bfor(let%20t%3D0%3Bt%3C40%26%26i.some((t%3D%3E!(a.state.cart.items%7C%7C%5B%5D).some((e%3D%3EString(e.id)%3D%3D%3Dt))))%3Bt%2B%2B)await%20n(250)%7D%2CinCart%3A()%3D%3Enew%20Set((a.state.cart.items%7C%7C%5B%5D).map((t%3D%3EString(t.id))))%2CopenCart%3A()%3D%3E%7Btry%7Ba.commit(%22preferences%2FtoggleIsMiniCart%22)%7Dcatch(t)%7B%7D%7D%7D%7D)()%7C%7C(()%3D%3E%7Blet%20t%3Dnull%3Btry%7Bt%3Dwindow.angular%26%26(angular.element(document.body).injector()%7C%7Cangular.element(document.querySelector(%22%5Bng-app%5D%2C%5Bdata-ng-app%5D%22)).injector())%7Dcatch(t)%7B%7Dif(!(t%26%26t.has(%22Cart%22)%26%26t.has(%22Api%22)%26%26t.has(%22Config%22)))return%20null%3Bconst%20e%3Dt.get(%22Api%22)%2Ca%3Dt.get(%22Cart%22)%2Cr%3Dt.get(%22Config%22)%2Ci%3Dt.has(%22User%22)%3Ft.get(%22User%22)%3Anull%3Bif(!r.retailer%7C%7C%22function%22!%3Dtypeof%20a.addLines)return%20null%3Bconst%20o%3Dt%3D%3Et.names%26%26(t.names%5B1%5D%26%26(t.names%5B1%5D.short%7C%7Ct.names%5B1%5D.long)%7C%7Ct.names%5B2%5D%26%26t.names%5B2%5D.short)%7C%7Ct.localName%7C%7CString(t.id)%2Cc%3Dt%3D%3E(%7Bid%3AString(t.id)%2Cname%3Ao(t)%2Cweighed%3A!!t.isWeighable%2Cstep%3At.isWeighable%3F%2Bt.unitResolution%7C%7C.1%3A1%2Cprice%3As(t.branch%26%26(t.branch.regularPrice%3F%3Ft.branch.salePrice))%3F%3Fs(t.price)%2Cna%3A!1%2Coff%3A!(!t.branch%7C%7C!1!%3D%3Dt.branch.isActive%26%26!1!%3D%3Dt.branch.isVisible%26%26!1!%3D%3Dt.branch.isForSaleOnline)%2Coos%3A!(!t.branch%7C%7C!t.branch.isOutOfStock)%2Craw%3At%7D)%3Breturn%7Bname%3A(document.title%7C%7C%22%D7%94%D7%90%D7%AA%D7%A8%22).split(%2F%5B%7C%5C-%E2%80%93%5D%2F)%5B0%5D.trim()%2CloggedIn%3A()%3D%3E!!(i%26%26i.session%26%26i.session.userId)%2CbyBarcodes%3Aasync(t%2Ca)%3D%3E%7Bconst%20r%3Dnew%20Map%3Bfor(let%20i%3D0%3Bi%3Ct.length%3Bi%2B%2B)%7Ba%26%26a(i%2B1%2Ct.length)%3Bconst%20o%3Dawait(s%3D%7Bsize%3A5%2Cfilters%3AJSON.stringify(%7Bmust%3A%7Bterm%3A%7Bbarcode%3A%5Bt%5Bi%5D%5D%7D%7D%7D)%7D%2Ce.request(%7Bmethod%3A%22GET%22%2Curl%3A%22%2Fv2%2Fretailers%2F%3Arid%2Fbranches%2F%3Abid%2Fproducts%22%2Cparams%3A%7BappId%3A4%2C...s%7D%7D))%2Cl%3Do%26%26o.products%7C%7C%5B%5D%2Cd%3Dt%3D%3Et.branch%26%26!1!%3D%3Dt.branch.isActive%26%26!1!%3D%3Dt.branch.isVisible%26%26!t.branch.isOutOfStock%2Cp%3Dl.find(d)%7C%7Cl.find((t%3D%3Et.branch%26%26!1!%3D%3Dt.branch.isActive))%7C%7Cl%5B0%5D%3Bp%26%26r.set(t%5Bi%5D%2Cc(p))%2Cawait%20n(250)%7Dvar%20s%3Breturn%20r%7D%2Csearch%3Anull%2Cadd%3Aasync%20t%3D%3E%7Bawait%20a.addLines(t.map((t%3D%3E(%7Bproduct%3At.d.raw%2Cquantity%3At.q%7D))))%2Cawait%20n(1500)%7D%2CinCart%3A()%3D%3Enew%20Set(Object.values(a.lines%7C%7C%7B%7D).filter((t%3D%3E!t.removed%26%26t.quantity%3E0)).map((t%3D%3EString(t.product%26%26t.product.id))))%2CopenCart%3A()%3D%3E%7Bconst%20t%3Ddocument.querySelector('%5Baria-label*%3D%22%D7%A2%D7%92%D7%9C%22%5D%2C%5Bclass*%3D%22cart-button%22%5D%2C.cart-header')%3Bt%26%26t.click()%7D%7D%7D)()%7C%7C(()%3D%3E%7Bif(!%2F(%5E%7C%5C.)hazi-hinam%5C.co%5C.il%24%2F.test(location.hostname))return%20null%3Bconst%20t%3D%7B%22Content-Type%22%3A%22application%2Fjson%3B%20charset%3Dutf-8%22%2C%22Cache-Control%22%3A%22no-cache%2C%20no-store%22%2CPragma%3A%22no-cache%22%2CExpires%3A%22Sat%2C%2001%20Jan%202000%2000%3A00%3A00%20GMT%22%7D%2Ce%3Dasync(e%2Ca%3D%7B%7D)%3D%3E%7Bconst%20n%3Dawait%20fetch(%22%2Fproxy%2Fapi%2F%22%2Be%2C%7Bcredentials%3A%22include%22%2C...a%2Cheaders%3At%7D)%3Bif(!n.ok)throw%7Bstatus%3An.status%7D%3Breturn%20n.json()%7D%2Ca%3Dt%3D%3E%7Bconst%20e%3Dt%26%26t.ItemQuantityTypes%26%26t.ItemQuantityTypes.Types%3Breturn%20e%26%26e%5B0%5D%26%26%2Be%5B0%5D.Type%7C%7C1%7D%2Cr%3Dt%3D%3E(%7Bid%3AString(t.Id)%2Cname%3At.Name%7C%7CString(t.Id)%2Cweighed%3A2%3D%3D%3Da(t)%2Cstep%3A2%3D%3D%3Da(t)%3F.1%3A1%2Cprice%3As(t.Price_NET%3F%3Ft.Price_Regular)%2Cna%3A!1%2Coos%3A!1%3D%3D%3Dt.IsInStock%2Craw%3At%7D)%2Ci%3Dasync()%3D%3E%7Btry%7Bconst%20t%3Dawait%20e(%22item%2FgetItemsInCart%3FSortBy%3D-1%26IsDescending%3Dfalse%22)%2Ca%3Dt%26%26t.Results%3Breturn(Array.isArray(a)%3Fa%3Aa%26%26(a.Items%7C%7Ca.CartItems%7C%7Ca.Categories%26%26a.Categories.flatMap((t%3D%3Et.Items%7C%7C%5B%5D)))%7C%7C%5B%5D).map((t%3D%3E(%7Bid%3AString(t.ItemId%3F%3Ft.Id%3F%3F(t.Item%26%26t.Item.Id))%2Cq%3A%2B(t.Quantity%3F%3Ft.Amount%3F%3F0)%7C%7C0%7D)))%7Dcatch(t)%7Breturn%5B%5D%7D%7D%3Blet%20o%3D%5B%5D%2Cc%3Dnull%2Cl%3Dnew%20Set%3Breturn%7Bname%3A%22%D7%97%D7%A6%D7%99%20%D7%97%D7%99%D7%A0%D7%9D%22%2CloggedIn%3A()%3D%3E%2Faccess_token%3D%2F.test(document.cookie)%2CbyBarcodes%3Aasync(t%2Ca)%3D%3E%7Bconst%20s%3Dnew%20Map%3Bfor(let%20i%3D0%3Bi%3Ct.length%3Bi%2B%2B)%7Ba%26%26a(i%2B1%2Ct.length)%3Btry%7Bconst%20a%3Dawait%20e(%22item%2FgetItemByBarkod%2F%22%2BencodeURIComponent(t%5Bi%5D))%2Cn%3Da%26%26a.Results%26%26(a.Results.Item%7C%7Ca.Results)%3Bn%26%26n.Id%26%26s.set(t%5Bi%5D%2Cr(n))%7Dcatch(t)%7Bif(t%26%26t.status%3E%3D500)throw%20t%7Dawait%20n(700)%7Dreturn%20s%7D%2Csearch%3Anull%2Cadd%3Aasync%20t%3D%3E%7Bconst%20r%3D%7B%7D%3B(await%20i()).forEach((t%3D%3E%7Br%5Bt.id%5D%3Dt.q%7D))%3Bfor(const%20s%20of%20t)%7Bconst%20t%3DMath.round(1e3*((r%5Bs.d.id%5D%7C%7C0)%2Bs.q))%2F1e3%2Ci%3Dawait%20e(%22item%2FaddItemToCart%22%2C%7Bmethod%3A%22POST%22%2Cbody%3AJSON.stringify(%7BItemId%3A%2Bs.d.id%2CQuantity%3At%2CType%3Aa(s.d.raw)%2CIsCalculateCart%3A!!r%5Bs.d.id%5D%7D)%7D)%3Bi%26%26!1!%3D%3Di.IsOK%3Fr%5Bs.d.id%5D%3Dt%3Ao.push(i%26%26(i.ErrorMessage%7C%7Ci.Message%7C%7Ci.Error%7C%7Ci.Errors%26%26JSON.stringify(i.Errors))%7C%7C%22%D7%94%D7%90%D7%AA%D7%A8%20%D7%9C%D7%90%20%D7%90%D7%99%D7%A9%D7%A8%22)%2Cc%3Di%26%26i.Results%26%26i.Results.CartItemsCount%2Cawait%20n(700)%7Dconst%20s%3Dawait%20i()%3Bif(l%3Dnew%20Set(s.filter((t%3D%3Et.q%3E0)).map((t%3D%3Et.id)))%2C!s.length%26%26c%26%26Object.keys(r).forEach((t%3D%3E%7Br%5Bt%5D%3E0%26%26l.add(t)%7D))%2Co.length)throw%7Bmessage%3A%22%D7%94%D7%90%D7%AA%D7%A8%20%D7%9C%D7%90%20%D7%94%D7%9B%D7%A0%D7%99%D7%A1%20%D7%97%D7%9C%D7%A7%20%D7%9E%D7%94%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%3A%20%22%2Bo%5B0%5D%7D%7D%2CinCart%3A()%3D%3El%2CopenCart%3A()%3D%3E%7Blocation.reload()%7D%7D%7D)()%3Bif(!p)return%20void%20l('%3Cp%3E%D7%94%D7%9B%D7%9C%D7%99%20%D7%A2%D7%95%D7%91%D7%93%20%D7%91%D7%90%D7%AA%D7%A8%D7%99%20%D7%A8%D7%9E%D7%99%20%D7%9C%D7%95%D7%99%2C%20%D7%9E%D7%94%D7%93%D7%A8%D7%99%D7%9F%20%D7%90%D7%95%D7%A0%D7%9C%D7%99%D7%99%D7%9F%20%D7%95%D7%97%D7%A6%D7%99%20%D7%97%D7%99%D7%A0%D7%9D.%20%D7%A4%D7%AA%D7%97%D7%95%20%D7%90%D7%AA%20%D7%94%D7%90%D7%AA%D7%A8%20(%D7%9E%D7%94%D7%9B%D7%A4%D7%AA%D7%95%D7%A8%20%D7%91%D6%BESmartCart)%2C%20%D7%97%D7%9B%D7%95%20%D7%A9%D7%99%D7%99%D7%98%D7%A2%D7%9F%2C%20%D7%95%D7%9C%D7%97%D7%A6%D7%95%20%D7%A9%D7%95%D7%91%20%D7%A2%D7%9C%20%D7%94%D7%A1%D7%99%D7%9E%D7%A0%D7%99%D7%99%D7%94.%3C%2Fp%3E%3Cp%20style%3D%22color%3A%23667%3Bfont-size%3A13px%22%3E%D7%90%D7%9D%20%D7%96%D7%94%20%D7%9B%D7%9F%20%D7%94%D7%90%D7%AA%D7%A8%20%D7%94%D7%A0%D7%9B%D7%95%D7%9F%2C%20%D7%99%D7%99%D7%AA%D7%9B%D7%9F%20%D7%A9%D7%94%D7%90%D7%AA%D7%A8%20%D7%94%D7%A9%D7%AA%D7%A0%D7%94.%20%D7%90%D7%A4%D7%A9%D7%A8%20%D7%9C%D7%A8%D7%A2%D7%A0%D7%9F%20%D7%90%D7%AA%20%D7%94%D7%93%D7%A3%20%D7%95%D7%9C%D7%A0%D7%A1%D7%95%D7%AA%20%D7%A9%D7%95%D7%91.%3C%2Fp%3E')%3Bc%3D%22%F0%9F%9B%92%20SmartCart%20%E2%86%90%20%22%2Bp.name%3Bconst%20g%3Dt%3D%3EJSON.parse(decodeURIComponent(escape(atob(t.replace(%2F-%2Fg%2C%22%2B%22).replace(%2F_%2Fg%2C%22%2F%22)))))%3Blet%20h%3Dnull%3Bconst%20m%3Dlocation.hash.match(%2Fsmartcart%3D(%5B%5Cw-%5D%2B)%2F)%3Btry%7Bm%26%26(h%3Dg(m%5B1%5D)%2CsessionStorage.setItem(e%2CJSON.stringify(h))%2CsessionStorage.setItem(e%2B%22-ts%22%2CString(Date.now()))%2Chistory.replaceState(null%2C%22%22%2Clocation.pathname%2Blocation.search))%7Dcatch(t)%7B%7Dif(!h)try%7Bh%3DJSON.parse(sessionStorage.getItem(e)%7C%7C%22null%22)%7Dcatch(t)%7B%7Dif(!h)%7Bh%3Dawait%20new%20Promise((t%3D%3E%7Bl('%3Cp%3E%D7%9C%D7%90%20%D7%9E%D7%A6%D7%90%D7%AA%D7%99%20%D7%A8%D7%A9%D7%99%D7%9E%D7%94.%20%D7%91%D6%BESmartCart%20%D7%9C%D7%97%D7%A6%D7%95%20%D7%A2%D7%9C%20%D7%9B%D7%A4%D7%AA%D7%95%D7%A8%20%D7%94%D7%94%D7%96%D7%9E%D7%A0%D7%94%20(%D7%96%D7%94%20%D7%92%D7%9D%20%D7%9E%D7%A2%D7%AA%D7%99%D7%A7%20%D7%90%D7%AA%20%D7%94%D7%A8%D7%A9%D7%99%D7%9E%D7%94)%2C%20%D7%95%D7%94%D7%93%D7%91%D7%99%D7%A7%D7%95%20%D7%9B%D7%90%D7%9F%3A%3C%2Fp%3E%3Ctextarea%20id%3D%22sc-paste%22%20style%3D%22width%3A100%25%3Bheight%3A110px%3Bbox-sizing%3Aborder-box%3Bborder%3A1px%20solid%20%23ccd%3Bborder-radius%3A8px%3Bpadding%3A6px%22%20placeholder%3D%22%D7%94%D7%93%D7%91%D7%99%D7%A7%D7%95%20%D7%9B%D7%90%D7%9F%22%3E%3C%2Ftextarea%3E'%2Bd(%22sc-go%22%2C%22%D7%94%D7%9E%D7%A9%D7%9A%22%2C!0))%2Co.querySelector(%22%23sc-go%22).onclick%3D()%3D%3E%7Bconst%20e%3Do.querySelector(%22%23sc-paste%22).value.trim()%3Btry%7Bt(e.startsWith(%22%7B%22)%3FJSON.parse(e)%3Ag((e.match(%2Fsmartcart%3D(%5B%5Cw-%5D%2B)%2F)%7C%7C%5B%2Ce%5D)%5B1%5D))%7Dcatch(t)%7Bo.querySelector(%22%23sc-paste%22).style.borderColor%3D%22%23c0392b%22%7D%7D%7D))%3Btry%7BsessionStorage.setItem(e%2CJSON.stringify(h))%2CsessionStorage.setItem(e%2B%22-ts%22%2CString(Date.now()))%7Dcatch(t)%7B%7D%7Dconst%20u%3D(h.items%7C%7C%5B%5D).filter((t%3D%3Et%26%26(t.bc%7C%7Ct.n)))%3Bif(!u.length)return%20void%20l(%22%3Cp%3E%D7%94%D7%A8%D7%A9%D7%99%D7%9E%D7%94%20%D7%A8%D7%99%D7%A7%D7%94.%3C%2Fp%3E%22)%3Bp.loggedIn()%7C%7C(await%20new%20Promise((t%3D%3E%7Bl(%60%3Cp%3E%D7%99%D7%A9%20%24%7Bu.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%9C%D7%94%D7%95%D7%A1%D7%A4%D7%94.%3C%2Fp%3E%3Cp%3E%3Cb%3E%D7%94%D7%AA%D7%97%D7%91%D7%A8%D7%95%20%D7%9C%D7%97%D7%A9%D7%91%D7%95%D7%9F%20%D7%A9%D7%9C%D7%9B%D7%9D%20%D7%91%D7%90%D7%AA%D7%A8%3C%2Fb%3E%20(%D7%9B%D7%A4%D7%AA%D7%95%D7%A8%20%22%D7%94%D7%AA%D7%97%D7%91%D7%A8%D7%95%D7%AA%22%20%D7%90%D7%95%20%22%D7%9B%D7%A0%D7%99%D7%A1%D7%94%22%20%D7%9C%D7%9E%D7%A2%D7%9C%D7%94).%20%D7%91%D7%A8%D7%92%D7%A2%20%D7%A9%D7%AA%D7%AA%D7%97%D7%91%D7%A8%D7%95%2C%20%D7%94%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%99%D7%99%D7%9B%D7%A0%D7%A1%D7%95%20%D7%9C%D7%A2%D7%92%D7%9C%D7%94%20%D7%9C%D7%91%D7%93.%3C%2Fp%3E%60%2Bd(%22sc-go2%22%2C%22%D7%94%D7%AA%D7%97%D7%91%D7%A8%D7%AA%D7%99%2C%20%D7%94%D7%9E%D7%A9%D7%9A%22%2C!0)%2B%22%20%22%2Bd(%22sc-guest%22%2C%22%D7%9C%D7%94%D7%9E%D7%A9%D7%99%D7%9A%20%D7%91%D7%9C%D7%99%20%D7%94%D7%AA%D7%97%D7%91%D7%A8%D7%95%D7%AA%22))%3Bconst%20e%3DsetInterval((()%3D%3E%7Bp.loggedIn()%26%26(clearInterval(e)%2Ct(!0))%7D)%2C1e3)%3Bo.querySelector(%22%23sc-go2%22).onclick%3D()%3D%3E%7BclearInterval(e)%2Ct(!0)%7D%2Co.querySelector(%22%23sc-guest%22).onclick%3D()%3D%3E%7BclearInterval(e)%2Ct(!0)%7D%7D))%2Cawait%20n(1500))%2Cl(%60%3Cp%3E%D7%9E%D7%90%D7%AA%D7%A8%20%24%7Bu.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%91%D7%90%D7%AA%D7%A8%E2%80%A6%3C%2Fp%3E%60)%3Blet%20f%3Dnew%20Map%3Bconst%20y%3D%5B...new%20Set(u.map((t%3D%3EString(t.bc%7C%7C%22%22))).filter((t%3D%3E%2F%5E%5Cd%7B5%2C14%7D%24%2F.test(t))))%5D%3Btry%7Bf%3Dawait%20p.byBarcodes(y%2C((t%2Ce)%3D%3El(%60%3Cp%3E%D7%9E%D7%90%D7%AA%D7%A8%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%91%D7%90%D7%AA%D7%A8%E2%80%A6%20%24%7Bt%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Be%7D%3C%2Fp%3E%60)))%7Dcatch(t)%7Breturn%20void%20l(%60%3Cp%3E%D7%94%D7%90%D7%AA%D7%A8%20%D7%9C%D7%90%20%D7%A2%D7%A0%D7%94%20%D7%A2%D7%9C%20%D7%97%D7%99%D7%A4%D7%95%D7%A9%20%D7%94%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20(%24%7Ba(t%26%26(t.status%7C%7Ct.message)%7C%7C%22%22)%7D).%20%D7%A0%D7%A1%D7%95%20%D7%9C%D7%A8%D7%A2%D7%A0%D7%9F%20%D7%90%D7%AA%20%D7%94%D7%93%D7%A3%20%D7%95%D7%9C%D7%94%D7%A4%D7%A2%D7%99%D7%9C%20%D7%A9%D7%95%D7%91.%3C%2Fp%3E%60)%7Dconst%20b%3Dasync%20t%3D%3E%7Bconst%20e%3Dr(t.n)%2Ca%3De.slice(0%2C4).join(%22%20%22)%3Bif(!a)return%20null%3Btry%7Blet%20n%3Dnull%2Cs%3D0%3Breturn(await%20p.search(a)).slice(0%2C15).forEach((a%3D%3E%7Bconst%20i%3Dr(a.name)%2Co%3De.filter((t%3D%3Ei.some((e%3D%3Ee.startsWith(t)%7C%7Ct.startsWith(e))))).length%2Cc%3Do%2Fe.length-.04*Math.max(0%2Ci.length-o)%2B(t.kg%26%26a.weighed%3F.3%3A0)%3Bc%3Es%26%26(s%3Dc%2Cn%3Da)%7D))%2Cs%3E%3D.45%3Fn%3Anull%7Dcatch(t)%7Breturn%20null%7D%7D%2Cx%3Dasync%20t%3D%3E%7Bif(!p.search)return%20null%3Blet%20e%3Dawait%20b(t)%3Bif(t.kg%26%26(!e%7C%7C!e.weighed)%26%26i(t.n)!%3D%3Dr(t.n).join(%22%20%22))%7Bconst%20a%3Dawait%20b(%7B...t%2Cn%3Ai(t.n)%7D)%3B!a%7C%7C!a.weighed%26%26e%7C%7C(e%3Da)%7Dreturn%20e%7D%2Cw%3D%5B%5D%2CS%3D%5B%5D%3Bfor(const%20t%20of%20u)%7Blet%20e%3Df.get(String(t.bc%7C%7C%22%22))%2Ca%3D%22ok%22%3Bif(e%7C%7C(e%3Dawait%20x(t)%2Ca%3D%22name%22)%2C!e)%7BS.push(%7Bx%3At%2Cst%3A%22miss%22%7D)%3Bcontinue%7Dif(e.na)%7BS.push(%7Bx%3At%2Cd%3Ae%2Cst%3A%22na%22%7D)%3Bcontinue%7Dif(e.off)%7BS.push(%7Bx%3At%2Cd%3Ae%2Cst%3A%22off%22%7D)%3Bcontinue%7Dif(e.oos)%7BS.push(%7Bx%3At%2Cd%3Ae%2Cst%3A%22oos%22%7D)%3Bcontinue%7Dlet%20n%3D%2Bt.q%7C%7C1%3Bn%3De.weighed%3FMath.max(e.step%2CMath.round(n%2Fe.step)*e.step)%3AMath.max(1%2CMath.ceil(n))%2Cn%3DMath.round(1e3*n)%2F1e3%3Bconst%20r%3Dw.find((t%3D%3Et.d.id%3D%3D%3De.id))%3Br%3Fr.q%2B%3Dn%3Aw.push(%7Bd%3Ae%2Cq%3An%7D)%2CS.push(%7Bx%3At%2Cd%3Ae%2Cst%3Aa%7D)%7Dif(w.length)%7Bl(%60%3Cp%3E%D7%9E%D7%95%D7%A1%D7%99%D7%A3%20%24%7Bw.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%9C%D7%A2%D7%92%D7%9C%D7%94%E2%80%A6%3C%2Fp%3E%60)%3Btry%7Bawait%20p.add(w)%7Dcatch(t)%7Breturn%20void%20l(%60%3Cp%3E%D7%94%D7%94%D7%95%D7%A1%D7%A4%D7%94%20%D7%9C%D7%A2%D7%92%D7%9C%D7%94%20%D7%A0%D7%9B%D7%A9%D7%9C%D7%94%3A%20%24%7Ba(t%26%26(t.message%7C%7Ct.status)%7C%7C%22%22)%7D%3C%2Fp%3E%60)%7D%7Dconst%20%24%3Dp.inCart()%2CI%3DS.filter((t%3D%3E(%22ok%22%3D%3D%3Dt.st%7C%7C%22name%22%3D%3D%3Dt.st)%26%26%24.has(t.d.id)))%2CC%3DI.filter((t%3D%3E%22name%22%3D%3D%3Dt.st))%2Cv%3D%7Bmiss%3A%22%D7%9C%D7%90%20%D7%A0%D7%9E%D7%A6%D7%90%20%D7%91%D7%90%D7%AA%D7%A8%22%2Cna%3A%22%D7%9C%D7%90%20%D7%96%D7%9E%D7%99%D7%9F%20%D7%91%D7%90%D7%96%D7%95%D7%A8%20%D7%94%D7%9E%D7%A9%D7%9C%D7%95%D7%97%20%D7%A9%D7%9C%D7%9B%D7%9D%22%2Coos%3A%22%D7%97%D7%A1%D7%A8%20%D7%91%D7%9E%D7%9C%D7%90%D7%99%20%D7%91%D7%90%D7%AA%D7%A8%22%2Coff%3A%22%D7%9C%D7%90%20%D7%A0%D7%9E%D7%9B%D7%A8%20%D7%9B%D7%A8%D7%92%D7%A2%20%D7%91%D7%90%D7%AA%D7%A8%22%2Cfail%3A%22%D7%9C%D7%90%20%D7%A0%D7%9B%D7%A0%D7%A1%20%D7%9C%D7%A2%D7%92%D7%9C%D7%94%22%7D%2Cq%3DS.filter((t%3D%3E!I.includes(t))).map((t%3D%3E(%7B...t%2Cst%3A%22ok%22%3D%3D%3Dt.st%7C%7C%22name%22%3D%3D%3Dt.st%3F%22fail%22%3At.st%7D)))%3Btry%7BsessionStorage.removeItem(e)%2CsessionStorage.removeItem(e%2B%22-ts%22)%7Dcatch(t)%7B%7Dconst%20k%3D(t%2Ce)%3D%3E%60%3Cli%3E%24%7Ba(t.x.n%7C%7Ct.x.bc)%7D%24%7Be%3F%60%20%3Cspan%20style%3D%22color%3A%23667%22%3E%24%7Be%7D%3C%2Fspan%3E%60%3A%22%22%7D%3C%2Fli%3E%60%2CM%3Dnew%20Map%3Bif(q.length)%7Bconst%20t%3D%5B...new%20Set(q.flatMap((t%3D%3E(t.x.alt%7C%7C%5B%5D).slice(0%2C4))))%5D.slice(0%2C40)%3Bif(t.length)%7Bl(%60%3Cp%3E%D7%A0%D7%95%D7%A1%D7%A4%D7%95%20%24%7BI.length%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Bu.length%7D.%20%D7%9E%D7%97%D7%A4%D7%A9%20%D7%97%D7%9C%D7%95%D7%A4%D7%95%D7%AA%20%D7%9C-%24%7Bq.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%A9%D7%97%D7%A1%D7%A8%D7%99%D7%9D%E2%80%A6%3C%2Fp%3E%60)%3Blet%20e%3Dnew%20Map%3Btry%7Be%3Dawait%20p.byBarcodes(t%2C((t%2Ce)%3D%3El(%60%3Cp%3E%D7%9E%D7%97%D7%A4%D7%A9%20%D7%97%D7%9C%D7%95%D7%A4%D7%95%D7%AA%E2%80%A6%20%24%7Bt%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Be%7D%3C%2Fp%3E%60)))%7Dcatch(t)%7B%7Dconst%20a%3Dp.inCart()%3Bq.forEach((t%3D%3E%7Bconst%20n%3D(t.x.alt%7C%7C%5B%5D).map((t%3D%3Ee.get(String(t)))).filter((t%3D%3Et%26%26!t.na%26%26!t.oos%26%26!t.off%26%26!a.has(t.id))).slice(0%2C3)%3Bn.length%26%26M.set(t%2Cn)%7D))%7D%7Dif(p.search%26%26q.some((t%3D%3E!M.has(t))))%7Bl(%60%3Cp%3E%D7%A0%D7%95%D7%A1%D7%A4%D7%95%20%24%7BI.length%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Bu.length%7D.%20%D7%9E%D7%97%D7%A4%D7%A9%20%D7%97%D7%9C%D7%95%D7%A4%D7%95%D7%AA%20%D7%9C-%24%7Bq.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%20%D7%A9%D7%97%D7%A1%D7%A8%D7%99%D7%9D%E2%80%A6%3C%2Fp%3E%60)%3Bconst%20t%3Dnew%20Set(%5B...p.inCart()%5D)%3Bfor(const%20e%20of%20q)%7Bif(M.has(e))continue%3Bconst%20a%3Dr(e.x.n).filter((t%3D%3E!%2F%5E%5Cd%2F.test(t)))%2Cn%3D%5Ba.slice(0%2C2).join(%22%20%22)%2Ca%5B0%5D%5D.filter(((t%2Ce%2Ca)%3D%3Et%26%26a.indexOf(t)%3D%3D%3De))%3Blet%20s%3D%5B%5D%3Bfor(const%20i%20of%20n)%7Btry%7Bs%3D(await%20p.search(i)).filter((a%3D%3E!(a.na%7C%7Ca.oos%7C%7Ca.off%7C%7Ct.has(a.id)%7C%7Ce.d%26%26a.id%3D%3D%3De.d.id))).map((t%3D%3E(%7Bd%3At%2Cs%3Aa.filter((e%3D%3Er(t.name).some((t%3D%3Et.startsWith(e)%7C%7Ce.startsWith(t))))).length%7D))).filter((t%3D%3Et.s%3E0)).sort(((t%2Ce)%3D%3Ee.s-t.s)).slice(0%2C3).map((t%3D%3Et.d))%7Dcatch(t)%7Bs%3D%5B%5D%7Dif(s.length)break%7Ds.length%26%26M.set(e%2Cs)%7D%7Dconst%20O%3D(t%2Ce)%3D%3E%7Bconst%20a%3D%2Bt.x.q%7C%7C1%3Breturn%20e.weighed%3FMath.max(e.step%2CMath.round(a%2Fe.step)*e.step)%3AMath.max(1%2CMath.ceil(a))%7D%2CE%3DS.filter((t%3D%3Et.d%26%26t.d.price%26%26t.x.bc))%2Cj%3DE.reduce(((t%2Ce)%3D%3Et%2Be.d.price*(%2Be.x.q%7C%7C1))%2C0)%2CT%3D%2Fmehadrin%2F.test(location.hostname)%3F%22%D7%9E%D7%94%D7%93%D7%A8%D7%99%D7%9F%20%D7%90%D7%95%D7%A0%D7%9C%D7%99%D7%99%D7%9F%22%3Ap.name%2CN%3DE.length%3F%60%3Cp%20style%3D%22margin%3A10px%200%202px%3Bfont-weight%3A700%22%3E%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D%20%D7%91%24%7Ba(T)%7D%3A%20%E2%82%AA%24%7Bj.toFixed(2)%7D%20%D7%9C-%24%7BE.length%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Bu.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D%3C%2Fp%3E%5Cn%20%20%20%20%3Cul%20style%3D%22margin%3A0%3Bpadding-inline-start%3A18px%3Bfont-size%3A14px%22%3E%24%7BE.map((t%3D%3E%60%3Cli%3E%24%7Ba(t.x.n%7C%7Ct.d.name)%7D%3A%20%E2%82%AA%24%7Bt.d.price.toFixed(2)%7D%24%7B1!%3D%3D(%2Bt.x.q%7C%7C1)%3F%22%20%C3%97%20%22%2B%20%2Bt.x.q%3A%22%22%7D%3C%2Fli%3E%60)).join(%22%22)%7D%3C%2Ful%3E%60%3A%22%22%3Bl(%60%3Cp%20style%3D%22font-size%3A16px%22%3E%3Cb%3E%D7%A0%D7%95%D7%A1%D7%A4%D7%95%20%24%7BI.length%7D%20%D7%9E%D7%AA%D7%95%D7%9A%20%24%7Bu.length%7D%20%D7%9E%D7%95%D7%A6%D7%A8%D7%99%D7%9D.%3C%2Fb%3E%3C%2Fp%3E%5Cn%20%20%20%20%24%7BC.length%3F%60%3Cp%20style%3D%22margin%3A8px%200%202px%3Bcolor%3A%23a65f00%3Bfont-weight%3A700%22%3E%D7%A0%D7%9E%D7%A6%D7%90%D7%95%20%D7%9C%D7%A4%D7%99%20%D7%A9%D7%9D%2C%20%D7%9B%D7%93%D7%90%D7%99%20%D7%9C%D7%91%D7%93%D7%95%D7%A7%20(%24%7BC.length%7D)%3A%3C%2Fp%3E%3Cul%20style%3D%22margin%3A0%3Bpadding-inline-start%3A18px%22%3E%24%7BC.map((t%3D%3Ek(t%2C%22%E2%86%90%20%22%2Ba(t.d.name)))).join(%22%22)%7D%3C%2Ful%3E%60%3A%22%22%7D%5Cn%20%20%20%20%24%7Bq.length%3F%60%3Cp%20style%3D%22margin%3A8px%200%202px%3Bcolor%3A%23c0392b%3Bfont-weight%3A700%22%3E%D7%97%D7%A1%D7%A8%D7%99%D7%9D%20(%24%7Bq.length%7D)%24%7BM.size%3F%22%2C%20%D7%9C%D7%97%D7%A6%D7%95%20%D7%A2%D7%9C%20%D7%97%D7%9C%D7%95%D7%A4%D7%94%20%D7%9B%D7%93%D7%99%20%D7%9C%D7%94%D7%95%D7%A1%D7%99%D7%A3%20%D7%90%D7%95%D7%AA%D7%94%3A%22%3A%22%3A%22%7D%3C%2Fp%3E%3Cul%20style%3D%22margin%3A0%3Bpadding-inline-start%3A18px%22%3E%24%7Bq.map((t%3D%3E%7Bconst%20e%3DM.get(t)%3Breturn%20e%3F%60%3Cli%20style%3D%22margin-bottom%3A6px%22%3E%24%7Ba(t.x.n%7C%7Ct.x.bc)%7D%20%3Cspan%20style%3D%22color%3A%23667%22%3E%24%7Bv%5Bt.st%5D%7D.%20%D7%90%D7%A4%D7%A9%D7%A8%20%D7%91%D7%9E%D7%A7%D7%95%D7%9D%3A%3C%2Fspan%3E%5Cn%20%20%20%20%20%20%3Cdiv%20style%3D%22display%3Agrid%3Bgap%3A4px%3Bmargin-top%3A4px%22%3E%24%7Be.map((t%3D%3E%60%3Cbutton%20data-alt%3D%22%24%7Ba(t.id)%7D%22%20style%3D%22text-align%3Aright%3Bborder%3A1px%20solid%20%23cfd8ea%3Bbackground%3A%23f6f8fd%3Bborder-radius%3A8px%3Bpadding%3A6px%208px%3Bfont-size%3A14px%3Bcursor%3Apointer%22%3E%2B%20%24%7Ba(t.name)%7D%3C%2Fbutton%3E%60)).join(%22%22)%7D%3C%2Fdiv%3E%3C%2Fli%3E%60%3Ak(t%2Cv%5Bt.st%5D%2B%22%2C%20%D7%9C%D7%90%20%D7%9E%D7%A6%D7%90%D7%AA%D7%99%20%D7%97%D7%9C%D7%95%D7%A4%D7%94%22)%7D)).join(%22%22)%7D%3C%2Ful%3E%60%3A%22%22%7D%5Cn%20%20%20%20%24%7BN%7D%5Cn%20%20%20%20%3Cp%20style%3D%22margin-top%3A10px%22%3E%D7%A2%D7%9B%D7%A9%D7%99%D7%95%20%D7%A2%D7%91%D7%A8%D7%95%20%D7%A2%D7%9C%20%D7%94%D7%A2%D7%92%D7%9C%D7%94%2C%20%D7%91%D7%97%D7%A8%D7%95%20%D7%9E%D7%95%D7%A2%D7%93%20%D7%9E%D7%A9%D7%9C%D7%95%D7%97%20%D7%95%D7%A9%D7%9C%D7%9E%D7%95%20%D7%91%D7%A2%D7%A6%D7%9E%D7%9B%D7%9D.%20%D7%94%D7%AA%D7%A9%D7%9C%D7%95%D7%9D%20%D7%AA%D7%9E%D7%99%D7%93%20%D7%A0%D7%A9%D7%90%D7%A8%20%D7%90%D7%A6%D7%9C%D7%9B%D7%9D.%3C%2Fp%3E%60%2Bd(%22sc-cart%22%2C%22%D7%9C%D7%A2%D7%92%D7%9C%D7%94%22%2C!0)%2B(E.length%3F%22%20%22%2Bd(%22sc-save%22%2C%22%D7%A9%D7%9E%D7%99%D7%A8%D7%AA%20%D7%94%D7%9E%D7%97%D7%99%D7%A8%D7%99%D7%9D%20%D7%9C%D7%94%D7%A9%D7%95%D7%95%D7%90%D7%94%20%D7%91-SmartCart%22)%3A%22%22))%2Co.querySelectorAll(%22%5Bdata-alt%5D%22).forEach((t%3D%3Et.onclick%3Dasync()%3D%3E%7Bconst%20e%3D%5B...M.keys()%5D.find((e%3D%3EM.get(e).some((e%3D%3Ee.id%3D%3D%3Dt.dataset.alt))))%2Ca%3De%26%26M.get(e).find((e%3D%3Ee.id%3D%3D%3Dt.dataset.alt))%3Bif(a%26%26!t.disabled)%7Bt.disabled%3D!0%2Ct.textContent%3D%22%D7%9E%D7%95%D7%A1%D7%99%D7%A3%E2%80%A6%22%3Btry%7Bawait%20p.add(%5B%7Bd%3Aa%2Cq%3AO(e%2Ca)%7D%5D)%2Ct.textContent%3D%22%E2%9C%93%20%D7%A0%D7%95%D7%A1%D7%A3%3A%20%22%2Ba.name%2Ct.style.background%3D%22%23e3f6ec%22%2Ct.style.borderColor%3D%22%230a8f55%22%7Dcatch(e)%7Bt.disabled%3D!1%2Ct.textContent%3D%22%D7%94%D7%94%D7%95%D7%A1%D7%A4%D7%94%20%D7%A0%D7%9B%D7%A9%D7%9C%D7%94%2C%20%D7%A0%D7%A1%D7%95%20%D7%A9%D7%95%D7%91%3A%20%22%2Ba.name%7D%7D%7D))%2Co.querySelector(%22%23sc-cart%22).onclick%3D()%3D%3E%7Bo.remove()%2Cp.openCart()%7D%3Bconst%20z%3Do.querySelector(%22%23sc-save%22)%3Bz%26%26(z.onclick%3D()%3D%3E%7Bconst%20t%3D%7B%7D%3BE.forEach((e%3D%3E%7Bt%5Be.x.bc%5D%3DMath.round(100*e.d.price)%2F100%7D))%3Bconst%20e%3Dbtoa(unescape(encodeURIComponent(JSON.stringify(%7Bs%3AT%2Ct%3ADate.now()%2Cp%3At%7D)))).replace(%2F%5C%2B%2Fg%2C%22-%22).replace(%2F%5C%2F%2Fg%2C%22_%22).replace(%2F%3D%2B%24%2F%2C%22%22)%3Blocation.href%3D%22https%3A%2F%2Fa0527182632-byte.github.io%2Fexpert-potato%2F%23shopprices%3D%22%2Be%7D)%7D)()%3B";
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function orderItems(ci){return st.list.filter(x=>{const p=P(x);const v=cell(p,ci);return pass(p)&&v&&v[2]!==0})}
+function order(ci){
+  const c=D.chains[ci];const L=orderItems(ci);
+  if(SHOPS[c.name])return orderOnline(c.name,L);
+  const steps=[`התחברות לאתר ${c.name}`,`איתור ${L.length} מוצרים לפי ברקוד`,'הוספה לעגלה','בדיקת מחירים ומבצעים בעגלה'];
+  const d=$('dlg');d.hidden=false;let k=0;
+  const draw=()=>{const done=k>=steps.length;d.innerHTML=`<div class="dlgc" role="dialog" aria-modal="true"><h3>${done?'העגלה מוכנה':'ליקוט חכם לעגלה'}</h3><div class="csub">${esc(c.name)} אונליין · ${L.length} מוצרים</div>
+    <ul class="steps">${steps.map((s,i)=>`<li class="${i<k?'done':i===k?'cur':''}"><i>${i<k?'✓':''}</i>${esc(s)}</li>`).join('')}</ul>
+    <div class="pbar"><i style="width:${k/steps.length*100}%"></i></div>
+    ${done?`<p style="font-size:15px">מילוי עגלה אוטומטי עובד כרגע ברמי לוי, בחצי חינם ובמהדרין אונליין. ב${esc(c.name)} הוא עוד לא מוכן, וזו הדגמה בלבד.</p><div class="chact"><button class="btn gh" id="dx">סגירה</button></div>`:'<div class="chact"><button class="btn gh" id="dx">ביטול</button></div>'}</div>`;
+    $('dx').onclick=()=>{clearInterval(tm);d.hidden=true}};
+  draw();const tm=setInterval(()=>{k++;draw();if(k>=steps.length)clearInterval(tm)},900);
+}
+const SHOPS={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/'};
+function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
+  // up to 4 similar products (same kind, other brands) per item, so the store page can offer substitutes for missing items
+  const wds=t=>String(t||'').replace(/["'׳״.,()*%\-]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d/.test(w));
+  const altsOf=p=>{const w=wds(p.n);if(!w.length||!D)return [];const out=[];
+    D.products.forEach((r,i)=>{if(r[0]===p.bc||!/^\d{5,14}$/.test(r[0]))return;const h=wds(r[1]);if(!h.length||h[0]!==w[0])return;
+      const sc=w.filter(x=>h.includes(x)).length/w.length-0.03*h.length+(D.prices[i]||[]).filter(Boolean).length*0.02;if(sc>0.2)out.push([sc,r[0]])});
+    return out.sort((a,b)=>b[0]-a[0]).slice(0,4).map(o=>o[1])};
+  const payload={v:1,src:'SmartCart',items:L.map(x=>{const p=P(x);return {bc:p.bc,n:p.n,q:x.q,kg:p.kg?1:0,alt:altsOf(p)}})};
+  const url=SHOPS[shop]+'#smartcart='+b64u(JSON.stringify(payload));
+  const copy=async(t,btn,ok)=>{try{await navigator.clipboard.writeText(t);if(btn)btn.textContent=ok}catch(e){if(btn)btn.textContent='ההעתקה נחסמה בדפדפן'}};
+  const msg=`תמלא עגלה ב${shop}: ${url}`;
+  // inside the SmartCart Android app: open the store in the app's own browser, which fills the cart by itself
+  if(window.SmartCartApp&&SmartCartApp.openShop){SmartCartApp.openShop(url,shop);return}
+  const d=$('dlg');d.hidden=false;
+  d.innerHTML=`<div class="dlgc" role="dialog" aria-modal="true" aria-labelledby="rlh"><h3 id="rlh">מילוי העגלה ב${esc(shop)}</h3><div class="csub">${L.length} מוצרים · התאמה לפי ברקוד</div>
+    <p style="margin:12px 0 4px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">פתיחת ${esc(shop)} ומילוי העגלה</a></p>
+    <ol class="rlsteps" style="margin-top:8px">
+      <li>האתר של ${esc(shop)} נפתח בלשונית חדשה, ותוסף SmartCart בכרום מתחיל לעבוד לבד.</li>
+      <li>אם צריך, התחברו לחשבון שלכם באתר. ברגע שתתחברו, המוצרים נכנסים לעגלה.</li>
+      <li>עוברים על העגלה, בוחרים מועד משלוח ומשלמים בעצמכם.</li>
+    </ol>
+    ${shop==='מהדרין אונליין'?'<p class="note" style="margin-top:0">במהדרין אונליין ההתאמה היא לפי ברקוד בלבד. מוצר שאין לו ברקוד זהה באתר (למשל ירקות בתפזורת) יופיע ברשימת "לא נוספו" ותוסיפו אותו ידנית.</p>':''}
+    <p class="note" style="margin-top:6px">צריך להתקין את תוסף SmartCart לכרום פעם אחת. אם הוא לא מותקן, לא יקרה כלום באתר: אפשר <button class="link" id="ordcopy" type="button">להעתיק את ההזמנה</button> ולהדביק אותה בשיחה עם Claude, והוא ימלא את העגלה. התוסף לא רואה סיסמאות ולא נוגע בתשלום.</p>
+    <details class="mx" style="margin-top:8px"><summary style="font-size:14px">דרך נוספת, בלי תוסף: סימנייה בדפדפן</summary>
+      <ol class="rlsteps" style="font-size:14px">
+        <li>גררו את הכפתור הזה לסרגל הסימניות (Ctrl+Shift+B מציג את הסרגל).<div class="chact"><a class="bm" id="bm" href="#" title="גררו אותי לסרגל הסימניות">🛒 SmartCart לעגלה</a><button class="link" id="bmcopy" type="button">או העתקת קוד הסימנייה</button></div></li>
+        <li><a class="link" href="${esc(url)}" target="_blank" rel="noopener">פתחו את האתר של ${esc(shop)}</a>, התחברו, ולחצו על הסימנייה.</li>
+      </ol></details>
+    <div class="chact"><button class="btn gh" id="dx">סגירה</button></div></div>`;
+  const bm=$('bm');bm.setAttribute('href',RL_BM);bm.onclick=e=>{e.preventDefault();bm.textContent='גררו אותי לסרגל הסימניות ☝'};
+  $('bmcopy').onclick=e=>copy(RL_BM,e.target,'הקוד הועתק. צרו סימנייה חדשה והדביקו אותו בשדה הכתובת');
+  $('ordcopy').onclick=e=>copy(msg,e.target,'ההזמנה הועתקה ✓');
+  $('dx').onclick=()=>{d.hidden=true};
+}
+function tab(t){$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
+$('t-list').onclick=()=>tab('list');$('t-cmp').onclick=()=>tab('cmp');
+const setMode=async m=>{st.mode=m;if(!D){renderCmp();await READY}await loadCity(m==='online'?ONLINE:st.city);all()};
+$('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
+$('ksw').onclick=()=>{st.k=!st.k;all()};
+$('klvl').onchange=e=>{st.lvl=+e.target.value;st.k=true;all()};
+function all(){
+  $('ksw').setAttribute('aria-checked',st.k);$('kbox').classList.toggle('off',!st.k);$('klvl').value=st.lvl;$('klvl').disabled=!st.k;
+  if(!D){renderCmp();save();return} // still loading: the list and the comparison are drawn as soon as the prices arrive
+  renderList();renderCmp();if($('q').value)ac();save();
+}
+// prices a store's own site showed while filling the cart (saved from the SmartCart panel there via #shopprices=)
+const SP_KEY='sc-shopprices';
+function shopPrices(){try{return JSON.parse(localStorage.getItem(SP_KEY)||'{}')}catch(e){return {}}}
+(function(){const m=location.hash.match(/shopprices=([\w-]+)/);if(!m)return;
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const all=shopPrices();all[o.s]={t:o.t,p:o.p};localStorage.setItem(SP_KEY,JSON.stringify(all));scLog('shopprices',{shop:o.s,n:Object.keys(o.p||{}).length})}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search)})();
+function shopCalc(name,L){const sp=shopPrices()[name];if(!sp)return null;let tot=0,n=0;(L||[]).forEach(x=>{const v=sp.p[x.bc];if(v){tot+=v*x.q;n++}});return {tot,n,t:sp.t}}
+function shopNote(name,L){const c=shopCalc(name,L);if(!c)return 'אין עדיין מחירים. לחצו "שליחת הרשימה", ובחלון של SmartCart באתר לחצו "שמירת המחירים להשוואה".';
+  const d=new Date(c.t);return `מחירים מהאתר שלהם ל-${c.n} מתוך ${(L||[]).length} מוצרים · נשמרו ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`}
+function siteNote(r){const d=new Date(r.siteT);return `מחירים מהאתר של ${esc(r.c.name)} ל-${r.site} מוצרים · נשמרו ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`}
+function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="ctot">${nis(c.tot)}<small>${c.n<L.length?'ל-'+c.n+' מוצרים':'סה"כ לסל'}</small></div>`:''}
+(async()=>{
+  try{
+    const r=await fetch('data/index.json');if(!r.ok){scLog('index-fail',{err:r.status});throw new Error(r.status)}IDX=await r.json();scLog('index',{cities:IDX.cities.length,gen:IDX.generated_at});
+    if(!IDX.cities.some(c=>c.city===ONLINE))$('m-online').disabled=true;
+    if(!IDX.cities.some(c=>c.city===st.city))st.city=(IDX.cities.find(c=>c.city!==ONLINE)||IDX.cities[0]).city;
+    if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
+    await loadCity(st.mode==='online'?ONLINE:st.city);
+    if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}
+    all();readyOk();loadBranches();loadKX();
+  }catch(e){
+    $('items').innerHTML='<li class="emptylist">לא הצלחתי לטעון את קובץ המחירים. נסו לרענן את הדף.</li>';
+    $('chains').innerHTML='';
+  }
+})();
+}
+</script>
+
+<!-- SmartCart editing room: point at a part of the app and send a change request to Claude (GitHub issue with label עריכה) -->
+<script>/* keeps the search box just under the top bar while scrolling */(function(){var h=document.querySelector('header.top');if(!h)return;function f(){document.documentElement.style.setProperty('--sc-toph',h.offsetHeight+'px')}f();addEventListener('resize',f);if(window.ResizeObserver)new ResizeObserver(f).observe(h)})()</script>
+<style>
+.er-fab[hidden]{display:none}
+.er-fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#e0156b;color:#fff;box-shadow:0 3px 10px #0004;cursor:pointer;display:grid;place-items:center}
+.er-fab[aria-pressed=true]{background:#fff;color:#e0156b;outline:3px solid #e0156b}
+.er-hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;background:#e0156b;color:#fff;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;white-space:nowrap;display:flex;gap:10px;align-items:center}
+.er-hint button{border:0;border-radius:99px;background:#fff;color:#e0156b;font-weight:600;padding:4px 10px;cursor:pointer;font-size:13px}
+.er-hov{outline:3px dashed #e0156b!important;outline-offset:2px!important}
+.er-sel{outline:3px solid #e0156b!important;outline-offset:2px!important}
+.er-sheet{position:fixed;inset:auto 0 0 0;z-index:70;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0004;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:85svh;overflow:auto;display:grid;gap:12px;max-width:640px;margin:auto}
+.er-sheet h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.er-sheet h3 button{margin-inline-start:auto;border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer;padding:4px 8px}
+.er-on{border:2px solid #e0156b;border-radius:12px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere}
+.er-on b{color:#e0156b;display:block;font-size:13px}
+.er-off{border:2px dashed var(--line);border-radius:12px;padding:8px 10px;font-size:14px;color:var(--mut)}
+.er-kind{display:flex;gap:6px;flex-wrap:wrap}
+.er-kind label{border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.er-kind label:has(input:checked){border-color:var(--green);background:var(--greenbg);font-weight:600}
+.er-sheet textarea{width:100%;min-height:100px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:16px;line-height:1.5;background:var(--bg);color:var(--ink)}
+.er-go{border:0;border-radius:14px;background:var(--green);color:#fff;font-weight:600;font-size:17px;padding:13px;cursor:pointer}
+.er-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.er-link{border:0;background:none;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:14px;padding:4px 0}
+.er-msg{font-size:14px;color:var(--green);margin:0}
+.er-list{display:grid;gap:8px;font-size:14px}
+.er-req{border-top:1px solid var(--line);padding-top:8px}
+.er-tag{border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;margin-inline-end:6px}
+.er-tag.o{background:var(--bluebg);color:var(--blue)}.er-tag.c{background:var(--greenbg);color:var(--green)}
+</style>
+<script>
+{
+if(window.parent===window){
+const KIND={fix:'לתקן',change:'לשנות',new:'להוסיף חדש',remove:'להוריד'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let picking=false,hov=null,sel=null,sheet=null,hint=null;
+const fab=document.createElement('button');
+fab.className='er-fab';fab.type='button';fab.setAttribute('aria-label','חדר עריכה: הצבע על משהו לשינוי');fab.setAttribute('aria-pressed','false');
+fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+fab.hidden=!window.scIsOwner;document.body.appendChild(fab);
+addEventListener('sc-owner',()=>{fab.hidden=!window.scIsOwner;if(fab.hidden&&picking)setPick(false)});
+function setHov(el){if(hov)hov.classList.remove('er-hov');hov=el;if(hov)hov.classList.add('er-hov')}
+function setPick(on){
+  picking=on;fab.setAttribute('aria-pressed',on);setHov(null);
+  if(on&&!hint){hint=document.createElement('div');hint.className='er-hint';hint.innerHTML='<span>לחץ על החלק שתרצה לשנות</span><button type="button">בקשה כללית</button>';hint.querySelector('button').onclick=()=>{setPick(false);openSheet()};document.body.appendChild(hint)}
+  if(!on&&hint){hint.remove();hint=null}
+}
+const mine=el=>fab.contains(el)||(sheet&&sheet.contains(el))||(hint&&hint.contains(el));
+function pathOf(el){const p=[];while(el&&el.nodeType===1&&el.tagName!=='BODY'&&p.length<8){let s=el.tagName.toLowerCase();if(el.id){p.unshift(s+'#'+el.id);break}const c=[...el.classList].filter(x=>!x.startsWith('er-')).slice(0,2);if(c.length)s+='.'+c.join('.');const sib=el.parentElement?[...el.parentElement.children].filter(x=>x.tagName===el.tagName):[];if(sib.length>1)s+=':nth-of-type('+(sib.indexOf(el)+1)+')';p.unshift(s);el=el.parentElement}return p.join(' > ')}
+function describe(el){
+  if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg')el=el.closest('svg');
+  const t=(el.innerText||el.value||el.getAttribute('aria-label')||el.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim().slice(0,140);
+  const k={BUTTON:'כפתור',A:'קישור',INPUT:'שדה',SELECT:'רשימה נפתחת',IMG:'תמונה',SVG:'סמל',H1:'כותרת',H2:'כותרת',H3:'כותרת',LABEL:'תווית',TEXTAREA:'שדה טקסט'}[el.tagName.toUpperCase()]||'אזור';
+  return {el,kind:k,text:t,path:pathOf(el)};
+}
+document.addEventListener('mouseover',e=>{if(picking&&!mine(e.target))setHov(e.target)},true);
+['pointerdown','mousedown','mouseup','click','submit','change'].forEach(t=>document.addEventListener(t,e=>{
+  if(!picking||mine(e.target))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(t==='click'){if(sel)sel.el.classList.remove('er-sel');sel=describe(e.target);sel.el.classList.add('er-sel');setPick(false);openSheet()}
+},true));
+fab.onclick=()=>{if(sheet)closeSheet();setPick(!picking)};
+function closeSheet(){if(sheet){sheet.remove();sheet=null}if(sel){sel.el.classList.remove('er-sel');sel=null}}
+function body(text,kind){
+  const w=innerWidth<=600?'טלפון':'מחשב';
+  return 'סוג: '+KIND[kind]+'\n\n'+text+'\n\n'+(sel?'---\nעל: '+sel.kind+(sel.text?' "'+sel.text+'"':'')+'\nמיקום: `'+sel.path+'`\n':'---\nבקשה כללית\n')+'מסך: '+w+' ('+innerWidth+'px)';
+}
+const CLAUDE='https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe';
+function hist(){try{return JSON.parse(localStorage.getItem('sc-edits')||'[]')}catch(e){return []}}
+function addHist(t){try{const h=hist();h.unshift({t,d:Date.now()});localStorage.setItem('sc-edits',JSON.stringify(h.slice(0,15)))}catch(e){}}
+function loadList(box){
+  const h=hist();
+  box.innerHTML=h.length?h.map(i=>'<div class="er-req"><span class="er-tag o">'+esc(new Date(i.d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}))+'</span>'+esc(i.t.slice(0,90))+'</div>').join(''):'<div class="er-req">עוד לא שלחת בקשות מהטלפון הזה.</div>';
+}
+function copyText(t){
+  let ok=false;
+  try{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);ok=document.execCommand('copy');x.remove()}catch(e){}
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).catch(()=>{});ok=true}
+  return ok;
+}
+function openSheet(){
+  if(sheet)sheet.remove();
+  sheet=document.createElement('div');sheet.className='er-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','בקשת שינוי');
+  sheet.innerHTML='<h3>מה לשנות? <button type="button" data-x aria-label="סגור">×</button></h3>'+
+    (sel?'<div class="er-on"><b>החלק שבחרת: '+esc(sel.kind)+'</b>'+esc(sel.text||'(ללא טקסט)')+'</div>':'<div class="er-off">בקשה כללית. כדי לבחור חלק מסוים, סגור ולחץ על העיפרון הוורוד.</div>')+
+    '<div class="er-kind">'+Object.entries(KIND).map(([k,v],i)=>'<label><input type="radio" name="er-k" value="'+k+'"'+(i?'':' checked')+'> '+v+'</label>').join('')+'</div>'+
+    '<textarea placeholder="מה תרצה שאשנה כאן?"></textarea>'+
+    '<button type="button" class="er-go">שלח ל-Claude</button>'+
+    '<p class="er-msg" hidden></p>'+
+    '<div class="er-row"><button type="button" class="er-link" data-gen>בקשה כללית</button></div>'+
+    '<h3 style="font-size:15px">בקשות ששלחתי</h3><div class="er-list"></div>';
+  document.body.appendChild(sheet);
+  const ta=sheet.querySelector('textarea'),msg=sheet.querySelector('.er-msg');
+  const say=t=>{msg.textContent=t;msg.hidden=false};
+  const get=()=>{const text=ta.value.trim();if(!text){say('כתוב קודם מה לשנות');ta.focus();return null}return {text,kind:sheet.querySelector('input[name=er-k]:checked').value}};
+  sheet.querySelector('[data-x]').onclick=closeSheet;
+  sheet.querySelector('[data-gen]').onclick=()=>{if(sel){sel.el.classList.remove('er-sel');sel=null}const t=ta.value;openSheet();sheet.querySelector('textarea').value=t};
+  sheet.querySelector('.er-go').onclick=()=>{
+    const r=get();if(!r)return;
+    const ok=copyText('בקשה מחדר העריכה באפליקציה:\n'+body(r.text,r.kind));
+    addHist(r.text);loadList(sheet.querySelector('.er-list'));
+    say(ok?'הבקשה הועתקה. עכשיו נפתח Claude: לחץ לחיצה ארוכה בתיבת הכתיבה, בחר "הדבק" ושלח.':'לא הצלחתי להעתיק. נפתח Claude, כתוב שם את הבקשה.');
+    setTimeout(()=>{const a=document.createElement('a');a.href=CLAUDE;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()},1800);
+  };
+  loadList(sheet.querySelector('.er-list'));
+  setTimeout(()=>ta.focus(),50);
+}
+fab.addEventListener('contextmenu',e=>{e.preventDefault();setPick(false);openSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(picking)setPick(false);else if(sheet)closeSheet()}});
+}
+}
+</script>
+
+<!-- SmartCart account: sign in with Google, and the list and settings sync between the phone app and the site (Firebase).
+     Active only on the published site when firebase-config.json exists next to the page. -->
+<style>
+.acct{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;padding:0;overflow:hidden;color:var(--green)}
+.acct[hidden]{display:none}
+.acct img{width:100%;height:100%;object-fit:cover}
+.acct svg{width:22px;height:22px}
+.acct.on{border-color:var(--green);border-width:2px}
+.acct-pop{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 64px);inset-inline-end:max(4vw,16px);width:min(320px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:16px;font-size:15px;line-height:1.5}
+.acct-pop h3{margin:0 0 6px;font-size:17px;padding-inline-end:28px}
+@media(max-width:600px){.acct{width:34px;height:34px}.acct svg{width:20px;height:20px}.toprow:has(.acct:not([hidden])) .kosher b{display:none}}
+.acct-pop p{margin:0 0 12px}
+.acct-pop .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:#1f1f1f;font:inherit;font-weight:700;cursor:pointer}
+.acct-pop .gbtn svg{width:20px;height:20px}
+.emptylist .lnk{background:none;border:0;padding:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.acct-pop .lnk{background:none;border:0;color:var(--green);font:inherit;font-weight:700;cursor:pointer;padding:8px 0 0}
+.acct-pop .err{color:#c62828;margin-top:10px}
+.acct-pop .x{position:absolute;top:8px;inset-inline-end:10px;background:none;border:0;font-size:22px;cursor:pointer;color:inherit}
+</style>
+<script type="module">
+const btn=document.getElementById('scAcct');
+const APP=window.SmartCartApp;
+let cfg=null;
+if(btn&&/^https:/.test(location.protocol)&&window.parent===window){
+  try{const r=await fetch('firebase-config.json',{cache:'no-cache'});if(r.ok)cfg=await r.json()}catch(e){}
+}
+if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
+  const G='https://www.gstatic.com/firebasejs/12.6.0/';
+  const ICON_USER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+  const ICON_G='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  btn.innerHTML=ICON_USER;btn.hidden=false;
+  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='',actSeen='';
+  // send the activity log to the account every few seconds (last 120 events), for the companion map
+  setInterval(async()=>{const Q=window.scLogQ;if(!user||!F||!Q||!Q.length)return;const add=Q.splice(0,Q.length);let a=[];try{a=JSON.parse(actSeen||'[]')}catch(e){}a=a.concat(add).slice(-120);const s=JSON.stringify(a);actSeen=s;try{await F.setDoc(ref(),{act:s},{merge:true})}catch(e){}},4000);
+  // what is synced: the list and the settings, not this device's GPS position
+  const KEYS=['list','k','lvl','unk','mode','city','home'];
+  const pick=s=>{const o={};KEYS.forEach(k=>{if(s&&s[k]!==undefined)o[k]=s[k]});return JSON.stringify(o)};
+  const ref=()=>F.doc(db,'users',user.uid);
+  async function push(j){
+    last=j;
+    try{await F.setDoc(ref(),{state:j,updated:F.serverTimestamp(),from:APP?'app':'site'},{merge:true});try{scLog('sync-save',{n:(JSON.parse(j).list||[]).length})}catch(x){}}
+    catch(e){err='לא הצלחתי לשמור את הרשימה בחשבון ('+(e.code||e.message)+')';draw()}
+  }
+  window.SCSync={saved(s){if(!user||last===null)return;const j=pick(s);if(j===last)return;clearTimeout(timer);timer=setTimeout(()=>push(j),700)}};
+  function follow(){
+    if(unsub){unsub();unsub=null}
+    last=null;if(!user)return;
+    unsub=F.onSnapshot(ref(),snap=>{
+      if(snap.metadata.hasPendingWrites)return;
+      const d=snap.data();
+      if(d&&d.act)actSeen=d.act;
+      if(!d||!d.state){push(pick(window.scState.get()));return} // first sign-in anywhere: the account starts from this device's list
+      if(d.state===last)return;
+      const fromOther=last!==null;last=d.state;
+      try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
+    },e=>{err='לא הצלחתי לקרוא את הרשימה מהחשבון ('+(e.code||e.message)+')';draw()});
+  }
+  function draw(){
+    btn.classList.toggle('on',!!user);
+    btn.innerHTML=user&&user.photoURL?'<img alt="" referrerpolicy="no-referrer" src="'+esc(user.photoURL)+'">':ICON_USER;
+    btn.title=user?'מחובר: '+(user.email||user.displayName||''):'כניסה עם חשבון Google';
+    if(!pop)return;
+    const e=err?'<p class="err">'+esc(err)+'</p>':'';
+    pop.innerHTML='<button class="x" aria-label="סגירה">×</button>'+(user
+      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p>'+(window.scIsOwner&&window.SCLayout?'<button class="gbtn" data-edit>✏️ <span>מצב עריכה: טקסטים, צבעים ומיקומים</span></button>':'')+'<button class="lnk" data-out>התנתקות</button>'
+      :'<h3>כניסה לחשבון</h3><p>הרשימה נשמרת בחשבון Google שלך. התחבר כדי ליצור רשימה ולראות אותה בכל מכשיר: בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
+    pop.querySelector('.x').onclick=close;
+    const i=pop.querySelector('[data-in]'),o=pop.querySelector('[data-out]');
+    if(i)i.onclick=signIn;
+    const ed=pop.querySelector('[data-edit]');if(ed)ed.onclick=()=>{close();window.SCLayout.begin()};
+    if(o)o.onclick=async()=>{err='';await A.signOut(auth);if(APP&&APP.googleSignOut)APP.googleSignOut();close()};
+  }
+  function close(){if(pop){pop.remove();pop=null}}
+  btn.onclick=()=>{if(pop){close();return}pop=document.createElement('div');pop.className='acct-pop';pop.setAttribute('role','dialog');document.body.appendChild(pop);draw()};
+  document.addEventListener('click',e=>{const w=e.composedPath();if(pop&&!w.includes(pop)&&!w.includes(btn))close()});
+  async function signIn(){
+    err='';
+    if(APP){
+      // Google does not allow its sign-in page inside an app's web view: the app shows the phone's own Google account picker
+      if(typeof APP.googleSignIn!=='function'){err='צריך לעדכן את האפליקציה כדי להתחבר. הורד את הגרסה החדשה מהאתר.';draw();return}
+      APP.googleSignIn(cfg.webClientId||'');return;
+    }
+    const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    try{await A.signInWithPopup(auth,p)}
+    catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){err='הכניסה לא הצליחה ('+(e.code||e.message)+')';draw()}}
+  }
+  window.scGoogleToken=async(tok,why)=>{
+    if(!tok){if(why&&why!=='cancel'){err='הכניסה לא הצליחה ('+why+')';draw()}return}
+    try{await A.signInWithCredential(auth,A.GoogleAuthProvider.credential(tok))}
+    catch(e){err='הכניסה לא הצליחה ('+(e.code||e.message)+')';draw()}
+  };
+  try{
+    const [a,f,{initializeApp}]=await Promise.all([import(G+'firebase-auth.js'),import(G+'firebase-firestore.js'),import(G+'firebase-app.js')]);
+    A=a;F=f;
+    const app=initializeApp(cfg.firebase);
+    auth=A.getAuth(app);db=F.getFirestore(app);
+    window.dispatchEvent(new CustomEvent('sc-fire',{detail:{F,db}})); // the owner's layout edits (site/layout) load for everyone
+    A.onAuthStateChanged(auth,u=>{
+      if(!!u!==!!user||u)scLog(u?'auth':'signout',{});user=u;if(u)err='';
+      window.dispatchEvent(new CustomEvent('sc-user',{detail:u}));
+      // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
+      window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
+      if(!u)window.scState.set({list:[]});
+      follow();draw();
+    });
+    window.scNeedLogin=()=>{if(user)return false;err='';setTimeout(()=>{if(!pop)btn.click();else draw()},0);return true};
+    document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-login]')){e.preventDefault();e.stopPropagation();window.scNeedLogin()}},true);
+  }catch(e){
+    // keep the account button on screen even when Google's sign-in service can't be reached, and say why
+    console.warn('SmartCart account unavailable',e);btn.hidden=false;
+    btn.onclick=()=>{let q=document.querySelector('.acct-pop');if(q){q.remove();return}
+      q=document.createElement('div');q.className='acct-pop';q.setAttribute('role','dialog');
+      q.innerHTML='<button class="x" aria-label="סגור">×</button><h3>כניסה לחשבון</h3><p>לא הצלחתי להגיע לשירות ההתחברות של Google. בדוק שיש אינטרנט (או שהסינון לא חוסם את gstatic.com) ונסה שוב.</p><button class="gbtn" data-retry>נסה שוב</button>';
+      q.querySelector('.x').onclick=()=>q.remove();q.querySelector('[data-retry]').onclick=()=>location.reload();
+      document.body.appendChild(q)};
+  }
+}
+</script>
+
+<!-- Owner edit mode: the owner changes texts, colours, sizes, hides and moves parts of the page, from the phone app or the site.
+     The changes are saved once in Firestore (site/layout) and every device (app and site) applies them when it opens. -->
+<style>
+.le-sel{outline:3px dashed #7c3aed!important;outline-offset:2px!important}
+html.le-on [data-sck]:hover{outline:1px dashed #7c3aed88}
+.le-bar{position:fixed;top:0;left:0;right:0;z-index:90;background:#7c3aed;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;display:flex;gap:6px;align-items:center;font-size:14px;box-shadow:0 2px 10px #0004;min-height:52px;box-sizing:border-box}
+html.le-on body{padding-top:52px}
+html.le-on .top{top:calc(env(safe-area-inset-top,0px) + 52px)}
+.le-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.le-bar button{flex:none;border:0;border-radius:99px;padding:7px 11px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:#7c3aed}
+.le-bar button.q{background:transparent;color:#fff;border:1.5px solid #fff}
+.le-bar button[disabled]{opacity:.5;cursor:default}
+.le-sheet{position:fixed;inset:auto 0 0 0;z-index:91;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0004;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;max-height:58vh;overflow:auto;font-size:15px}
+.le-sheet h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.le-sheet h3 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.le-sheet h3 .x{margin-inline-start:auto;border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer;padding:2px 8px}
+.le-sec{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.le-sec>b{font-size:13px;color:var(--mut)}
+.le-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.le-sheet button.b{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
+.le-sheet button.b.on{border-color:#7c3aed;background:#7c3aed;color:#fff}
+.le-sheet button.lk{border:0;background:none;color:#7c3aed;font:inherit;font-weight:600;padding:4px 0;cursor:pointer;text-decoration:underline}
+.le-sheet textarea{width:100%;min-height:64px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+.le-sheet input[type=color]{width:44px;height:36px;border:1.5px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+.le-sheet .m{font-size:13px;color:var(--mut);margin:0}
+.le-msg{position:fixed;z-index:92;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);background:#10201a;color:#fff;border-radius:12px;padding:9px 14px;font-size:14px;max-width:calc(100vw - 32px);box-shadow:0 4px 14px #0005}
+.le-msg.err{background:#c62828}
+</style>
+<script>
+(function(){
+const LS='sc-layout';
+const SKIP='.le-bar,.le-sheet,.le-msg,.er-fab,.er-hint,.er-sheet,.acct-pop';
+let model={el:{},mv:{}};      // what everyone sees (published)
+let draft=null;               // the owner's unsaved changes while editing
+const cur=()=>draft||model;
+try{const s=localStorage.getItem(LS);if(s)model=norm(JSON.parse(s))}catch(e){}
+function norm(m){m=m&&typeof m==='object'?m:{};return {el:m.el&&typeof m.el==='object'?m.el:{},mv:m.mv&&typeof m.mv==='object'?m.mv:{}}}
+const skip=el=>!!(el.closest(SKIP)||/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(el.tagName)||(el.parentElement&&el.parentElement.closest('svg')));
+const q=k=>'[data-sck="'+String(k).replace(/["\\]/g,'\\$&')+'"]';
+
+// every part of the page gets a stable name: its id, or its place under the parent (computed before any move)
+function tag(){
+  for(const el of document.body.querySelectorAll('*')){
+    if(el.dataset.sck||skip(el))continue;
+    if(el.id){el.dataset.sck='#'+el.id;continue}
+    const p=el.parentElement;if(!p)continue;
+    const pk=p===document.body?'body':p.dataset.sck;if(!pk)continue;
+    let n=0;for(const s of p.children){if(s.tagName===el.tagName&&!s.matches(SKIP))n++;if(s===el)break}
+    el.dataset.sck=pk+'>'+el.tagName.toLowerCase()+':'+n;
+  }
+}
+const orig=new WeakMap();
+const textOk=el=>/^(INPUT|TEXTAREA)$/.test(el.tagName)?!!el.placeholder||el.placeholder==='':![...el.children].some(c=>c.tagName!=='BR');
+function setText(el,t){
+  if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){if(!orig.has(el))orig.set(el,el.placeholder);if(el.placeholder!==t)el.placeholder=t;return}
+  if(!textOk(el))return;
+  if(!orig.has(el))orig.set(el,el.textContent);
+  if(el.textContent!==t)el.textContent=t;
+}
+function restoreText(el){if(!orig.has(el))return;const o=orig.get(el);if(/^(INPUT|TEXTAREA)$/.test(el.tagName))el.placeholder=o;else if(el.textContent!==o)el.textContent=o;orig.delete(el)}
+const prevEl=el=>{let p=el.previousElementSibling;while(p&&(p.matches(SKIP)||!p.dataset.sck))p=p.previousElementSibling;return p};
+const nextEl=el=>{let p=el.nextElementSibling;while(p&&(p.matches(SKIP)||!p.dataset.sck))p=p.nextElementSibling;return p};
+function apply(){
+  if(!document.body)return;
+  tag();
+  const m=cur();
+  for(const k in m.el){const t=m.el[k].t;if(typeof t==='string')document.querySelectorAll(q(k)).forEach(el=>setText(el,t))}
+  for(let pass=0;pass<2;pass++)for(const k in m.mv){
+    const a=m.mv[k];
+    document.querySelectorAll(q(k)).forEach(el=>{
+      const p=el.parentElement;if(!p)return;
+      if(a==='^'){if(prevEl(el)){const f=[...p.children].find(c=>c.dataset.sck&&!c.matches(SKIP));if(f&&f!==el)p.insertBefore(el,f)}return}
+      const an=[...p.children].find(c=>c.dataset.sck===a);
+      if(an&&an!==el&&prevEl(el)!==an)an.after(el);
+    });
+  }
+}
+function css(){
+  const m=cur(),ed=document.documentElement.classList.contains('le-on');let s='';
+  for(const k in m.el){const o=m.el[k],r=[];
+    if(o.c)r.push('color:'+o.c+'!important');
+    if(o.b)r.push('background:'+o.b+'!important');
+    if(o.fs)r.push('font-size:'+(+o.fs)+'px!important');
+    if(o.w)r.push('font-weight:'+(o.w==='b'?700:400)+'!important');
+    if(o.h)r.push(ed?'opacity:.35!important;outline:2px dashed #c62828!important':'display:none!important');
+    if(r.length)s+=q(k)+'{'+r.join(';')+'}\n';
+  }
+  let st=document.getElementById('le-css');
+  if(!st){st=document.createElement('style');st.id='le-css';document.head.appendChild(st)}
+  if(st.textContent!==s)st.textContent=s;
+}
+let sched=0;
+function soon(){if(sched)return;sched=setTimeout(()=>{sched=0;apply()},30)}
+function start(){css();apply();new MutationObserver(soon).observe(document.body,{childList:true,subtree:true})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+
+// the published layout from the account database (read by everyone, written only by the owner)
+let F=null,db=null,user=null,owner=false,unsub=null;
+const OWNER='e7b181adbdc5bcb41c8dd7d60844928311f1275b03b364fbaa8e2aa14e15d462';
+const ref=()=>F.doc(db,'site','layout');
+function published(data){
+  let m;try{m=norm(JSON.parse(data||'{}'))}catch(e){return}
+  const gone=Object.keys(model.mv).some(k=>m.mv[k]!==model.mv[k]);
+  model=m;try{localStorage.setItem(LS,JSON.stringify(m))}catch(e){}
+  if(draft)return;
+  if(gone&&sessionStorage.getItem('le-rl')!==JSON.stringify(m.mv)){try{sessionStorage.setItem('le-rl',JSON.stringify(m.mv))}catch(e){}location.reload();return} // a part went back to its first place
+  reset();css();apply();
+}
+// undo the old changes on the screen before applying new ones (texts and moves that are gone)
+function reset(){document.querySelectorAll('[data-sck]').forEach(restoreText)}
+window.addEventListener('sc-fire',e=>{
+  ({F,db}=e.detail);
+  if(unsub)unsub();
+  unsub=F.onSnapshot(ref(),s=>{if(s.metadata.hasPendingWrites)return;const d=s.data();published(d?d.data:'{}')},()=>{});
+});
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+window.addEventListener('sc-user',async e=>{
+  user=e.detail;owner=false;
+  try{if(user&&user.email)owner=(await sha(user.email.trim().toLowerCase()))===OWNER}catch(x){}
+  window.scIsOwner=owner;window.dispatchEvent(new Event('sc-owner'));
+  if(!owner&&editing)stop(true);
+});
+
+// ---- edit mode (owner only) ----
+let editing=false,bar=null,sheet=null,sel=null,resetArm=0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t,err){const d=document.createElement('div');d.className='le-msg'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:2600)}
+const dirty=()=>!!draft&&JSON.stringify(draft)!==JSON.stringify(model);
+function count(){const m=cur();return Object.keys(m.el).length+Object.keys(m.mv).length}
+function drawBar(){
+  if(!bar)return;
+  const d=dirty();
+  bar.innerHTML='<span>'+(d?'יש שינויים שלא נשמרו':'מצב עריכה: לחץ על חלק במסך')+'</span>'+
+    '<button type="button" data-s'+(d?'':' disabled')+'>שמירה ופרסום</button><button type="button" class="q" data-x>'+(d?'ביטול':'יציאה')+'</button>';
+  bar.querySelector('[data-s]').onclick=save;
+  bar.querySelector('[data-x]').onclick=()=>stop(true);
+}
+function begin(){
+  if(!owner){toast('רק בעל האפליקציה יכול לערוך',true);return}
+  if(editing)return;
+  editing=true;draft=JSON.parse(JSON.stringify(model));
+  document.documentElement.classList.add('le-on');
+  bar=document.createElement('div');bar.className='le-bar';document.body.appendChild(bar);drawBar();css();
+  document.addEventListener('click',onClick,true);document.addEventListener('mousedown',block,true);document.addEventListener('submit',block,true);
+}
+function stop(discard){
+  if(!editing)return;
+  editing=false;
+  document.removeEventListener('click',onClick,true);document.removeEventListener('mousedown',block,true);document.removeEventListener('submit',block,true);
+  closeSheet();if(bar){bar.remove();bar=null}
+  document.documentElement.classList.remove('le-on');
+  const was=dirty();draft=null;
+  if(discard&&was){location.reload();return}
+  reset();css();apply();
+}
+async function save(){
+  if(!F||!db||!user){toast('צריך להיות מחובר לחשבון כדי לשמור',true);return}
+  const b=bar&&bar.querySelector('[data-s]');if(b){b.disabled=true;b.textContent='שומר...'}
+  const data=JSON.stringify(draft);
+  try{
+    await F.setDoc(ref(),{data,updated:F.serverTimestamp(),from:window.SmartCartApp?'app':'site'});
+    model=norm(JSON.parse(data));try{localStorage.setItem(LS,data)}catch(e){}
+    try{window.scLog&&scLog('layout',{n:count()})}catch(e){}
+    toast('נשמר. השינויים יופיעו באפליקציה ובאתר בכל מכשיר.');
+  }catch(e){
+    toast(e&&e.code==='permission-denied'?'אין עדיין הרשאה לשמור עיצוב. צריך להוסיף כלל אחד ב-Firebase (שלחתי לך הסבר).':'השמירה לא הצליחה ('+(e.code||e.message)+')',true);
+  }
+  drawBar();
+}
+function block(e){if(e.target.closest&&e.target.closest(SKIP))return;e.preventDefault();e.stopPropagation()}
+function onClick(e){
+  const t=e.target;if(t.closest&&t.closest(SKIP))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  let el=t.nodeType===1?t:t.parentElement;
+  if(el&&el.closest('svg'))el=el.closest('svg');
+  while(el&&!el.dataset.sck)el=el.parentElement;
+  if(el)select(el);
+}
+function select(el){
+  if(sel)sel.classList.remove('le-sel');
+  sel=el;el.classList.add('le-sel');
+  drawSheet();
+  requestAnimationFrame(()=>{const r=el.getBoundingClientRect();if(r.top<70||r.top>innerHeight*0.38)scrollBy({top:r.top-80,behavior:'smooth'})});
+}
+function closeSheet(){if(sheet){sheet.remove();sheet=null}if(sel){sel.classList.remove('le-sel');sel=null}}
+function name(el){
+  const t=(/^(INPUT|TEXTAREA)$/.test(el.tagName)?el.placeholder:el.textContent||'').replace(/\s+/g,' ').trim();
+  if(t)return '"'+(t.length>34?t.slice(0,34)+'…':t)+'"';
+  return el.tagName==='svg'?'סמל':el.tagName==='IMG'?'תמונה':'חלק בלי טקסט';
+}
+const hex=c=>{const m=String(c).match(/\d+(\.\d+)?/g);if(!m||(m[3]!==undefined&&+m[3]===0))return '#ffffff';return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('')};
+function change(fn){
+  const k=sel.dataset.sck,o=draft.el[k]||{};fn(o,k);
+  for(const x in o)if(o[x]===undefined||o[x]===null||o[x]==='')delete o[x];
+  if(Object.keys(o).length)draft.el[k]=o;else delete draft.el[k];
+  css();apply();drawBar();drawSheet();
+}
+function move(dir){
+  const el=sel,k=el.dataset.sck;
+  if(dir<0){const p=prevEl(el);if(!p){toast('זה כבר הראשון כאן');return}const pp=prevEl(p);draft.mv[k]=pp?pp.dataset.sck:'^'}
+  else{const n=nextEl(el);if(!n){toast('זה כבר האחרון כאן');return}draft.mv[k]=n.dataset.sck}
+  apply();drawBar();drawSheet();select(el);
+}
+function drawSheet(){
+  if(!sel)return;
+  if(!sheet){sheet=document.createElement('div');sheet.className='le-sheet';sheet.setAttribute('role','dialog');document.body.appendChild(sheet)}
+  const el=sel,k=el.dataset.sck,o=draft.el[k]||{},cs=getComputedStyle(el),isIn=/^(INPUT|TEXTAREA)$/.test(el.tagName);
+  const canText=isIn||textOk(el)&&(el.textContent.trim()!==''||orig.has(el));
+  const fs=parseFloat(cs.fontSize)||16,bold=(+cs.fontWeight||400)>=600;
+  const up=el.parentElement&&el.parentElement!==document.body&&el.parentElement.dataset.sck;
+  const text=isIn?el.placeholder:el.textContent;
+  sheet.innerHTML=`<h3><span>עריכה:</span><b>${esc(name(el))}</b><button type="button" class="x" aria-label="סגירה">×</button></h3>
+  ${up?'<div class="le-row"><button type="button" class="lk" data-up>בחר את החלק הגדול שמסביב</button></div>':''}
+  <div class="le-sec"><b>${isIn?'הטקסט בתוך התיבה':'טקסט'}</b>${canText?`<textarea data-t>${esc(text)}</textarea><div class="le-row"><button type="button" class="b" data-ts>עדכון הטקסט</button>${o.t!==undefined?'<button type="button" class="lk" data-tr>חזרה לטקסט המקורי</button>':''}</div>`:'<p class="m">בחלק הזה יש כמה חלקים. כדי לשנות מילים, לחץ על המילים עצמן.</p>'}</div>
+  <div class="le-sec"><b>מראה</b>
+   <div class="le-row"><label class="le-row">צבע טקסט <input type="color" data-c value="${hex(o.c||cs.color)}"></label>${o.c?'<button type="button" class="lk" data-cr>רגיל</button>':''}</div>
+   <div class="le-row"><label class="le-row">צבע רקע <input type="color" data-bg value="${hex(o.b||cs.backgroundColor)}"></label>${o.b?'<button type="button" class="lk" data-br>רגיל</button>':''}</div>
+   <div class="le-row">גודל <button type="button" class="b" data-f="-1" aria-label="קטן יותר">A−</button><button type="button" class="b" data-f="1" aria-label="גדול יותר">A+</button><span class="m">${Math.round(fs)}px</span>${o.fs?'<button type="button" class="lk" data-fr>רגיל</button>':''}</div>
+   <div class="le-row"><button type="button" class="b${bold?' on':''}" data-w>מודגש</button></div></div>
+  <div class="le-sec"><b>מיקום</b><div class="le-row"><button type="button" class="b" data-m="-1">הזזה קודימה ⬆</button><button type="button" class="b" data-m="1">הזזה אחורה ⬇</button>${draft.mv[k]!==undefined?'<button type="button" class="lk" data-mr>למקום המקורי</button>':''}</div>
+   <p class="m">קודימה = למעלה, או ימינה כשהחלקים באותה שורה.</p>
+   <div class="le-row"><button type="button" class="b${o.h?' on':''}" data-h>${o.h?'הצג שוב את החלק הזה':'הסתרת החלק הזה'}</button></div></div>
+  <div class="le-sec"><div class="le-row"><button type="button" class="lk" data-all>ביטול כל השינויים בחלק הזה</button></div>
+   <div class="le-row"><button type="button" class="lk" data-reset style="color:#c62828">${resetArm>Date.now()?'לחץ שוב לאישור: מחיקת כל השינויים בכל האפליקציה':'מחיקת כל השינויים בכל האפליקציה'}</button></div></div>`;
+  const $$=s=>sheet.querySelector(s),on=(s,ev,f)=>{const n=$$(s);if(n)n[ev]=f};
+  on('.x','onclick',closeSheet);
+  on('[data-up]','onclick',()=>select(el.parentElement));
+  on('[data-ts]','onclick',()=>{const v=$$('[data-t]').value;change(x=>{x.t=v});toast('הטקסט עודכן. לחץ "שמירה ופרסום" למעלה כשתסיים.')});
+  on('[data-tr]','onclick',()=>{change(x=>{delete x.t});document.querySelectorAll(q(k)).forEach(restoreText);drawSheet()});
+  on('[data-c]','oninput',e=>change(x=>{x.c=e.target.value}));
+  on('[data-bg]','oninput',e=>change(x=>{x.b=e.target.value}));
+  on('[data-cr]','onclick',()=>change(x=>{delete x.c}));
+  on('[data-br]','onclick',()=>change(x=>{delete x.b}));
+  sheet.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>change(x=>{x.fs=Math.max(9,Math.min(48,Math.round(fs+2*(+b.dataset.f))))}));
+  on('[data-fr]','onclick',()=>change(x=>{delete x.fs}));
+  on('[data-w]','onclick',()=>change(x=>{x.w=bold?'n':'b'}));
+  sheet.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>move(+b.dataset.m));
+  on('[data-mr]','onclick',()=>{delete draft.mv[k];drawBar();toast('החלק יחזור למקומו המקורי אחרי השמירה');drawSheet()});
+  on('[data-h]','onclick',()=>change(x=>{x.h=x.h?undefined:1}));
+  on('[data-all]','onclick',()=>{delete draft.el[k];const hadMove=draft.mv[k]!==undefined;delete draft.mv[k];document.querySelectorAll(q(k)).forEach(restoreText);css();apply();drawBar();drawSheet();if(hadMove)toast('המיקום יחזור למקורי אחרי השמירה')});
+  on('[data-reset]','onclick',()=>{if(resetArm>Date.now()){resetArm=0;draft={el:{},mv:{}};reset();css();apply();drawBar();closeSheet();toast('כל השינויים נמחקו. לחץ "שמירה ופרסום" כדי שזה יחול בכל מקום.')}else{resetArm=Date.now()+5000;drawSheet()}});
+}
+window.SCLayout={begin,stop,isEditing:()=>editing};
+})();
+</script>
+<script>/* offline cache (sw.js): prices are downloaded once per day, and the app opens without internet */
+if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/localhost)/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
