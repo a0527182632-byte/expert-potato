@@ -286,11 +286,14 @@
   }
   const qOf = (r, d) => { const q = +r.x.q || 1; return d.weighed ? Math.max(d.step, Math.round(q / d.step) * d.step) : Math.max(1, Math.ceil(q)); };
   // prices the site itself shows for the list's products, so SmartCart can compare this store too
-  const priced = report.filter(r => r.d && r.d.price && r.x.bc);
-  const total = priced.reduce((t, r) => t + r.d.price * (+r.x.q || 1), 0);
+  // the total counts every product that went into the cart, also ones found by name (like loose vegetables);
+  // only products matched by barcode are saved for the price comparison, since only they are the same product
+  const priced = report.filter(r => r.d && r.d.price && (r.st === 'ok' || r.st === 'name') && inCart.has(r.d.id));
+  const saved = priced.filter(r => r.st === 'ok' && r.x.bc);
+  const total = priced.reduce((t, r) => t + r.d.price * qOf(r, r.d), 0);
   const shopKey = /mehadrin/.test(location.hostname) ? 'מהדרין אונליין' : A.name;
   const priceHtml = priced.length ? `<p style="margin:10px 0 2px;font-weight:700">מחירים ב${esc(shopKey)}: ₪${total.toFixed(2)} ל-${priced.length} מתוך ${items.length} מוצרים</p>
-    <ul style="margin:0;padding-inline-start:18px;font-size:14px">${priced.map(r => `<li>${esc(r.x.n || r.d.name)}: ₪${r.d.price.toFixed(2)}${(+r.x.q || 1) !== 1 ? ' × ' + (+r.x.q) : ''}</li>`).join('')}</ul>` : '';
+    <ul style="margin:0;padding-inline-start:18px;font-size:14px">${priced.map(r => { const q = qOf(r, r.d); return `<li>${esc(r.x.n || r.d.name)}: ₪${r.d.price.toFixed(2)}${q !== 1 ? ' × ' + q : ''}</li>`; }).join('')}</ul>` : '';
   const altHtml = r => {
     const g = alts.get(r); if (!g) return li(r, why[r.st] + ', לא מצאתי חלופה');
     return `<li style="margin-bottom:6px">${esc(r.x.n || r.x.bc)} <span style="color:#667">${why[r.st]}. אפשר במקום:</span>
@@ -300,7 +303,7 @@
     ${nameM.length ? `<p style="margin:8px 0 2px;color:#a65f00;font-weight:700">נמצאו לפי שם, כדאי לבדוק (${nameM.length}):</p><ul style="margin:0;padding-inline-start:18px">${nameM.map(r => li(r, '← ' + esc(r.d.name))).join('')}</ul>` : ''}
     ${miss.length ? `<p style="margin:8px 0 2px;color:#c0392b;font-weight:700">חסרים (${miss.length})${alts.size ? ', לחצו על חלופה כדי להוסיף אותה:' : ':'}</p><ul style="margin:0;padding-inline-start:18px">${miss.map(altHtml).join('')}</ul>` : ''}
     ${priceHtml}
-    <p style="margin-top:10px">עכשיו עברו על העגלה, בחרו מועד משלוח ושלמו בעצמכם. התשלום תמיד נשאר אצלכם.</p>` + btn('sc-cart', 'לעגלה', true) + (priced.length ? ' ' + btn('sc-save', 'שמירת המחירים להשוואה ב-SmartCart') : ''));
+    <p style="margin-top:10px">עכשיו עברו על העגלה, בחרו מועד משלוח ושלמו בעצמכם. התשלום תמיד נשאר אצלכם.</p>` + btn('sc-cart', 'לעגלה', true) + (saved.length ? ' ' + btn('sc-save', 'שמירת המחירים להשוואה ב-SmartCart') : ''));
   box.querySelectorAll('[data-alt]').forEach(b => b.onclick = async () => {
     const r = [...alts.keys()].find(k => alts.get(k).some(d => d.id === b.dataset.alt)); const d = r && alts.get(r).find(d => d.id === b.dataset.alt);
     if (!d || b.disabled) return;
@@ -311,7 +314,7 @@
   box.querySelector('#sc-cart').onclick = () => { box.remove(); A.openCart(); };
   const sv = box.querySelector('#sc-save');
   if (sv) sv.onclick = () => {
-    const p = {}; priced.forEach(r => { p[r.x.bc] = Math.round(r.d.price * 100) / 100; });
+    const p = {}; saved.forEach(r => { p[r.x.bc] = Math.round(r.d.price * 100) / 100; });
     const enc = btoa(unescape(encodeURIComponent(JSON.stringify({ s: shopKey, t: Date.now(), p })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     location.href = SC_SITE + '#shopprices=' + enc;
   };
