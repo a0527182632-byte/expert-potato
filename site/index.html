@@ -753,9 +753,15 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   const msg=`תמלא עגלה ב${shop}: ${url}`;
   // inside the SmartCart Android app: open the store in the app's own browser, which fills the cart by itself
   if(window.SmartCartApp&&SmartCartApp.openShop){SmartCartApp.openShop(url,shop);return}
+  // open the store right away, in the same tap (a second button in a dialog was easy to miss on the phone);
+  // the dialog stays behind with what to do there, and the link again in case the browser blocked the new tab
+  let opened=null;try{opened=window.open(url,'_blank');if(opened)opened.opener=null}catch(e){}
+  const phone=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent);
+  scLog('order-open',{shop:shop,ok:opened!==null});
   const d=$('dlg');d.hidden=false;
   d.innerHTML=`<div class="dlgc" role="dialog" aria-modal="true" aria-labelledby="rlh"><h3 id="rlh">מילוי העגלה ב${esc(shop)}</h3><div class="csub">${L.length} מוצרים · התאמה לפי ברקוד</div>
-    <p style="margin:12px 0 4px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">פתיחת ${esc(shop)} ומילוי העגלה</a></p>
+    <p style="margin:12px 0 4px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${opened?'לא נפתח? ':''}פתיחת ${esc(shop)} ומילוי העגלה</a></p>
+    ${phone?`<p class="note" style="margin-top:6px">בדפדפן בטלפון האתר נפתח, אבל העגלה לא מתמלאת לבד. כדי שהמוצרים ייכנסו לעגלה אוטומטית, <a class="link" href="smartcart.apk">התקינו את אפליקציית SmartCart</a> ולחצו שם על הכפתור. אפשר גם <button class="link" id="ordcopy2" type="button">להעתיק את ההזמנה</button> ולהדביק אותה בשיחה עם Claude.</p>`:''}
     <ol class="rlsteps" style="margin-top:8px">
       <li>האתר של ${esc(shop)} נפתח בלשונית חדשה, ותוסף SmartCart בכרום מתחיל לעבוד לבד.</li>
       <li>אם צריך, התחברו לחשבון שלכם באתר. ברגע שתתחברו, המוצרים נכנסים לעגלה.</li>
@@ -772,6 +778,7 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   const bm=$('bm');bm.setAttribute('href',RL_BM);bm.onclick=e=>{e.preventDefault();bm.textContent='גררו אותי לסרגל הסימניות ☝'};
   $('bmcopy').onclick=e=>copy(RL_BM,e.target,'הקוד הועתק. צרו סימנייה חדשה והדביקו אותו בשדה הכתובת');
   $('ordcopy').onclick=e=>copy(msg,e.target,'ההזמנה הועתקה ✓');
+  if($('ordcopy2'))$('ordcopy2').onclick=e=>copy(msg,e.target,'ההזמנה הועתקה ✓');
   $('dx').onclick=()=>{d.hidden=true};
 }
 function tab(t){$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
@@ -876,7 +883,7 @@ document.addEventListener('mouseover',e=>{if(picking&&!mine(e.target))setHov(e.t
 fab.onclick=()=>{if(sheet)closeSheet();setPick(!picking)};
 function closeSheet(){if(sheet){sheet.remove();sheet=null}if(sel){sel.el.classList.remove('er-sel');sel=null}}
 function body(text,kind){
-  const w=innerWidth<=600?'טלפון':'מחשב';
+  const w=(innerWidth<=600?'טלפון':'מחשב')+(window.SmartCartApp?', אפליקציה':', דפדפן');
   return 'סוג: '+KIND[kind]+'\n\n'+text+'\n\n'+(sel?'---\nעל: '+sel.kind+(sel.text?' "'+sel.text+'"':'')+'\nמיקום: `'+sel.path+'`\n':'---\nבקשה כללית\n')+'מסך: '+w+' ('+innerWidth+'px)';
 }
 const CLAUDE='https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe';
