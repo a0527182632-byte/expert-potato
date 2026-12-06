@@ -274,7 +274,7 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
       <summary>טבלת מחירים לפי מוצר</summary>
       <div class="scroll"><table id="tbl"></table></div>
     </details>
-    <p class="note"><b id="updnote"></b>מחירים אמיתיים מקבצי "שקיפות מחירים" שהרשתות מפרסמות כל יום. המחיר של כל רשת הוא החציון בסניפים שלה בעיר, ו"מבצע" הוא המחיר ליחידה במבצע פעיל שלא דורש מועדון או קופון. ברשתות אין מידע על מלאי, ולכן מוצג "נמכר בסניף". נתוני מלאי וכשרות עדיין לא זמינים, ולכן ליד כל מוצר כתוב "כשרות: אין מידע".</p>
+    <p class="note"><b id="updnote"></b>מחירים אמיתיים מקבצי "שקיפות מחירים" שהרשתות מפרסמות כל יום. המחיר של כל רשת הוא המחיר המדויק בסניף אחד שלה בעיר (שם הסניף מופיע ליד הרשת), בדיוק כמו בקובץ הרשמי שלה, בלי ממוצעים. "מבצע" נכלל רק כשיש ברשימה את הכמות שהמבצע דורש, ולא כולל מבצעי מועדון או קופון. ברשתות אין מידע על מלאי, ולכן מוצג "נמכר בסניף". נתוני מלאי וכשרות עדיין לא זמינים, ולכן ליד כל מוצר כתוב "כשרות: אין מידע".</p>
   </section>
 </main>
 
@@ -336,7 +336,7 @@ function stepItem(bc,d){if(window.scNeedLogin&&scNeedLogin())return;const p=prod
   document.querySelectorAll(`[data-qs="${CSS.escape(bc)}"]`).forEach(el=>{el.outerHTML=qctl(p)})}
 const meta=p=>[/^(לא ידוע|-+|,|\.)?$/.test(p.b)?'':p.b,p.s].filter(Boolean).map(esc).join(' · ');
 // average of today's prices for one unit across the chains here: shown next to products only, never used in the comparison
-const avgTxt=p=>{if(!p||p.i<0)return '';const a=avgPrice(p.i);return a==null?'':`<span class="avgp">ממוצע ${nis(a)}</span>`};
+const avgTxt=p=>{if(!p||p.i<0)return '';const a=avgPrice(p.i);return a==null?'':`<span class="avgp">הכי זול ${nis(a)}</span>`};
 const cell=(p,ci)=>{if(p.i<0)return null;const r=D.prices[p.i];return r?r[ci]:null};
 const unitPrice=c=>c[1]!=null&&c[1]<c[0]?c[1]:c[0];
 // exact cost of q units by the branch's official files: a single-unit deal (c[1]) always applies;
@@ -510,7 +510,8 @@ function deptOfName(name,maker){
   return -1;
 }
 function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const r=D.products[i];return d[i]=deptOfName(r[1],r[2])}
-function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?D.stats[i][1]:null;const v=D.prices[i].filter(Boolean).map(unitPrice);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+// the cheapest exact price of one unit among the chains here (no averages)
+function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?(D.stats[i][2]??D.stats[i][1]):null;const v=D.prices[i].filter(c=>c&&c[2]!==0).map(unitPrice);return v.length?Math.min(...v):null}
 let CAT={dep:null,q:'',n:40};
 function openCatalog(){if(!D){READY.then(openCatalog);return}if(D._split&&!D._cat){loadCat(D).then(openCatalog).catch(()=>{});return}CAT={dep:null,q:'',n:40};DEPT=null;$('dlg').hidden=false;drawCatalog()}
 function drawCatalog(){
@@ -531,8 +532,8 @@ function drawCatalog(){
     const title=all_?'כל הקטלוג':[...DEPTS,OTHER][CAT.dep][0];
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
-      <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · מחיר ממוצע לפי המחירים שנבדקו היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
-      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>ממוצע ב-${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
+      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
       ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}</div>`;
   }
   const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
