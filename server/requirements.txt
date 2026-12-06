@@ -1,0 +1,5 @@
+# The parser itself uses only the Python standard library (3.9+).
+# Optional, for downloading the official files automatically (run from an Israeli server):
+il-supermarket-scraper>=1.0.8
+# Optional, for kosher online stores behind Cloudflare (python -m smartcart_parser online --playwright):
+# playwright>=1.45
