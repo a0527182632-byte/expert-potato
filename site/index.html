@@ -984,7 +984,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       if(snap.metadata.hasPendingWrites)return;
       const d=snap.data();
       if(d&&d.act)actSeen=d.act;
-      if(!d||!d.state){push(pick(window.scState.get()));return} // first sign-in anywhere: the account starts from this device's list
+      if(!d||!d.state){window.scState.set({list:[]}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
       if(d.state===last)return;
       const fromOther=last!==null;last=d.state;
       try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
@@ -1036,6 +1036,8 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
       window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
       if(!u)window.scState.set({list:[]});
+      // another account signed in on this device: drop the previous account's list before loading this one
+      if(u){let was=null;try{was=localStorage.getItem('sc-uid')}catch(x){}if(was!==u.uid){window.scState.set({list:[]});try{localStorage.setItem('sc-uid',u.uid)}catch(x){}}}
       follow();draw();
     });
     window.scNeedLogin=()=>{if(user)return false;err='';setTimeout(()=>{if(!pop)btn.click();else draw()},0);return true};
