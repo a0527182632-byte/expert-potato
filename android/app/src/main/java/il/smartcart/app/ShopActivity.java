@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -113,8 +114,24 @@ public class ShopActivity extends Activity {
                 Uri u = req.getUrl();
                 String sc = u.getScheme();
                 if ("http".equals(sc) || "https".equals(sc)) return false; // stay inside: sign-in and payment pages too
+                // a store's phone site may try to send the user to its own app (intent:// or market://):
+                // stay in SmartCart and use the web address the store gives as the fallback, if any
+                if ("intent".equals(sc)) {
+                    try {
+                        String fb = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url");
+                        if (fb != null && fb.startsWith("http")) v.loadUrl(fb);
+                    } catch (Exception e) { }
+                    return true;
+                }
+                if ("market".equals(sc)) return true;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                // the store did not open (no internet, the site is down, or blocked by a filter): say so instead of a blank screen
+                if (req.isForMainFrame()) showError(v, req.getUrl().toString(), String.valueOf(err.getDescription()));
             }
 
             @Override
@@ -133,10 +150,11 @@ public class ShopActivity extends Activity {
             if (url == null || !isShop(Uri.parse(url))) { finish(); return; }
             // take the newest cart script from the SmartCart site, so fixes reach the app without reinstalling;
             // the copy inside the app is the fallback
+            // the store opens right away; the cart script is injected a few seconds later, by then the newest copy is here
+            web.loadUrl(url);
             new Thread(() -> {
                 String js = fetch(MainActivity.SITE + "cart.js");
                 if (js != null && js.contains("smartcart-pending")) cartJs = js;
-                runOnUiThread(() -> web.loadUrl(url));
             }).start();
         }
     }
@@ -164,6 +182,18 @@ public class ShopActivity extends Activity {
         return "try{if(!/smartcart=/.test(location.hash)){"
             + "sessionStorage.setItem('smartcart-pending',decodeURIComponent(escape(atob('" + b + "'.replace(/-/g,'+').replace(/_/g,'/')))));"
             + "sessionStorage.setItem('smartcart-pending-ts',String(Date.now()))}}catch(e){}\n";
+    }
+
+    private void showError(WebView v, String url, String why) {
+        String u = url.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
+        String w = why == null ? "" : why.replace("&", "&amp;").replace("<", "&lt;");
+        String html = "<!doctype html><html dir=rtl lang=he><meta name=viewport content='width=device-width,initial-scale=1'>"
+            + "<body style='font:17px/1.6 sans-serif;padding:24px;color:#1d2433'>"
+            + "<h2 style='margin:0 0 8px'>האתר של החנות לא נפתח</h2>"
+            + "<p>בדקו שיש אינטרנט ונסו שוב. אם זה חוזר, ייתכן שהאתר חסום בסינון של הטלפון.</p>"
+            + "<p><a href=\"" + u + "\" style='display:inline-block;background:#0a8f55;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none'>לנסות שוב</a></p>"
+            + "<p style='color:#667;font-size:13px'>" + w + "</p></body></html>";
+        v.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
 
     private static String fetch(String u) {
