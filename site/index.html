@@ -569,7 +569,7 @@ function compute(){
       if(v[2]===0){out.push(p.n);return}
       const k=Math.round(costOf(v,x.q)*100)/100;tot+=k;if(k<v[0]*x.q-0.005)save+=v[0]*x.q-k});
     const kf=knownFee(c.name),feeX=!!kf||c.delivery!=null,feeP=!!(kf&&kf.p),feeMin=kf&&kf.min||0,fee=st.mode==='online'&&L.length?(kf?kf.f:c.delivery!=null?c.delivery:feeOf(c.name)):0;
-    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,feeP,feeMin,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:tot+fee};
+    return {c,ci,tot,save,miss,out,hasStock,fee,feeX,feeP,feeMin,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:Math.round((tot+fee)*10+1e-6)/10};// the bill is rounded to 10 agorot, as at the till
   }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
 }
 function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
@@ -697,7 +697,7 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''}${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
