@@ -52,6 +52,16 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .add{position:relative;display:flex;gap:8px;margin-bottom:12px}
 .add input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--bg)}
 .add input:focus{outline:none;border-color:var(--blue)}
+.scanbtn{flex:none;width:48px;border:1.5px solid var(--green);border-radius:12px;background:var(--greenbg);color:var(--green);display:grid;place-items:center;cursor:pointer;padding:0}
+.scanc{width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:16px;overflow:auto}
+.scanv{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3;margin-bottom:10px}.scanv video{width:100%;height:100%;object-fit:cover;display:block}
+.scanv i{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#e0322b;box-shadow:0 0 8px #e0322b}
+.scanm{display:flex;gap:8px;margin:6px 0}.scanm input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);color:var(--ink);direction:ltr;text-align:right}
+.scanp{padding:4px 2px 10px;border-bottom:1px solid var(--line)}.scanp b{font-size:17px}
+.scanc h4{margin:12px 0 4px;font-size:15px}
+.scl{margin:0;padding:0;list-style:none}.scl li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.scl .nm{flex:1;min-width:0}.scl .pr{text-align:left;font-weight:700;font-size:17px;white-space:nowrap}.scl .pr small{display:block;font-weight:400;font-size:12px;color:var(--mut)}.scl li.lo .pr{color:var(--green)}
+.scact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ac{position:absolute;top:100%;right:0;left:0;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0002;z-index:30;max-height:330px;overflow:auto;padding:4px}
 .ac button{display:flex;width:100%;text-align:right;gap:10px;align-items:center;border:0;background:none;padding:9px 10px;border-radius:10px;cursor:pointer}
 .ac button:hover,.ac button.hl{background:var(--soft)}
@@ -254,6 +264,7 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
     <h2>הרשימה שלי <span id="cnt"></span></h2>
     <form class="add" id="addf" autocomplete="off">
       <input id="q" type="search" placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="חיפוש מוצר">
+      <button type="button" class="scanbtn" id="scanbtn" aria-label="סריקת ברקוד: מחיר המוצר בכל הרשתות" title="סריקת ברקוד"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8" stroke-width="1.6"/></svg></button>
       <div class="ac" id="ac" hidden></div>
     </form>
     <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
@@ -547,6 +558,102 @@ $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.catc'))return
   if(t.dataset.catadd){const n=st.list.length;addItem(t.dataset.catadd);if(st.list.length>=n&&st.list.some(x=>x.bc===t.dataset.catadd)){t.classList.add('on');t.textContent='✓'}return}
   const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
 $('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await READY;if(D._split)await loadCat(D);st.list=defaultList();all()};
+
+// ---- barcode scan (editing-room request): the exact price of one product in every chain ----
+// In the phone app the scan is done by the phone (Google code scanner, through SmartCartApp.scanBarcode);
+// in a browser by the camera with BarcodeDetector, or the ZXing library (vendor/zxing.min.js) where that is missing.
+// The number under the barcode can always be typed instead.
+const bcVariants=raw=>{const s=String(raw||'').replace(/\D/g,'');if(!s)return [];const t=s.replace(/^0+/,'')||s;
+  const v=[s,t];if(t.length<13)v.push(t.padStart(13,'0'));if(t.length<12)v.push(t.padStart(12,'0'));return [...new Set(v.filter(x=>x.length>=4))]};
+// the prices of a city (or ONLINE) without switching the page to it
+async function cityData(name){
+  const e=IDX.cities.find(c=>c.city===name);if(!e)return null;
+  if(!cache[e.file]){
+    if(e.split){const base='data/'+e.file.replace(/\.json$/,'')+'/';const h=await getJSON(base+'head.json'+vq());cache[e.file]={...h,products:[],prices:[],_split:e.split,_base:base,_shards:{},_bc:{}}}
+    else cache[e.file]=await getJSON('data/'+e.file+vq());
+  }
+  const d=cache[e.file];d.chains.forEach((c,i)=>{if(!c.color)c.color=COLORS[c.name]||PAL[i%PAL.length]});return d;
+}
+async function findIn(d,vs){
+  if(!d)return null;
+  if(d._split)await need(d,vs);
+  else if(!d._bcm){d._bcm={};d.products.forEach((r,i)=>{d._bcm[r[0]]=i})}
+  const m=d._split?d._bc:d._bcm;for(const v of vs)if(m[v]!=null&&d.products[m[v]])return m[v];return null;
+}
+const prodOf=(d,i)=>{const r=d.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i:d===D?i:-1,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
+let SCAN=null;
+function scanRows(d,i,online,kg){
+  const px=d.prices[i]||[];const rows=[],miss=[];
+  d.chains.forEach((c,ci)=>{const v=px[ci];if(!v){miss.push(c.name);return}rows.push({c,v,u:unitPrice(v)})});
+  rows.sort((a,b)=>(a.v[2]===0)-(b.v[2]===0)||a.u-b.u);const lr=rows.find(r=>r.v[2]!==0),isLo=r=>lr&&r.v[2]!==0&&r.u===lr.u;
+  return `<ul class="scl">${rows.map(r=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
+    const where=online?'אתר ההזמנות של הרשת':(r.c.ref?'סניף '+esc(r.c.ref[1]):r.c.stores&&r.c.stores[0]?'סניף '+esc(r.c.stores[0][1]):'');
+    return `<li class="${isLo(r)?'lo':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}<span class="sub" style="display:block;font-size:12px;color:var(--mut)">${where}${v[2]===0?' · <span style="color:var(--red)">חסר במלאי</span>':''}</span></span>
+    <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`}).join('')}</ul>
+    ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
+}
+function scanDlg(html){const d=$('dlg');d.innerHTML=`<div class="dlgc scanc" role="dialog" aria-modal="true" aria-labelledby="scanh"><div class="cathd"><h3 id="scanh">מחיר בכל הרשתות</h3><button type="button" data-scan="x">סגירה</button></div>${html}</div>`;d.hidden=false}
+const manualBox=()=>`<form class="scanm" id="scanf"><input id="scanin" inputmode="numeric" autocomplete="off" placeholder="מספר הברקוד" aria-label="מספר הברקוד"><button class="btn" type="submit">חיפוש</button></form>`;
+async function scanLookup(code){
+  stopCam();const vs=bcVariants(code);
+  if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
+  scanDlg(`<p class="csub">מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…</p>`);scLog('scan',{bc:vs[0]});
+  await READY;const city=st.city;
+  const [ds,dn]=await Promise.all([cityData(city).catch(()=>null),cityData(ONLINE).catch(()=>null)]);
+  const [is,io]=await Promise.all([findIn(ds,vs).catch(()=>null),findIn(dn,vs).catch(()=>null)]);
+  if(is==null&&io==null){SCAN=null;scanDlg(`<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ב${esc(city)} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
+  const p=is!=null?prodOf(ds,is):prodOf(dn,io);SCAN=p;const inList=st.list&&st.list.some(x=>x.bc===p.bc);
+  scanDlg(`<div class="scanp"><b>${esc(p.n)}</b><div class="csub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)}</div><div style="margin-top:4px">${kb(p)}</div></div>
+    <h4>בסניפים ב${esc(city)}</h4>${is!=null?scanRows(ds,is,false,p.kg):'<p class="csub">אף רשת בעיר לא מוכרת את המוצר.</p>'}
+    <h4>באתרי ההזמנות</h4>${io!=null?scanRows(dn,io,true,p.kg):'<p class="csub">אף אתר הזמנות לא מוכר את המוצר.</p>'}
+    <p class="csub" style="margin-top:8px">המחיר המדויק לפי הקובץ הרשמי של כל רשת${D&&D.generated_at?' מ-'+new Date(D.generated_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):''}, לפי יחידה אחת. מבצע "X ב-Y" חל רק כשקונים את הכמות שלו.</p>
+    <div class="scact"><button class="btn" type="button" data-scan="add"${inList?' disabled':''}>${inList?'✓ כבר ברשימה':'הוספה לרשימה'}</button><button class="btn" type="button" data-scan="again" style="background:var(--soft);color:var(--ink)">סריקה נוספת</button></div>`);
+}
+let CAM=null;
+function stopCam(){if(!CAM)return;CAM.stop=true;clearTimeout(CAM.tm);try{CAM.stream&&CAM.stream.getTracks().forEach(t=>t.stop())}catch(e){}CAM=null}
+function loadZXing(){if(window.ZXing)return Promise.resolve();return new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src='vendor/zxing.min.js';sc.onload=ok;sc.onerror=bad;document.head.appendChild(sc)})}
+async function makeDecoder(){
+  const F=['ean_13','ean_8','upc_a','upc_e','code_128'];
+  if('BarcodeDetector' in window){try{const ok=await BarcodeDetector.getSupportedFormats();const f=F.filter(x=>ok.includes(x));if(f.length){const bd=new BarcodeDetector({formats:f});return async v=>{const r=await bd.detect(v);return r[0]&&r[0].rawValue}}}catch(e){}}
+  await loadZXing();const Z=window.ZXing;const hints=new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  const rd=new Z.MultiFormatReader();rd.setHints(hints);const cv=document.createElement('canvas');
+  return async v=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const k=Math.min(1,960/w);cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);
+    try{return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){return null}};
+}
+async function webScan(note){
+  stopCam();
+  scanDlg(`${note?`<p class="csub">${note}</p>`:''}<div class="scanv"><video id="scanvid" playsinline muted></video><i></i></div><p class="csub" id="scanst">מכוונים את המצלמה אל הברקוד שעל המוצר…</p>${manualBox()}`);
+  const cam=CAM={};
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no-camera');
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    if(cam.stop){cam.stream.getTracks().forEach(t=>t.stop());return}
+    const v=$('scanvid');v.srcObject=cam.stream;await v.play();
+    const dec=await makeDecoder();
+    const tick=async()=>{if(cam.stop)return;let c=null;try{c=await dec(v)}catch(e){}if(cam.stop)return;if(c&&bcVariants(c).length){if(navigator.vibrate)navigator.vibrate(80);scanLookup(c);return}cam.tm=setTimeout(tick,200)};tick();
+  }catch(e){
+    scLog('scan-cam-fail',{err:String(e&&e.name||e)});const box=document.querySelector('.scanv');if(box)box.remove();
+    const st_=$('scanst');if(st_)st_.innerHTML=window.SmartCartApp?(typeof SmartCartApp.scanBarcode==='function'?'אין גישה למצלמה. אפשר לאשר לאפליקציה שימוש במצלמה ולנסות שוב, או להקליד את המספר שמתחת לברקוד:':'אין גישה למצלמה מתוך האפליקציה. כדי לסרוק צריך להתקין את הגרסה החדשה של האפליקציה. בינתיים אפשר להקליד את המספר שמתחת לברקוד:'):'אין גישה למצלמה (צריך לאשר שימוש במצלמה בדפדפן). אפשר להקליד את המספר שמתחת לברקוד:';
+  }
+}
+function openScan(){
+  if(window.SmartCartApp&&typeof SmartCartApp.scanBarcode==='function'){
+    window.scBarcode=(code,err)=>{if(code)scanLookup(code);else if(err&&err!=='cancel'){scLog('scan-native-fail',{err});webScan()}};
+    try{SmartCartApp.scanBarcode();return}catch(e){}
+  }
+  webScan();
+}
+$('scanbtn').onclick=openScan;
+$('dlg').addEventListener('submit',e=>{if(e.target.id!=='scanf')return;e.preventDefault();scanLookup($('scanin').value)});
+$('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))return;
+  if(e.target===$('dlg')){stopCam();$('dlg').hidden=true;return}
+  const t=e.target.closest('[data-scan]');if(!t)return;const a=t.dataset.scan;
+  if(a==='x'){stopCam();$('dlg').hidden=true}
+  else if(a==='again')openScan();
+  else if(a==='add'&&SCAN){if(window.scNeedLogin&&scNeedLogin())return;const p=SCAN;
+    if(!st.list.some(x=>x.bc===p.bc)){if(BC[p.bc]!=null)addItem(p.bc);else{st.list.push({...remember(p),q:1});all()}}
+    t.disabled=true;t.textContent='✓ נוסף לרשימה'}});
 
 // comparison
 // typical home-delivery fee of each chain's online store (approximate; the exact fee depends on the address and slot)
