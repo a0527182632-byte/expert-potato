@@ -1,0 +1,51 @@
+name: Prices from the Jerusalem server
+# Every hour in the morning: if the price server (Oracle, Jerusalem) has newer prices
+# than the data branch, copy them to the data branch and publish the site.
+# The server address is in server/server_url.txt (empty = do nothing).
+on:
+  schedule:
+    - cron: '25 4-14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: server }
+      - name: Download from the server
+        id: dl
+        run: |
+          URL=$(tr -d ' \r\n' < server/server_url.txt)
+          if [ -z "$URL" ]; then echo "no server yet"; exit 0; fi
+          mkdir -p /tmp/new && cd /tmp/new
+          curl -fsS --retry 3 --max-time 60 "$URL/index.json" -o index.json
+          curl -fsS --max-time 30 "$URL/server-log.txt" | tail -5 || true
+          for f in $(python3 -c "import json;print(' '.join(c['file'] for c in json.load(open('index.json'))['cities']))"); do
+            curl -fsS --retry 3 --max-time 300 "$URL/$f" -o "$f"
+          done
+          python3 - <<'PY'
+          import json, glob
+          idx = json.load(open("index.json"))
+          files = [c["file"] for c in idx["cities"]]
+          assert len(files) >= 10, "too few cities"
+          for f in files:
+              json.load(open(f))
+          print("server prices:", idx["generated_at"], len(files), "cities")
+          PY
+          git fetch -q --depth 1 origin data && git show FETCH_HEAD:index.json > /tmp/old.json || echo '{"generated_at":""}' > /tmp/old.json
+          NEW=$(python3 -c "import json;print(json.load(open('index.json'))['generated_at'])")
+          OLD=$(python3 -c "import json;print(json.load(open('/tmp/old.json'))['generated_at'])")
+          echo "server $NEW, site $OLD"
+          if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
+      - name: Put them on the data branch and publish
+        if: steps.dl.outputs.newer
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/new
+          git init -q -b data && git add -A
+          git -c user.name=SmartCart-server -c user.email=smartcart@users.noreply.github.com commit -q -m "prices ${{ steps.dl.outputs.newer }} (Jerusalem server)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          gh workflow run deploy.yml --repo ${{ github.repository }} --ref main
