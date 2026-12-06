@@ -61,6 +61,8 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .scanc h4{margin:12px 0 4px;font-size:15px}
 .scl{margin:0;padding:0;list-style:none}.scl li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}
 .scl .nm{flex:1;min-width:0}.scl .pr{text-align:left;font-weight:700;font-size:17px;white-space:nowrap}.scl .pr small{display:block;font-weight:400;font-size:12px;color:var(--mut)}.scl li.lo .pr{color:var(--green)}
+.scnear{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--blue);text-decoration:underline}
+.scl li.scsub{padding-inline-start:18px}
 .scact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ac{position:absolute;top:100%;right:0;left:0;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0002;z-index:30;max-height:330px;overflow:auto;padding:4px}
 .ac button{display:flex;width:100%;text-align:right;gap:10px;align-items:center;border:0;background:none;padding:9px 10px;border-radius:10px;cursor:pointer}
@@ -582,14 +584,37 @@ async function findIn(d,vs){
 }
 const prodOf=(d,i)=>{const r=d.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i:d===D?i:-1,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 let SCAN=null;
-function scanRows(d,i,online,kg){
+// the branches of a chain (or a sub-chain such as "יש" / "יש חסד", which share Shufersal's id in branches.json)
+function chainBranches(c){
+  if(!BR||!BR.length)return [];const [pid,sub]=String(c.id).split('-');const all=BR.filter(b=>b.ci===pid);
+  if(sub==='yeshchesed')return all.filter(b=>/^יש חסד/.test(b.n||''));
+  if(sub==='yesh')return all.filter(b=>/^יש[\s-]/.test(b.n||'')&&!/^יש חסד/.test(b.n||''));
+  if(pid==='7290027600007')return all.filter(b=>!/^יש[\s-]/.test(b.n||''));
+  return all;
+}
+// a link per chain to its nearest branch (by GPS, else the chosen city); without branch locations, a map search in the city
+function nearLink(c,city){
+  const o=origin(),bs=o?chainBranches(c):[];const ch=c.name.split(/[\s\/(]/)[0];
+  if(bs.length){bs.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});const f=bs.reduce((a,b)=>b.k<a.k?b:a);
+    const nm=f.n&&!String(f.n).includes(ch)?ch+' '+f.n:(f.n||ch);
+    const href=mapLink([nm,f.a&&!/unknown/i.test(f.a)?f.a:'',f.t].filter(Boolean).join(', '));
+    return `<a class="scnear" href="${esc(href)}" target="_blank" rel="noopener">📍 הסניף הקרוב: ${esc(f.n||c.name)} · ${kmTxt(f.k)}</a>`}
+  return `<a class="scnear" href="${esc(mapLink(c.name.split(/[\/(]/)[0].trim()+' '+city))}" target="_blank" rel="noopener">📍 מציאת סניף קרוב</a>`;
+}
+// the price list by chain: a sub-chain (id "<parent>-<sub>", e.g. יש / יש חסד of Shufersal) is shown under its parent chain
+function scanRows(d,i,online,kg,city){
   const px=d.prices[i]||[];const rows=[],miss=[];
-  d.chains.forEach((c,ci)=>{const v=px[ci];if(!v){miss.push(c.name);return}rows.push({c,v,u:unitPrice(v)})});
-  rows.sort((a,b)=>(a.v[2]===0)-(b.v[2]===0)||a.u-b.u);const lr=rows.find(r=>r.v[2]!==0),isLo=r=>lr&&r.v[2]!==0&&r.u===lr.u;
-  return `<ul class="scl">${rows.map(r=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
-    const where=online?'אתר ההזמנות של הרשת':(r.c.ref?'סניף '+esc(r.c.ref[1]):r.c.stores&&r.c.stores[0]?'סניף '+esc(r.c.stores[0][1]):'');
-    return `<li class="${isLo(r)?'lo':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}<span class="sub" style="display:block;font-size:12px;color:var(--mut)">${where}${v[2]===0?' · <span style="color:var(--red)">חסר במלאי</span>':''}</span></span>
-    <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`}).join('')}</ul>
+  d.chains.forEach((c,ci)=>{const v=px[ci];if(!v){miss.push(c.name);return}rows.push({c,v,u:unitPrice(v),pid:String(c.id).split('-')[0],sub:String(c.id).includes('-')})});
+  const ok=r=>r.v[2]!==0;const lowest=Math.min(...rows.filter(ok).map(r=>r.u));const isLo=r=>ok(r)&&r.u===lowest;
+  const groups={};rows.forEach(r=>{(groups[r.pid]=groups[r.pid]||[]).push(r)});
+  const G=Object.values(groups).map(g=>{g.sort((a,b)=>a.sub-b.sub||(!ok(a))-(!ok(b))||a.u-b.u);return g});
+  const best=g=>{const x=g.filter(ok).map(r=>r.u);return x.length?Math.min(...x):1e9};
+  G.sort((a,b)=>best(a)-best(b));
+  const parentName=g=>{const m=g.find(r=>!r.sub);if(m)return m.c.name;const all=d.chains.find(c=>String(c.id)===g[0].pid);return all?all.name:(g[0].pid==='7290027600007'?'שופרסל':'')};
+  const li=(r,pn)=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
+    return `<li class="${isLo(r)?'lo':''}${r.sub?' scsub':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${r.sub&&pn?`<span class="sub" style="display:block;font-size:12px;color:var(--mut)">רשת בת של ${esc(pn)}</span>`:''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${online?'':nearLink(r.c,city)}</span>
+    <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`};
+  return `<ul class="scl">${G.map(g=>{const pn=parentName(g);return g.map(r=>li(r,pn)).join('')}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
 }
 function scanDlg(html){const d=$('dlg');d.innerHTML=`<div class="dlgc scanc" role="dialog" aria-modal="true" aria-labelledby="scanh"><div class="cathd"><h3 id="scanh">מחיר בכל הרשתות</h3><button type="button" data-scan="x">סגירה</button></div>${html}</div>`;d.hidden=false}
@@ -598,15 +623,15 @@ async function scanLookup(code){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
   scanDlg(`<p class="csub">מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…</p>`);scLog('scan',{bc:vs[0]});
-  await READY;const city=st.city;
+  await READY;await loadBranches();const city=st.city;
   const [ds,dn]=await Promise.all([cityData(city).catch(()=>null),cityData(ONLINE).catch(()=>null)]);
   const [is,io]=await Promise.all([findIn(ds,vs).catch(()=>null),findIn(dn,vs).catch(()=>null)]);
   if(is==null&&io==null){SCAN=null;scanDlg(`<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ב${esc(city)} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
   const p=is!=null?prodOf(ds,is):prodOf(dn,io);SCAN=p;const inList=st.list&&st.list.some(x=>x.bc===p.bc);
   scanDlg(`<div class="scanp"><b>${esc(p.n)}</b><div class="csub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)}</div><div style="margin-top:4px">${kb(p)}</div></div>
-    <h4>בסניפים ב${esc(city)}</h4>${is!=null?scanRows(ds,is,false,p.kg):'<p class="csub">אף רשת בעיר לא מוכרת את המוצר.</p>'}
-    <h4>באתרי ההזמנות</h4>${io!=null?scanRows(dn,io,true,p.kg):'<p class="csub">אף אתר הזמנות לא מוכר את המוצר.</p>'}
-    <p class="csub" style="margin-top:8px">המחיר המדויק לפי הקובץ הרשמי של כל רשת${D&&D.generated_at?' מ-'+new Date(D.generated_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):''}, לפי יחידה אחת. מבצע "X ב-Y" חל רק כשקונים את הכמות שלו.</p>
+    <h4>ברשתות ב${esc(city)}</h4>${is!=null?scanRows(ds,is,false,p.kg,city):'<p class="csub">אף רשת בעיר לא מוכרת את המוצר.</p>'}
+    <h4>באתרי ההזמנות</h4>${io!=null?scanRows(dn,io,true,p.kg,city):'<p class="csub">אף אתר הזמנות לא מוכר את המוצר.</p>'}
+    <p class="csub" style="margin-top:8px">המחיר של כל רשת, בדיוק לפי הקובץ הרשמי שלה${D&&D.generated_at?' מ-'+new Date(D.generated_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):''}, לפי יחידה אחת. מבצע "X ב-Y" חל רק כשקונים את הכמות שלו.</p>
     <div class="scact"><button class="btn" type="button" data-scan="add"${inList?' disabled':''}>${inList?'✓ כבר ברשימה':'הוספה לרשימה'}</button><button class="btn" type="button" data-scan="again" style="background:var(--soft);color:var(--ink)">סריקה נוספת</button></div>`);
 }
 let CAM=null;
