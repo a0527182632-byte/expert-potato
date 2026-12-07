@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796686871">
+<meta name="smartcart-build" content="1796687290">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1042,6 +1042,13 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
 }
 function tab(t){$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
 $('t-list').onclick=()=>tab('list');$('t-cmp').onclick=()=>tab('cmp');
+// back to the main screen (the list, at the top, nothing open) when the app is opened again after a while,
+// instead of the screen that was open last time. The list itself and the settings stay.
+function goHome(){$('dlg').hidden=true;document.querySelectorAll('.pzoom,.acct-pop,.er-sheet').forEach(e=>e.remove());$('ac').hidden=true;
+  if($('q').value){$('q').value='';$('qx').hidden=true}if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();tab('list')}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt&&Date.now()-hiddenAt>60000)goHome();hiddenAt=0}});
+addEventListener('pageshow',e=>{if(e.persisted)goHome()});
 const setMode=async m=>{st.mode=m;if(!D){renderCmp();await READY}await loadCity(m==='online'?ONLINE:st.city);all()};
 $('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
 $('ksw').onclick=()=>{st.k=!st.k;all()};
