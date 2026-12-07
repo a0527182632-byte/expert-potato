@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796683122">
+<meta name="smartcart-build" content="1796683363">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -236,7 +236,16 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
 }
 </style>
 
-<style>#offbar{position:sticky;top:var(--sc-toph,0);z-index:19;background:#fff4d6;color:#6b4a00;border-bottom:1px solid #f0d58a;padding:8px 14px;font-size:15px;font-weight:600;text-align:center}#offbar[hidden]{display:none}</style>
+<style>
+.pim{flex:none;width:48px;height:48px;border-radius:10px;background:#f1f4f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8c4be' stroke-width='1.6'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/26px no-repeat;overflow:hidden;display:inline-block}
+.pim img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.pim[data-zoom]{cursor:zoom-in}
+.it{position:relative;padding-inline-start:60px!important;min-height:52px}
+.it>.pim{position:absolute;inset-inline-start:2px;top:50%;transform:translateY(-50%)}
+.acrow .pim{width:42px;height:42px}
+.pzoom{position:fixed;inset:0;z-index:200;background:#000b;display:grid;place-items:center;padding:20px;cursor:zoom-out}
+.pzoom img{max-width:min(92vw,520px);max-height:80vh;background:#fff;border-radius:16px;padding:10px}
+#offbar{position:sticky;top:var(--sc-toph,0);z-index:19;background:#fff4d6;color:#6b4a00;border-bottom:1px solid #f0d58a;padding:8px 14px;font-size:15px;font-weight:600;text-align:center}#offbar[hidden]{display:none}</style>
 <header class="top">
   <div class="toprow">
     <div class="brand">
@@ -443,13 +452,26 @@ function defaultList(){
 }
 const remember=p=>({bc:p.bc,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup});
 
+// ---- product photos ----
+// The photo is shown straight from Rami Levy's public product-image server, by barcode (nothing is copied to our site).
+// No photo there -> a light placeholder. Missing photos are remembered so they aren't asked for again.
+const IMG='https://img.rami-levy.co.il/product/';
+let NOIMG;try{NOIMG=new Set(JSON.parse(localStorage.getItem('sc-noimg')||'[]'))}catch(e){NOIMG=new Set()}
+window.scNoImg=img=>{const bc=img.closest('[data-zoom]');if(bc){bc.removeAttribute('data-zoom');NOIMG.add(bc.dataset.bc);if(NOIMG.size>3000)NOIMG=new Set([...NOIMG].slice(-2000));try{localStorage.setItem('sc-noimg',JSON.stringify([...NOIMG]))}catch(e){}}img.remove()};
+function pim(bc){bc=String(bc||'');
+  if(!/^\d{7,14}$/.test(bc)||NOIMG.has(bc))return '<span class="pim" aria-hidden="true"></span>';
+  return `<span class="pim" data-zoom="${esc(bc)}" data-bc="${esc(bc)}" role="button" aria-label="הגדלת התמונה"><img src="${IMG}${esc(bc)}/small.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="scNoImg(this)"></span>`}
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-zoom]');if(!z)return;e.preventDefault();e.stopPropagation();
+  const d=document.createElement('div');d.className='pzoom';d.innerHTML=`<img src="${IMG}${esc(z.dataset.zoom)}/medium.jpg" alt="" referrerpolicy="no-referrer" onerror="this.src='${IMG}${esc(z.dataset.zoom)}/small.jpg'">`;
+  d.onclick=()=>d.remove();document.body.appendChild(d)},true);
+
 function renderList(){
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
     return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
-    <button class="del" data-del="${i}" aria-label="הסר">×</button></li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
+    <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
   $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
   const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
@@ -469,7 +491,7 @@ function ac(){
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
   res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow"><button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
 }
 $('q').addEventListener('input',ac);
@@ -579,7 +601,7 @@ function drawCatalog(){
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
-      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li>${pim(p.bc)}<span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span></span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
       ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}</div>`;
   }
   const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
