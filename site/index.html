@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796669887">
+<meta name="smartcart-build" content="1796675860">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -134,6 +134,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .brs summary{cursor:pointer;color:var(--blue);font-weight:500;padding:4px 0}
 .brs ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .brs li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.brs .navs{flex:none;display:flex;gap:6px}.brs .navs .nav{padding:6px 10px}
 .brs li span{display:block;color:var(--mut);font-size:13px}
 .brs .brn{margin:6px 0 0;color:var(--mut);font-size:12px}
 .brs .nav{flex:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:10px;padding:6px 12px;text-decoration:none;font-weight:600}
@@ -818,33 +819,37 @@ async function locateMe(m){
 }
 // branches of a chain in the chosen city, each with a link that opens the phone's map app (Waze, Google Maps)
 function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
-// navigation to one branch: a checked location (g, matched to the branch's own street address) goes by its exact point;
-// otherwise a search for the branch's street address in its town (the chain's official file), not for the chain's name,
-// which used to land on another branch of the same chain
-function branchNav(c,b){
+// navigation to one branch, by its point on the map (branches.json; u = point not sure, then its street address): Waze and Google Maps
+// turned a search like "chain + branch + address" into other places. Two buttons, Waze and Google Maps, both to the same point.
+function navLinks(c,b){
   const ch=c.name.split(/[\s\/(]/)[0],nm=b.n&&!String(b.n).includes(ch)?ch+' '+b.n:(b.n||ch);
   const a=b.a&&!/unknown/i.test(b.a)?String(b.a).replace(/#/g,' ').trim():'';
-  if(b.g&&b.lat!=null){const ll=b.lat+','+b.lon;return window.SmartCartApp?'geo:'+ll+'?q='+ll+'('+encodeURIComponent(nm)+')':'https://www.google.com/maps/search/?api=1&query='+ll}
-  return mapLink(/\d/.test(a)?[a,b.t].filter(Boolean).join(', '):[nm,a,b.t].filter(Boolean).join(', '));
+  if(b.lat!=null&&b.lon!=null&&!(b.u&&/\d/.test(a))){const ll=b.lat+','+b.lon;
+    return {waze:'https://waze.com/ul?ll='+ll+'&navigate=yes',maps:'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'}}
+  const q=encodeURIComponent(/\d/.test(a)?[a,b.t].filter(Boolean).join(', '):[nm,a,b.t].filter(Boolean).join(', '));
+  return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q};
 }
+function branchNav(c,b){return navLinks(c,b).maps}
+function navBtns(c,b){const L=navLinks(c,b);return `<span class="navs"><a class="nav" href="${esc(L.waze)}" target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
+// the branch in branches.json for a store of the price file (same chain, same store number)
+function storeBranch(c,x){if(!BR||!BR.length)return null;const pid=String(c.id).split('-')[0];return BR.find(b=>b.ci===pid&&String(b.id)===String(x[0]))||null}
 // all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
 let BR=null;
 async function loadBranches(){if(BR)return;try{const r=await fetch('branches.json');BR=r.ok?await r.json():[]}catch(e){BR=[]}scLog('branches',{n:BR.length});if(BR.length&&D)all()}
 function origin(){if(st.me)return ['',st.me[0],st.me[1]];return PL[st.home]||PL[st.city]||null}
 const kmTxt=k=>k<1?Math.round(k*1000)+' מ\'':(k<10?k.toFixed(1):Math.round(k))+' ק"מ';
 function branchList(c){
-  const o=origin(),mine=BR&&BR.length&&o?BR.filter(b=>b.ci===c.id):[];
+  const o=origin(),mine=BR&&BR.length&&o?chainBranches(c):[];
   if(mine.length){
     mine.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});mine.sort((a,b)=>a.k-b.k);
     const top=mine.slice(0,6),f=top[0];
     return `<details class="brs"><summary>הסניף הקרוב${st.me?' אליך':''}: ${esc(f.n||f.t)} · ${kmTxt(f.k)}</summary><ul>${top.map(b=>{
-      const href=branchNav(c,b);
-      return `<li><div><b>${esc(b.n||c.name)}</b><span>${esc([b.a,b.t].filter(Boolean).join(', '))} · ${kmTxt(b.k)}</span></div><a class="nav" href="${esc(href)}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul><p class="brn">${mine.length} סניפים של ${esc(c.name)} בכל הארץ</p></details>`;
+      return `<li><div><b>${esc(b.n||c.name)}</b><span>${esc([b.a,b.t].filter(Boolean).join(', '))} · ${kmTxt(b.k)}</span></div>${navBtns(c,b)}</li>`}).join('')}</ul><p class="brn">${mine.length} סניפים של ${esc(c.name)} בכל הארץ</p></details>`;
   }
   const s=(c.stores||[]).filter(x=>x[2]||x[1]);if(!s.length)return '';
   const city=D.city;
   return `<details class="brs"><summary>הסניפים ב${esc(city)} (${s.length})</summary><ul>${s.map(x=>{const addr=String(x[2]||'').trim(),q=(addr&&!addr.includes(city)?addr+', '+city:addr||x[1]+', '+city)+', '+c.name.split(/[\s\/-]/)[0];
-    return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div><a class="nav" href="${esc(mapLink(q))}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul></details>`;
+    return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div>${(()=>{const b=storeBranch(c,x);return b?navBtns(c,b):navBtns(c,{n:x[1],a:addr,t:city})})()}</li>`}).join('')}</ul></details>`;
 }
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
