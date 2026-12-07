@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796319974">
+<meta name="smartcart-build" content="1796669887">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -596,8 +596,7 @@ function chainBranches(c){
 function nearLink(c,city){
   const o=origin(),bs=o?chainBranches(c):[];const ch=c.name.split(/[\s\/(]/)[0];
   if(bs.length){bs.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});const f=bs.reduce((a,b)=>b.k<a.k?b:a);
-    const nm=f.n&&!String(f.n).includes(ch)?ch+' '+f.n:(f.n||ch);
-    const href=mapLink([nm,f.a&&!/unknown/i.test(f.a)?f.a:'',f.t].filter(Boolean).join(', '));
+    const href=branchNav(c,f);
     return `<a class="scnear" href="${esc(href)}" target="_blank" rel="noopener">📍 הסניף הקרוב: ${esc(f.n||c.name)} · ${kmTxt(f.k)}</a>`}
   return `<a class="scnear" href="${esc(mapLink(c.name.split(/[\/(]/)[0].trim()+' '+city))}" target="_blank" rel="noopener">📍 מציאת סניף קרוב</a>`;
 }
@@ -792,6 +791,15 @@ async function locateMe(m){
 }
 // branches of a chain in the chosen city, each with a link that opens the phone's map app (Waze, Google Maps)
 function mapLink(q){return window.SmartCartApp?'geo:0,0?q='+encodeURIComponent(q):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+// navigation to one branch: a checked location (g, matched to the branch's own street address) goes by its exact point;
+// otherwise a search for the branch's street address in its town (the chain's official file), not for the chain's name,
+// which used to land on another branch of the same chain
+function branchNav(c,b){
+  const ch=c.name.split(/[\s\/(]/)[0],nm=b.n&&!String(b.n).includes(ch)?ch+' '+b.n:(b.n||ch);
+  const a=b.a&&!/unknown/i.test(b.a)?String(b.a).replace(/#/g,' ').trim():'';
+  if(b.g&&b.lat!=null){const ll=b.lat+','+b.lon;return window.SmartCartApp?'geo:'+ll+'?q='+ll+'('+encodeURIComponent(nm)+')':'https://www.google.com/maps/search/?api=1&query='+ll}
+  return mapLink(/\d/.test(a)?[a,b.t].filter(Boolean).join(', '):[nm,a,b.t].filter(Boolean).join(', '));
+}
 // all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
 let BR=null;
 async function loadBranches(){if(BR)return;try{const r=await fetch('branches.json');BR=r.ok?await r.json():[]}catch(e){BR=[]}scLog('branches',{n:BR.length});if(BR.length&&D)all()}
@@ -803,9 +811,7 @@ function branchList(c){
     mine.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});mine.sort((a,b)=>a.k-b.k);
     const top=mine.slice(0,6),f=top[0];
     return `<details class="brs"><summary>הסניף הקרוב${st.me?' אליך':''}: ${esc(f.n||f.t)} · ${kmTxt(f.k)}</summary><ul>${top.map(b=>{
-      // navigation searches Google Maps for the branch itself (chain + branch + address), so it lands on Google's exact place
-      const ch=c.name.split(/[\s\/(]/)[0],nm=b.n&&!String(b.n).includes(ch)?ch+' '+b.n:(b.n||ch);
-      const href=mapLink([nm,b.a&&!/unknown/i.test(b.a)?b.a:'',b.t].filter(Boolean).join(', '));
+      const href=branchNav(c,b);
       return `<li><div><b>${esc(b.n||c.name)}</b><span>${esc([b.a,b.t].filter(Boolean).join(', '))} · ${kmTxt(b.k)}</span></div><a class="nav" href="${esc(href)}" target="_blank" rel="noopener">ניווט</a></li>`}).join('')}</ul><p class="brn">${mine.length} סניפים של ${esc(c.name)} בכל הארץ</p></details>`;
   }
   const s=(c.stores||[]).filter(x=>x[2]||x[1]);if(!s.length)return '';
