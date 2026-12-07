@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796685637">
+<meta name="smartcart-build" content="1796686871">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -237,6 +237,7 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
 </style>
 
 <style>
+.add input{padding-inline-end:44px!important}.qx{position:absolute;inset-inline-end:64px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--mut);font-size:22px;cursor:pointer}.qx[hidden]{display:none}
 .pim{flex:none;width:48px;height:48px;border-radius:10px;background:#f1f4f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8c4be' stroke-width='1.6'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/26px no-repeat;overflow:hidden;display:inline-block}
 .pim img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
 .pim[data-zoom]{cursor:zoom-in}
@@ -277,7 +278,7 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
   <section class="panel" id="lst">
     <h2>הרשימה שלי <span id="cnt"></span></h2>
     <form class="add" id="addf" autocomplete="off">
-      <input id="q" type="search" placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="חיפוש מוצר">
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="חיפוש מוצר"><button type="button" class="qx" id="qx" aria-label="ניקוי החיפוש" hidden>×</button>
       <button type="button" class="scanbtn" id="scanbtn" aria-label="סריקת ברקוד: מחיר המוצר בכל הרשתות" title="סריקת ברקוד"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8" stroke-width="1.6"/></svg></button>
       <div class="ac" id="ac" hidden></div>
     </form>
@@ -509,17 +510,22 @@ function ac(){
   box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
 }
-$('q').addEventListener('input',ac);
+// the results are drawn a moment after typing stops (not on every letter), and never in the middle of a word the phone keyboard
+// is still composing: redrawing the page under the keyboard made some phones drop the space that was just typed
+let acT=0;$('q').addEventListener('input',e=>{clearTimeout(acT);if(e.isComposing)return;acT=setTimeout(ac,180)});
+const qx=()=>{$('qx').hidden=!$('q').value};$('q').addEventListener('input',qx);
+$('qx').addEventListener('click',()=>{$('q').value='';qx();$('ac').hidden=true;$('q').focus()});
+$('q').addEventListener('compositionend',()=>{clearTimeout(acT);acT=setTimeout(ac,180)});
 $('q').addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('[data-ac]')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
   if(e.key==='Escape')$('ac').hidden=true;
 });
-$('addf').addEventListener('submit',e=>{e.preventDefault();if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('ac').hidden=true}});
+$('addf').addEventListener('submit',e=>{e.preventDefault();if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('qx').hidden=true;$('ac').hidden=true}});
 document.addEventListener('click',e=>{
   const sq=e.target.closest('[data-sq]');if(sq){e.preventDefault();stepItem(sq.dataset.sq,+sq.dataset.d);return}
   const t=e.target.closest('[data-ac],[data-add],[data-q],[data-del],[data-order],[data-shop]');
   if(!t){if(!e.target.closest('.add'))$('ac').hidden=true;return}
-  if(t.dataset.ac){addItem(t.dataset.ac);$('q').value='';$('ac').hidden=true;$('q').focus()}
+  if(t.dataset.ac){addItem(t.dataset.ac);$('q').value='';$('qx').hidden=true;$('ac').hidden=true;$('q').focus()}
   else if(t.dataset.add)addItem(t.dataset.add);
   else if(t.dataset.q){const x=st.list[+t.dataset.q],step=x.kg?.5:1;x.q=Math.max(step,Math.round((x.q+step*+t.dataset.d)*10)/10);all()}
   else if(t.dataset.del){st.list.splice(+t.dataset.del,1);all()}
