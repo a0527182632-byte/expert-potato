@@ -5,7 +5,7 @@
 set -euo pipefail
 C=${OCI_TENANCY:?run this in Oracle Cloud Shell}
 NAME=smartcart
-say(){ echo; echo ">>> $*"; }
+say(){ echo >&2; echo ">>> $*" >&2; }
 q(){ oci "$@" 2>/dev/null; }
 
 AD=$(oci iam availability-domain list -c "$C" --query 'data[0].name' --raw-output)
@@ -40,11 +40,13 @@ fi
 curl -fsSL https://raw.githubusercontent.com/a0527182632-byte/expert-potato/main/server/setup.sh -o /tmp/setup.sh
 UD=$(base64 -w0 /tmp/setup.sh)
 
-image(){ # newest Ubuntu 24.04 (else 22.04) image for a shape
+image(){ # newest full (not Minimal) Ubuntu 24.04, else 22.04, image for a shape
+  local all
+  all=$(oci compute image list -c "$C" --operating-system "Canonical Ubuntu" --shape "$1" \
+        --sort-by TIMECREATED --sort-order DESC --all --query 'data[].[id,"display-name"]' --output json)
   for v in 24.04 22.04; do
-    id=$(oci compute image list -c "$C" --operating-system "Canonical Ubuntu" --operating-system-version "$v" \
-         --shape "$1" --sort-by TIMECREATED --sort-order DESC --query 'data[0].id' --raw-output 2>/dev/null || true)
-    [ -n "$id" ] && [ "$id" != "None" ] && { echo "$id"; return; }
+    id=$(echo "$all" | jq -r --arg v "$v" '[.[] | select(.[1] | test("Ubuntu-" + $v + "-(aarch64-)?20")) ][0][0] // empty')
+    [ -n "$id" ] && { echo "$id"; return; }
   done
 }
 
@@ -56,7 +58,7 @@ launch(){ # shape [ocpus mem]
   oci compute instance launch -c "$C" --availability-domain "$AD" --display-name $NAME-server \
     --shape "$shape" "${cfg[@]}" --image-id "$img" --subnet-id "$SUB" --assign-public-ip true \
     --boot-volume-size-in-gbs 50 --ssh-authorized-keys-file ~/.ssh/smartcart.pub \
-    --user-data "$UD" --wait-for-state RUNNING --query 'data.id' --raw-output
+    --metadata "{\"user_data\":\"$UD\"}" --wait-for-state RUNNING --query 'data.id' --raw-output
 }
 
 INST=$(oci compute instance list -c "$C" --display-name $NAME-server --lifecycle-state RUNNING --query 'data[0].id' --raw-output 2>/dev/null || true)
