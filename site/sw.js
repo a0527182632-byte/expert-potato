@@ -5,7 +5,13 @@
 // - Everything else (other sites, the APK, live checks with ?t=...) is not touched.
 const SHELL = 'sc-shell-v1', DATA = 'sc-data-v1';
 
-self.addEventListener('install', () => self.skipWaiting());
+// on install, save the page itself right away, so the very next opening works without signal too
+const SHELL_FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon.svg', 'branches.json', 'kosher-extra.json', 'data/index.json'];
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(SHELL_FILES.map(f =>
+    fetch(f, { cache: 'no-cache' }).then(r => { if (r.ok) return c.put(new URL(f, self.registration.scope).pathname, r); }).catch(() => {})))));
+});
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== SHELL && k !== DATA) await caches.delete(k);
   await self.clients.claim();

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796675860">
+<meta name="smartcart-build" content="1796683122">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -236,6 +236,7 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
 }
 </style>
 
+<style>#offbar{position:sticky;top:var(--sc-toph,0);z-index:19;background:#fff4d6;color:#6b4a00;border-bottom:1px solid #f0d58a;padding:8px 14px;font-size:15px;font-weight:600;text-align:center}#offbar[hidden]{display:none}</style>
 <header class="top">
   <div class="toprow">
     <div class="brand">
@@ -383,6 +384,33 @@ async function need(d,bcs){
     d._shards[k]=1;scLog('prices-part',{k,ms:Date.now()-t0})}));
   if(d===D)BC=d._bc;
 }
+// ---- use without signal (in the supermarket) ----
+// Once a day, while there is internet, all the price parts of the chosen city are saved in the phone
+// (about 2MB to download), so adding products and comparing work in the store without signal.
+async function keepCityOffline(d){
+  try{
+    if(!d||!d._split||!navigator.onLine||!window.caches||(navigator.connection&&navigator.connection.saveData))return;
+    const key=d._base+'|'+(IDX.generated_at||''),done=JSON.parse(localStorage.getItem('sc-offline')||'{}');
+    if(done[d._base]===key)return;
+    const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+    const ks=[...Array(d._split).keys()].filter(k=>!d._shards[k]);
+    for(let i=0;i<ks.length;i+=4){
+      if(!navigator.onLine)return;
+      await Promise.all(ks.slice(i,i+4).map(async k=>{const u=d._base+'p-'+k+'.json'+vq();const r=await fetch(u);if(!r.ok)throw new Error(r.status);if(!viaSW)keepOffline(u,r);await r.arrayBuffer()}));
+    }
+    done[d._base]=key;localStorage.setItem('sc-offline',JSON.stringify(done));scLog('offline-ready',{base:d._base,n:ks.length});
+  }catch(e){scLog('offline-fail',{err:String(e)})}
+}
+function netBar(){
+  let b=$('offbar');
+  if(navigator.onLine){if(b)b.hidden=true;return}
+  if(!b){b=document.createElement('div');b.id='offbar';b.setAttribute('role','status');const h=document.querySelector('header.top');h?h.after(b):document.body.prepend(b)}
+  const g=IDX&&IDX.generated_at?new Date(IDX.generated_at):null;
+  b.textContent='אין קליטה כרגע. הרשימה עובדת כרגיל'+(g&&!isNaN(g)?', המחירים מ-'+g.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):'')+'.';
+  b.hidden=false;
+}
+addEventListener('offline',netBar);
+addEventListener('online',()=>{netBar();if(D){D._offTried=0;all();keepCityOffline(D)}});
 function loadCat(d){
   if(!d._catP)d._catP=getJSON(d._base+'cat.json'+vq()).then(c=>{
     const bcx={},X=new Array(c.products.length);c.products.forEach((r,i)=>{bcx[r[0]]=i;const j=d._bc[r[0]];if(j!=null&&d.prices[j])X[i]=d.prices[j]});
@@ -398,8 +426,9 @@ async function loadCity(name){
       const h=await getJSON(base+'head.json'+vq()).catch(err=>{scLog('prices-fail',{city:e.city,err:String(err)});throw err});
       cache[e.file]={...h,products:[],prices:[],_split:e.split,_base:base,_shards:{},_bc:{}};scLog('prices',{city:e.city,split:1,ms:Date.now()-t0})}
     D=cache[e.file];BC=D._bc;D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
-    await need(D,(Array.isArray(st.list)?st.list:[]).map(x=>x.bc));
-    const d=D;setTimeout(()=>loadCat(d).catch(()=>{}),50);
+    // without signal a missing part must not stop the list from opening: the products whose part isn't saved show no price until the signal is back
+    await need(D,(Array.isArray(st.list)?st.list:[]).map(x=>x.bc)).catch(err=>{if(navigator.onLine)throw err;scLog('prices-offline',{city:e.city})});
+    const d=D;setTimeout(()=>loadCat(d).catch(()=>{}),50);setTimeout(()=>keepCityOffline(d),8000);
     return;
   }
   if(!cache[e.file]){const t0=Date.now();const u='data/'+e.file+(IDX.generated_at?'?v='+encodeURIComponent(IDX.generated_at):'');const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);const r=await fetch(u);if(!viaSW)keepOffline(u,r);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
@@ -854,11 +883,12 @@ function branchList(c){
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
-  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
+  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
   $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות, לפי קבצי המחירים הרשמיים · הסכומים כוללים דמי משלוח לפי המחירון של כל רשת (סימון "משוער" כשאין מחיר רשמי). מבצע כמו "2 ב-15" נכלל רק כשיש ברשימה את הכמות שלו':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
   const cs=$('city');if(cs)cs.onclick=openCityPicker;
+  if(D._split&&!navigator.onLine){const n=st.list.filter(x=>!priced(x.bc)).length;if(n)$('ctx').insertAdjacentHTML('beforeend',`<span class="cmap">אין קליטה: ל-${n} מוצרים אין עדיין מחיר שמור בטלפון. המחיר שלהם יופיע כשתחזור הקליטה.</span>`)}
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
@@ -981,7 +1011,7 @@ function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="c
     if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
     await loadCity(st.mode==='online'?ONLINE:st.city);
     if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}
-    all();readyOk();loadBranches();loadKX();
+    all();readyOk();loadBranches();loadKX();netBar();
   }catch(e){
     $('items').innerHTML='<li class="emptylist">לא הצלחתי לטעון את קובץ המחירים. נסו לרענן את הדף.</li>';
     $('chains').innerHTML='';
