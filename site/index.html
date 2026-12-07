@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796683363">
+<meta name="smartcart-build" content="1796684014">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -453,16 +453,29 @@ function defaultList(){
 const remember=p=>({bc:p.bc,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup});
 
 // ---- product photos ----
-// The photo is shown straight from Rami Levy's public product-image server, by barcode (nothing is copied to our site).
-// No photo there -> a light placeholder. Missing photos are remembered so they aren't asked for again.
+// The photo is shown straight from public product-image servers, by barcode (nothing is copied to our site).
+// Order: Rami Levy small -> Rami Levy medium -> Pricez -> Open Food Facts. None -> a light placeholder.
+// What worked (or that nothing did) is remembered per barcode, so the phone doesn't ask again.
 const IMG='https://img.rami-levy.co.il/product/';
-let NOIMG;try{NOIMG=new Set(JSON.parse(localStorage.getItem('sc-noimg')||'[]'))}catch(e){NOIMG=new Set()}
-window.scNoImg=img=>{const bc=img.closest('[data-zoom]');if(bc){bc.removeAttribute('data-zoom');NOIMG.add(bc.dataset.bc);if(NOIMG.size>3000)NOIMG=new Set([...NOIMG].slice(-2000));try{localStorage.setItem('sc-noimg',JSON.stringify([...NOIMG]))}catch(e){}}img.remove()};
+const ISRC=[bc=>IMG+bc+'/small.jpg',bc=>IMG+bc+'/medium.jpg',bc=>'https://m.pricez.co.il/ProductPictures/200x/'+bc+'.jpg',
+  async bc=>{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+bc+'.json?fields=image_front_small_url');const j=await r.json();return j&&j.product&&j.product.image_front_small_url||null}];
+let NOIMG,ISTG;try{NOIMG=new Set(JSON.parse(localStorage.getItem('sc-noimg2')||'[]'))}catch(e){NOIMG=new Set()}
+try{ISTG=JSON.parse(localStorage.getItem('sc-imgsrc')||'{}')}catch(e){ISTG={}}
+let imgSaveT;const imgSave=()=>{clearTimeout(imgSaveT);imgSaveT=setTimeout(()=>{try{if(NOIMG.size>3000)NOIMG=new Set([...NOIMG].slice(-2000));const k=Object.keys(ISTG);if(k.length>4000)k.slice(0,k.length-3000).forEach(x=>delete ISTG[x]);localStorage.setItem('sc-noimg2',JSON.stringify([...NOIMG]));localStorage.setItem('sc-imgsrc',JSON.stringify(ISTG))}catch(e){}},1500)};
+window.scImgOk=img=>{const w=img.closest('[data-bc]');if(w&&ISTG[w.dataset.bc]!==+img.dataset.s){ISTG[w.dataset.bc]=+img.dataset.s;imgSave()}};
+window.scNoImg=async img=>{const w=img.closest('[data-bc]');if(!w){img.remove();return}const bc=w.dataset.bc;
+  for(let s=+img.dataset.s+1;s<ISRC.length;s++){let u=null;try{u=await ISRC[s](bc)}catch(e){}
+    if(u){img.dataset.s=s;img.src=u;if(ISTG[bc]!=null){delete ISTG[bc];imgSave()}return}}
+  w.removeAttribute('data-zoom');NOIMG.add(bc);delete ISTG[bc];imgSave();img.remove()};
 function pim(bc){bc=String(bc||'');
   if(!/^\d{7,14}$/.test(bc)||NOIMG.has(bc))return '<span class="pim" aria-hidden="true"></span>';
-  return `<span class="pim" data-zoom="${esc(bc)}" data-bc="${esc(bc)}" role="button" aria-label="הגדלת התמונה"><img src="${IMG}${esc(bc)}/small.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="scNoImg(this)"></span>`}
+  const s=ISTG[bc]!=null&&ISTG[bc]<3?ISTG[bc]:0; // the Open Food Facts stage needs a lookup, so it always starts from the top
+  return `<span class="pim" data-zoom="${esc(bc)}" data-bc="${esc(bc)}" role="button" aria-label="הגדלת התמונה"><img src="${ISRC[s](esc(bc))}" data-s="${s}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="scImgOk(this)" onerror="scNoImg(this)"></span>`}
 document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-zoom]');if(!z)return;e.preventDefault();e.stopPropagation();
-  const d=document.createElement('div');d.className='pzoom';d.innerHTML=`<img src="${IMG}${esc(z.dataset.zoom)}/medium.jpg" alt="" referrerpolicy="no-referrer" onerror="this.src='${IMG}${esc(z.dataset.zoom)}/small.jpg'">`;
+  const im=z.querySelector('img');if(!im)return;const s=+im.dataset.s;
+  const d=document.createElement('div');d.className='pzoom';d.innerHTML=`<img alt="" referrerpolicy="no-referrer">`;
+  const big=d.querySelector('img');big.onerror=()=>{big.onerror=null;big.src=im.src};
+  big.src=s<2?IMG+z.dataset.bc+'/medium.jpg':im.src;
   d.onclick=()=>d.remove();document.body.appendChild(d)},true);
 
 function renderList(){
