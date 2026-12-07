@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796684014">
+<meta name="smartcart-build" content="1796685637">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -328,10 +328,12 @@ let st={list:null,k:true,lvl:2,unk:false,mode:'store',city:'ירושלים'};
 try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={...st,...s}}catch(e){}
 // 2026-12-02: the kosher filter hides products without kashrut data unless the box is ticked again
 if(!st.unk2){st.unk=false;st.unk2=1}
-const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}window.SCSync&&SCSync.saved(st)};
+// a copy of the last list that had products, so a list that was emptied by mistake (sync, no signal) can be brought back
+const bak=()=>{try{if(Array.isArray(st.list)&&st.list.length)localStorage.setItem('sc-list-bak',JSON.stringify({t:Date.now(),uid:localStorage.getItem('sc-uid')||'',list:st.list}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();window.SCSync&&SCSync.saved(st)};
 // used by the account sync (end of page): read the state, and take the list and settings saved in the Google account
 window.scState={get:()=>st,set:async s=>{const c0=st.city,m0=st.mode,me=st.me;st={...st,...s};if(me)st.me=me;else delete st.me;
-  try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}
+  try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();
   if(!IDX||!D)return;if(!IDX.cities.some(c=>c.city===st.city))st.city=c0;
   try{if(st.city!==c0||st.mode!==m0)await loadCity(st.mode==='online'?ONLINE:st.city);if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}all()}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -484,7 +486,7 @@ function renderList(){
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
     return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
-    <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+(window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
+    <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
   $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
   const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
@@ -1235,7 +1237,9 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       if(snap.metadata.hasPendingWrites)return;
       const d=snap.data();
       if(d&&d.act)actSeen=d.act;
-      if(!d||!d.state){window.scState.set({list:[]}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
+      // no saved list. Without signal this only means the phone has no copy of the account yet: wait for the server,
+      // never write an empty list over the account (that erased Avi's list on 2026-12-07)
+      if(!d||!d.state){if(snap.metadata.fromCache)return;window.scState.set({list:[]}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
       if(d.state===last)return;
       const fromOther=last!==null;last=d.state;
       try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
@@ -1291,6 +1295,14 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       if(u){let was=null;try{was=localStorage.getItem('sc-uid')}catch(x){}if(was!==u.uid){window.scState.set({list:[]});try{localStorage.setItem('sc-uid',u.uid)}catch(x){}}}
       follow();draw();
     });
+    // the list is empty but this phone remembers an earlier list of this account: offer to bring it back
+    window.scEmptyFn=()=>{if(!user)return null;let b=null;try{b=JSON.parse(localStorage.getItem('sc-list-bak')||'null')}catch(e){}
+      if(!b||!Array.isArray(b.list)||!b.list.length||(b.uid&&b.uid!==user.uid))return null;
+      const when=new Date(b.t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+      return `הרשימה ריקה. <button class="lnk" data-restore>להחזיר את הרשימה הקודמת (${b.list.length} מוצרים, מ-${esc(when)})</button>`};
+    document.addEventListener('click',async e=>{if(!(e.target.closest&&e.target.closest('[data-restore]')))return;e.preventDefault();
+      let b=null;try{b=JSON.parse(localStorage.getItem('sc-list-bak')||'null')}catch(x){}if(!b||!b.list)return;
+      await window.scState.set({list:b.list});if(last!==null)push(pick(window.scState.get()));scLog('list-restore',{n:b.list.length})},true);
     window.scNeedLogin=()=>{if(user)return false;err='';setTimeout(()=>{if(!pop)btn.click();else draw()},0);return true};
     document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-login]')){e.preventDefault();e.stopPropagation();window.scNeedLogin()}},true);
   }catch(e){
