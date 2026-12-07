@@ -1,0 +1,47 @@
+name: Price server watch
+# Every morning at about 10:00 Israel time (not on Shabbat): if today's prices are not on
+# the site, open an issue (GitHub emails / notifies the repo owner's phone).
+# When prices are fresh again, the open alert is closed by itself.
+on:
+  schedule:
+    - cron: '47 7 * * 0-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: server }
+      - name: Are today's prices on the site?
+        run: |
+          TODAY=$(TZ=Asia/Jerusalem date +%F)
+          GEN=$(gh api "repos/$REPO/contents/index.json?ref=data" -H "Accept: application/vnd.github.raw" \
+                | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" || echo "?")
+          URL=$(tr -d ' \r\n' < server/server_url.txt)
+          if curl -fsS --max-time 30 "$URL/server-log.txt" -o /tmp/log.txt; then SERVER="השרת עונה"; else SERVER="השרת לא עונה בכלל (כבוי או תקוע)"; fi
+          echo "today $TODAY, site prices $GEN, $SERVER"
+          OPEN=$(gh issue list --repo "$REPO" --label server-down --state open --json number --jq '.[].number')
+          if [[ "$GEN" == "$TODAY"* ]]; then
+            for n in $OPEN; do gh issue close "$n" --repo "$REPO" --comment "המחירים של היום ($GEN) באתר. הכל תקין."; done
+            exit 0
+          fi
+          [ -n "$OPEN" ] && { gh issue comment "$OPEN" --repo "$REPO" --body "עדיין אין מחירים של היום ($TODAY). $SERVER."; exit 0; }
+          gh label create server-down --repo "$REPO" --color d73a4a --force >/dev/null
+          {
+            echo "המחירים של היום ($TODAY) לא הגיעו לאתר. המחירים באתר מתאריך: $GEN."
+            echo
+            echo "$SERVER. כתובת השרת: $URL"
+            echo
+            echo "Claude יעלה בגיבוי את המחירים מהמחשב שלך (צריך שהמחשב יהיה דלוק)."
+            echo
+            echo "סוף יומן השרת:"
+            echo '```'
+            tail -15 /tmp/log.txt 2>/dev/null || true
+            echo '```'
+          } > /tmp/body.md
+          gh issue create --repo "$REPO" --label server-down --assignee "${{ github.repository_owner }}" \
+            --title "⚠️ השרת לא העלה מחירים היום ($TODAY)" --body-file /tmp/body.md
