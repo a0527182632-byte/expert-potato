@@ -36,7 +36,7 @@ if [ -z "$SUB" ] || [ "$SUB" = "None" ]; then
   SUB=$(oci network subnet create -c "$C" --vcn-id "$VCN" --cidr-block 10.0.0.0/24 --display-name $NAME-subnet --dns-label pub --route-table-id "$RT" --security-list-ids "[\"$SL\"]" --wait-for-state AVAILABLE --query 'data.id' --raw-output)
 fi
 
-[ -f ~/.ssh/smartcart ] || ssh-keygen -t ed25519 -N '' -f ~/.ssh/smartcart -q
+[ -f ~/.ssh/smartcart ] || ssh-keygen -t rsa -b 4096 -N '' -f ~/.ssh/smartcart -q
 curl -fsSL https://raw.githubusercontent.com/a0527182632-byte/expert-potato/main/server/setup.sh -o /tmp/setup.sh
 UD=$(base64 -w0 /tmp/setup.sh)
 
