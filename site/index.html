@@ -853,7 +853,8 @@ function compute(){
       const k=Math.round(costOf(v,x.q)*100)/100;tot+=k;if(k<v[0]*x.q-0.005)save+=v[0]*x.q-k});
     const kf=knownFee(c.name),feeX=!!kf||c.delivery!=null,feeP=!!(kf&&kf.p),feeMin=kf&&kf.min||0,fee=st.mode==='online'&&L.length?(kf?kf.f:c.delivery!=null?c.delivery:feeOf(c.name)):0;
     return {c,ci,tot,save,miss,out,hasStock,fee,feeX,feeP,feeMin,site,siteT:sp&&sp.t,gone:miss.length+out.length,sum:Math.round((tot+fee)*10+1e-6)/10};// the bill is rounded to 10 agorot, as at the till
-  }).filter(r=>r.gone<L.length||!L.length).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
+  // online mode shows only chains that have an online store SmartCart can order from (SHOPS)
+  }).filter(r=>(r.gone<L.length||!L.length)&&(st.mode!=='online'||SHOPS[r.c.name])).sort((a,b)=>a.gone-b.gone||a.sum-b.sum);
 }
 function cityOptions(){return IDX.cities.filter(c=>c.city!==ONLINE).map(c=>`<option${c.city===st.city?' selected':''}>${esc(c.city)}</option>`).join('')}
 // all localities (name, lat, lon); a place without price data uses the nearest city that has data
