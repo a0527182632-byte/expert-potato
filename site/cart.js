@@ -398,7 +398,7 @@
   // 4. הוספה לעגלה, בנוסף למה שכבר יש בה
   if (lines.length) {
     show(`<p>מוסיף ${lines.length} מוצרים לעגלה…</p>`);
-    try { await A.add(lines, t => show(`<p>${esc(t)}</p>`)); } catch (e) { show(`<p>ההוספה לעגלה נכשלה: ${esc(e && (e.message || e.status) || '')}</p>`); return; }
+    try { await A.add(lines, t => { show(`<p>${esc(t)}</p>`); box.style.top = 'auto'; box.style.bottom = '16px'; }); box.style.top = '16px'; box.style.bottom = 'auto'; } catch (e) { show(`<p>ההוספה לעגלה נכשלה: ${esc(e && (e.message || e.status) || '')}</p>`); return; }
   }
   const inCart = A.inCart();
   const ok = report.filter(r => (r.st === 'ok' || r.st === 'name') && inCart.has(r.d.id));
