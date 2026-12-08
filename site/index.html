@@ -1030,16 +1030,14 @@ function orderItems(ci){return st.list.filter(x=>{const p=P(x);const v=cell(p,ci
 function order(ci){
   const c=D.chains[ci];const L=orderItems(ci);
   if(SHOPS[c.name])return orderOnline(c.name,L);
-  const steps=[`התחברות לאתר ${c.name}`,`איתור ${L.length} מוצרים לפי ברקוד`,'הוספה לעגלה','בדיקת מחירים ומבצעים בעגלה'];
-  const d=$('dlg');d.hidden=false;let k=0;
-  const draw=()=>{const done=k>=steps.length;d.innerHTML=`<div class="dlgc" role="dialog" aria-modal="true"><h3>${done?'העגלה מוכנה':'ליקוט חכם לעגלה'}</h3><div class="csub">${esc(c.name)} אונליין · ${L.length} מוצרים</div>
-    <ul class="steps">${steps.map((s,i)=>`<li class="${i<k?'done':i===k?'cur':''}"><i>${i<k?'✓':''}</i>${esc(s)}</li>`).join('')}</ul>
-    <div class="pbar"><i style="width:${k/steps.length*100}%"></i></div>
-    ${done?`<p style="font-size:15px">מילוי עגלה אוטומטי עובד כרגע ברמי לוי, בחצי חינם ובמהדרין אונליין. ב${esc(c.name)} הוא עוד לא מוכן, וזו הדגמה בלבד.</p><div class="chact"><button class="btn gh" id="dx">סגירה</button></div>`:'<div class="chact"><button class="btn gh" id="dx">ביטול</button></div>'}</div>`;
-    $('dx').onclick=()=>{clearInterval(tm);d.hidden=true}};
-  draw();const tm=setInterval(()=>{k++;draw();if(k>=steps.length)clearInterval(tm)},900);
+  // chains without an online store that can be ordered from: say so plainly (no fake progress)
+  const d=$('dlg');d.hidden=false;
+  d.innerHTML=`<div class="dlgc" role="dialog" aria-modal="true"><h3>הזמנה אונליין</h3><div class="csub">${esc(c.name)} · ${L.length} מוצרים</div>
+    <p style="font-size:15px">ל${esc(c.name)} אין כרגע חנות אונליין שאפשר להזמין בה דרך האתר. מילוי עגלה אוטומטי עובד ברמי לוי, שופרסל, ויקטורי, יוחננוף, קרפור, חצי חינם ומהדרין אונליין.</p><div class="chact"><button class="btn gh" id="dx">סגירה</button></div></div>`;
+  $('dx').onclick=()=>{d.hidden=true};
 }
-const SHOPS={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/'};
+const SHOPS={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/',
+  'שופרסל':'https://www.shufersal.co.il/online/he/','ויקטורי':'https://www.victoryonline.co.il/','יוחננוף':'https://yochananof.co.il/category','קרפור / יינות ביתן':'https://www.carrefour.co.il/'};
 function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   // up to 4 similar products (same kind, other brands) per item, so the store page can offer substitutes for missing items
   const wds=t=>String(t||'').replace(/["'׳״.,()*%\-]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d/.test(w));
