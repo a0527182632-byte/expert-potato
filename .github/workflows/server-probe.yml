@@ -25,7 +25,7 @@ jobs:
             echo "## site $SITE"
             echo "- home: $(code "$SITE/")"
             echo "- index.json: $(code "$SITE/index.json")"
-            echo "- generated_at on site: $(curl -fsS --max-time 30 "$SITE/index.json" | jq -r '.generated_at' 2>/dev/null || echo '?')"
+            echo "- generated_at on site: $(curl -fsS --max-time 30 "https://raw.githubusercontent.com/${{ github.repository }}/data/index.json" | jq -r '.generated_at' 2>/dev/null || echo '?')"
             echo "- status.json: $(curl -fsS --max-time 30 "$SITE/status.json" | head -c 600 || echo '?')"
             echo "- smartcart.apk: $(code "$SITE/smartcart.apk")"
             echo "## server log (last 60 lines)"
