@@ -1084,7 +1084,7 @@ function siteNote(r){const d=new Date(r.siteT);return `מחירים מהאתר �
 function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="ctot">${nis(c.tot)}<small>${c.n<L.length?'ל-'+c.n+' מוצרים':'סה"כ לסל'}</small></div>`:''}
 (async()=>{
   try{
-    const r=await fetch('data/index.json');if(!r.ok){scLog('index-fail',{err:r.status});throw new Error(r.status)}IDX=await r.json();scLog('index',{cities:IDX.cities.length,gen:IDX.generated_at});
+    const r=await fetch('data/index.json',{cache:'no-cache'});if(!r.ok){scLog('index-fail',{err:r.status});throw new Error(r.status)}IDX=await r.json();scLog('index',{cities:IDX.cities.length,gen:IDX.generated_at});
     if(!IDX.cities.some(c=>c.city===ONLINE))$('m-online').disabled=true;
     if(!IDX.cities.some(c=>c.city===st.city))st.city=(IDX.cities.find(c=>c.city!==ONLINE)||IDX.cities[0]).city;
     if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
