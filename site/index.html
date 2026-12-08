@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796694332">
+<meta name="smartcart-build" content="1796724782">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -159,6 +159,7 @@ td s{color:var(--mut);font-size:11px;display:block}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .acrow{display:flex;align-items:center;gap:6px}.acrow>button{flex:1;min-width:0}
 .qs{flex:none;background:var(--card)}.ac .qs button{display:block;width:34px;height:36px;padding:0;text-align:center;border-radius:0}.qs .qadd{width:38px;background:var(--blue);color:#fff;font-size:20px}.qs span{min-width:44px;font-size:13px}
+.acdeal{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--orange);background:var(--orangebg);border-radius:8px;padding:2px 7px;line-height:1.45;white-space:normal}.acdeal b{font-weight:700}.acdeal .dlh{display:block;font-weight:700}.acdeal .dli{display:block;font-weight:500}
 .avgp{display:inline-block;font-size:12px;font-weight:600;color:var(--blue);background:var(--soft);border-radius:8px;padding:1px 7px;white-space:nowrap}
 .catbtn{display:block;width:100%;margin:-4px 0 10px;border:1px dashed var(--blue);background:none;color:var(--blue);border-radius:12px;padding:8px;font:inherit;font-weight:600;cursor:pointer}
 .catc{width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:16px}
@@ -378,6 +379,17 @@ function costOf(c,q){
   if(c[4]>1&&c[5]!=null&&c[5]<c[4]*c[0]){const sets=Math.min(Math.floor(q/c[4]+1e-9),c[6]||Infinity);return r2(sets*c[5]+(q-sets*c[4])*unitPrice(c))}
   return r2(unitPrice(c)*q)}
 const dealTxt=c=>c[4]>1&&c[5]!=null?`${c[4]} ב-${c[5].toFixed(2)}`:'';
+// active deals of one product here, per chain (null while its prices are still downloading): the same deals costOf() uses
+const chShort=n=>String(n).replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+-\s+.*$/,'').trim();
+function dealsOf(i){if(i<0)return [];const r=D.prices[i];if(!r)return null;const out=[];
+  r.forEach((v,ci)=>{if(!v||v[2]===0)return;const t=[];
+    if(v[1]!=null&&v[1]<v[0]-0.005)t.push(`${v[1].toFixed(2)} ₪ במקום ${v[0].toFixed(2)} ₪`);
+    if(v[4]>1&&v[5]!=null&&v[5]<v[4]*v[0]-0.005)t.push(`${v[4]} ב־${v[5].toFixed(2)} ₪`);
+    if(t.length)out.push({n:chShort(D.chains[ci].name),t:t.join(' או '),u:Math.min(unitPrice(v),v[4]>1&&v[5]!=null?v[5]/v[4]:1e9)})});
+  return out.sort((a,b)=>a.u-b.u)}// the cheapest deal first
+// the "deal" line under a product: which chains have a deal on it and what the deal is
+function dealHtml(i){const ds=dealsOf(i);if(!ds||!ds.length)return '';const k=ds.length>3?2:3;
+  return `<span class="acdeal"><span class="dlh">🏷️ יש מבצע</span>${ds.slice(0,k).map(d=>`<span class="dli"><b>${esc(d.n)}:</b> ${esc(d.t)}</span>`).join('')}${ds.length>k?`<span class="dli">ועוד ${ds.length-k} רשתות עם מבצע</span>`:''}</span>`}
 
 // first visit, before the offline cache (sw.js) is active: save today's price file into it now, so the next visit doesn't download it again
 function keepOffline(u,r){try{if(!r.ok||!window.caches||!/^https?:/.test(location.protocol))return;const c=r.clone();caches.open('sc-data-v1').then(async C=>{const abs=new URL(u,location.href);for(const k of await C.keys())if(new URL(k.url).pathname===abs.pathname)await C.delete(k);await C.put(abs.href,c)}).catch(()=>{})}catch(e){}}
@@ -488,7 +500,7 @@ function renderList(){
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
-    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
+    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'':dealHtml(p.i)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
     <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
@@ -510,8 +522,12 @@ function ac(){
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
   res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span><span data-dl="${esc(p.bc)}">${dealHtml(p.i)}</span></span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
+  // the deals need the products' price parts: get them now and fill in only the deal lines (the search box is not redrawn)
+  const want=res.filter(p=>p.i>=0&&!D.prices[p.i]).map(p=>p.bc);
+  if(D._split&&want.length){const d=D;need(d,want).then(()=>{if(d!==D||$('ac').hidden)return;
+    $('ac').querySelectorAll('[data-dl]').forEach(el=>{const i=BC[el.dataset.dl];if(i!=null&&!el.innerHTML)el.innerHTML=dealHtml(i)})}).catch(()=>{})}
 }
 // the results are drawn a moment after typing stops (not on every letter), and never in the middle of a word the phone keyboard
 // is still composing: redrawing the page under the keyboard made some phones drop the space that was just typed
