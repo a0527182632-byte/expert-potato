@@ -32,4 +32,8 @@ jobs:
             echo '```'
             curl -fsS --max-time 30 "$URL/server-log.txt" | tail -60 || echo "no answer"
             echo '```'
+            echo "## kashrut (Rami Levy) debug"
+            echo '```'
+            curl -fsS --max-time 30 "$URL/kashrut-debug.txt" | head -c 60000 || echo "no kashrut-debug.txt yet"
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
