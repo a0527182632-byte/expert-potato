@@ -469,11 +469,23 @@
   });
   box.querySelector('#sc-cart').onclick = () => { box.remove(); A.openCart(); };
   const sv = box.querySelector('#sc-save');
-  if (sv) sv.onclick = () => {
+  if (sv) {
     const p = {}; priced.forEach(r => { p[r.x.bc] = Math.round(r.d.price * 100) / 100; });
     const enc = btoa(unescape(encodeURIComponent(JSON.stringify({ s: shopKey, t: Date.now(), p })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    location.href = SC_SITE + '#shopprices=' + enc;
-  };
+    sv.onclick = () => { location.href = SC_SITE + '#shopprices=' + enc; };
+    // saves the prices in SmartCart by itself, in the background (a hidden SmartCart page writes them to SmartCart's storage);
+    // the button stays only where the browser keeps that page's storage separate
+    sv.style.display = 'none';
+    const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true');
+    fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;border:0;opacity:0';
+    const done = ok => { removeEventListener('message', onMsg); fr.remove(); clearTimeout(tm);
+      if (ok) { const n = document.createElement('p'); n.style.cssText = 'margin:8px 0 0;color:#0a8f55;font-weight:700'; n.textContent = '✓ המחירים מהאתר נשמרו ב-SmartCart להשוואה'; sv.after(n); }
+      else sv.style.display = ''; };
+    const onMsg = e => { if (e.origin === new URL(SC_SITE).origin && e.data && e.data.sc === 'shopprices') done(!!e.data.ok); };
+    addEventListener('message', onMsg);
+    const tm = setTimeout(() => done(false), 15000);
+    fr.src = SC_SITE + 'sp.html#shopprices=' + enc; document.body.appendChild(fr);
+  }
 })();
 
   }

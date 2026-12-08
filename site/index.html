@@ -1104,8 +1104,11 @@ function shopPrices(){try{return JSON.parse(localStorage.getItem(SP_KEY)||'{}')}
 (function(){const m=location.hash.match(/shopprices=([\w-]+)/);if(!m)return;
   try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const all=shopPrices();all[o.s]={t:o.t,p:o.p};localStorage.setItem(SP_KEY,JSON.stringify(all));scLog('shopprices',{shop:o.s,n:Object.keys(o.p||{}).length})}catch(e){}
   history.replaceState(null,'',location.pathname+location.search)})();
+// the store page saves its prices in the background (sp.html): show them as soon as they arrive or when the user comes back
+addEventListener('storage',e=>{if(e.key===SP_KEY&&D)try{all()}catch(x){}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)try{all()}catch(x){}});
 function shopCalc(name,L){const sp=shopPrices()[name];if(!sp)return null;let tot=0,n=0;(L||[]).forEach(x=>{const v=sp.p[x.bc];if(v){tot+=v*x.q;n++}});return {tot,n,t:sp.t}}
-function shopNote(name,L){const c=shopCalc(name,L);if(!c)return 'אין עדיין מחירים. לחצו "שליחת הרשימה", ובחלון של SmartCart באתר לחצו "שמירת המחירים להשוואה".';
+function shopNote(name,L){const c=shopCalc(name,L);if(!c)return 'אין עדיין מחירים. לחצו "שליחת הרשימה". אחרי שהעגלה באתר מתמלאת, המחירים של האתר נשמרים כאן לבד.';
   const d=new Date(c.t);return `מחירים מהאתר שלהם ל-${c.n} מתוך ${(L||[]).length} מוצרים · נשמרו ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`}
 function siteNote(r){const d=new Date(r.siteT);return `מחירים מהאתר של ${esc(r.c.name)} ל-${r.site} מוצרים · נשמרו ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}`}
 function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="ctot">${nis(c.tot)}<small>${c.n<L.length?'ל-'+c.n+' מוצרים':'סה"כ לסל'}</small></div>`:''}
