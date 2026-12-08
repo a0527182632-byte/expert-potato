@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796687290">
+<meta name="smartcart-build" content="1796693563">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -916,12 +916,17 @@ function navLinks(c,b){
   const ch=c.name.split(/[\s\/(]/)[0],nm=b.n&&!String(b.n).includes(ch)?ch+' '+b.n:(b.n||ch);
   const a=b.a&&!/unknown/i.test(b.a)?String(b.a).replace(/#/g,' ').trim():'';
   if(b.lat!=null&&b.lon!=null&&!(b.u&&/\d/.test(a))){const ll=b.lat+','+b.lon;
-    return {waze:'https://waze.com/ul?ll='+ll+'&navigate=yes',maps:'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'}}
+    return {waze:'https://waze.com/ul?ll='+ll+'&navigate=yes',wapp:'waze://?ll='+ll+'&navigate=yes',maps:'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'}}
   const q=encodeURIComponent(/\d/.test(a)?[a,b.t].filter(Boolean).join(', '):[nm,a,b.t].filter(Boolean).join(', '));
-  return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q};
+  return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',wapp:'waze://?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q};
 }
 function branchNav(c,b){return navLinks(c,b).maps}
-function navBtns(c,b){const L=navLinks(c,b);return `<span class="navs"><a class="nav" href="${esc(L.waze)}" target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
+// in the phone app the Waze button opens the Waze app itself (waze://), so a filter that blocks waze.com does not matter;
+// if Waze is not installed (nothing opens within 2 s) it goes to Google Maps instead
+function navBtns(c,b){const L=navLinks(c,b),app=!!window.SmartCartApp;return `<span class="navs"><a class="nav" href="${esc(app?L.wapp:L.waze)}"${app?` data-fb="${esc(L.maps)}"`:''} target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.nav[data-fb]');if(!a)return;
+  const fb=a.dataset.fb,t0=Date.now();let gone=false;const off=()=>{gone=true};addEventListener('blur',off,{once:true});document.addEventListener('visibilitychange',off,{once:true});
+  setTimeout(()=>{removeEventListener('blur',off);if(!gone&&!document.hidden&&document.hasFocus()&&Date.now()-t0<3500)location.href=fb},2000)});
 // the branch in branches.json for a store of the price file (same chain, same store number)
 function storeBranch(c,x){if(!BR||!BR.length)return null;const pid=String(c.id).split('-')[0];return BR.find(b=>b.ci===pid&&String(b.id)===String(x[0]))||null}
 // all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
