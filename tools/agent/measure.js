@@ -1,5 +1,5 @@
 // Measures the site like a mid-range phone sees it: CPU 4x slower, 3G and 4G, first and repeat visit,
-// search speed, page errors. Usage: node measure.js <site dir> [city] > result.json
+// search speed (the search itself, without the 180ms typing pause), page errors. Usage: node measure.js <site dir> [city] > result.json
 // Prints JSON: {city, list:n, '3G':{first,repeat}, '4G':{...}, searchMs:[..], errors:[..]}
 const {chromium}=require('playwright');const {spawn}=require('child_process');const fs=require('fs');const path=require('path');
 const dir=process.argv[2],city=process.argv[3]||'ירושלים';
@@ -21,7 +21,7 @@ const NETS={'3G':[200000,300],'4G':[1125000,150]};
    try{await p.waitForFunction(()=>document.querySelectorAll('#chains article').length>0,null,{timeout:60000});out[name][visit]=+((Date.now()-t0)/1000).toFixed(1)}
    catch(e){out[name][visit]=null;out.errors.push(name+' '+visit+': prices did not show in 60s: '+(await p.evaluate(()=>document.getElementById('chains').innerText.slice(0,120)).catch(()=>'')))}
    await p.waitForTimeout(3000)}
-  if(name==='4G'){out.searchMs=await p.evaluate(()=>{const q=document.getElementById('q');const ts=[];for(const v of ['חל','חלב','טונה','במבה','קפה']){const t=performance.now();q.value=v;q.dispatchEvent(new Event('input'));ts.push(Math.round(performance.now()-t))}return ts});
+  if(name==='4G'){out.searchMs=await p.evaluate(()=>{const q=document.getElementById('q');const ts=[];for(const v of ['חל','חלב','טונה','במבה','קפה']){const t=performance.now();q.value=v;if(typeof ac==='function')ac();else q.dispatchEvent(new Event('input'));ts.push(Math.round(performance.now()-t))}return ts});
    out.chains=await p.evaluate(()=>document.querySelectorAll('#chains article').length)}
   await b.close();srv.kill()}
  console.log(JSON.stringify(out))})().catch(e=>{console.log(JSON.stringify({error:String(e)}));process.exit(1)});
