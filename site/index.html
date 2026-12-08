@@ -1038,7 +1038,7 @@ function order(ci){
   $('dx').onclick=()=>{d.hidden=true};
 }
 const SHOPS={'רמי לוי':'https://www.rami-levy.co.il/he/online/market','חצי חינם':'https://shop.hazi-hinam.co.il/','מהדרין אונליין':'https://www.mehadrinonline.co.il/',
-  'שופרסל':'https://www.shufersal.co.il/online/he/A','ויקטורי':'https://www.victoryonline.co.il/','יוחננוף':'https://yochananof.co.il/category','קרפור / יינות ביתן':'https://www.carrefour.co.il/'};
+  'שופרסל':'https://www.shufersal.co.il/online/','ויקטורי':'https://www.victoryonline.co.il/','יוחננוף':'https://yochananof.co.il/category','קרפור / יינות ביתן':'https://www.carrefour.co.il/'};
 function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   // up to 4 similar products (same kind, other brands) per item, so the store page can offer substitutes for missing items
   const wds=t=>String(t||'').replace(/["'׳״.,()*%\-]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d/.test(w));
