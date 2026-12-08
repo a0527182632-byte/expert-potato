@@ -23,6 +23,11 @@ cd $DATA
   else
     echo "===== $(date '+%F %T') FAILED, yesterday's files stay"
   fi
+  # kashrut per product from Rami Levy's catalog (slow, never blocks the prices)
+  mkdir -p $DATA/kashrut
+  timeout 3h $DATA/venv/bin/python $APP/server/kashrut_rl.py $DATA/kashrut || echo "kashrut step failed"
+  cp $DATA/kashrut/kashrut-debug.txt $DATA/web/ 2>/dev/null
+  [ -s $DATA/kashrut/kashrut-raw.json ] && cp $DATA/kashrut/kashrut-raw.json $DATA/web/
   df -h / | tail -1; free -m | sed -n 2,3p
 } >> $LOG 2>&1
 tail -n 400 $LOG > $DATA/web/server-log.txt
