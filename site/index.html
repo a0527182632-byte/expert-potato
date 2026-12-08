@@ -176,6 +176,10 @@ td s{color:var(--mut);font-size:11px;display:block}
 .catl .avg{font-weight:700;white-space:nowrap;text-align:left}.catl .avg small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 .catl .plus{border:0;background:var(--blue);color:#fff;border-radius:10px;width:34px;height:34px;font-size:20px;cursor:pointer;flex:none}
 .catl .plus.on{background:var(--green)}
+.srt{display:flex;gap:6px;margin-bottom:8px}.srt button{flex:1;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:7px 8px;font:inherit;font-size:14px;cursor:pointer}.srt button.on{border-color:var(--green);background:var(--greenbg);color:var(--green);font-weight:700}
+.catl li.lo .avg{color:var(--green)}
+.catl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'img nm nm' 'img pr q';column-gap:10px;row-gap:4px}.catl li>.pim{grid-area:img;align-self:start}.catl li>.nm{grid-area:nm}.catl li>.avg{grid-area:pr;align-self:center;text-align:right}.catl li>.qty{grid-area:q;justify-self:end}.catl li>.csub{grid-column:1/-1}.lob{display:inline-block;background:var(--green);color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;margin-bottom:2px}
+.acall{justify-content:center;font-weight:700;color:var(--blue);border-bottom:1px solid var(--line)!important;border-radius:10px 10px 0 0!important}
 .catmore{margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:8px;font:inherit;cursor:pointer}
 .dlg{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:50;padding:16px}
 .dlgc{background:var(--card);border-radius:20px;padding:22px;width:min(440px,100%)}
@@ -523,7 +527,7 @@ function renderList(){
 function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
 // autocomplete
-let hl=-1,res=[];
+let hl=-1,res=[],acN=0,acNav=false;
 function ac(){
   const v=$('q').value.trim();const box=$('ac');
   if(!v){box.hidden=true;return}
@@ -533,25 +537,30 @@ function ac(){
   const T=D._s||(D._s=D.products.map(r=>nq(r[1]+' '+r[2]+' '+r[0])));
   for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=T[i];
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
-  res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
+  acN=hits.length;res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${dealSlot(p)}</span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(acN>1?`<button type="button" class="acall" data-acall="1">🔎 כל המוצרים עם מחירים, מהזול ליקר</button>`:'')+(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${dealSlot(p)}</span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
   // the deals need the products' price parts: get them now and fill in only the deal buttons (the search box is not redrawn)
   fillDeals(box);
 }
 // the results are drawn a moment after typing stops (not on every letter), and never in the middle of a word the phone keyboard
 // is still composing: redrawing the page under the keyboard made some phones drop the space that was just typed
-let acT=0;$('q').addEventListener('input',e=>{clearTimeout(acT);if(e.isComposing)return;acT=setTimeout(ac,180)});
+let acT=0;$('q').addEventListener('input',e=>{acNav=false;clearTimeout(acT);if(e.isComposing)return;acT=setTimeout(ac,180)});
 const qx=()=>{$('qx').hidden=!$('q').value};$('q').addEventListener('input',qx);
 $('qx').addEventListener('click',()=>{$('q').value='';qx();$('ac').hidden=true;$('q').focus()});
 $('q').addEventListener('compositionend',()=>{clearTimeout(acT);acT=setTimeout(ac,180)});
 $('q').addEventListener('keydown',e=>{
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('[data-ac]')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!res.length)return;acNav=true;hl=(hl+(e.key==='ArrowDown'?1:-1)+res.length)%res.length;[...$('ac').querySelectorAll('[data-ac]')].forEach((b,i)=>b.classList.toggle('hl',i===hl))}
   if(e.key==='Escape')$('ac').hidden=true;
 });
-$('addf').addEventListener('submit',e=>{e.preventDefault();if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('qx').hidden=true;$('ac').hidden=true}});
+// pressing search (the keyboard's search key) opens every product that matches, with prices; arrows + Enter on a computer still add the marked one
+function openSearch(v){v=(v||'').trim();if(!v)return;if(!D){READY.then(()=>openSearch(v));return}if(D._split&&!D._cat){loadCat(D).then(()=>openSearch(v)).catch(()=>{});return}
+  $('q').value='';$('qx').hidden=true;$('ac').hidden=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  CAT={dep:'all',q:v,n:40,src:'search',sort:st.srt||'cheap'};DEPT=null;$('dlg').hidden=false;drawCatalog()}
+$('addf').addEventListener('submit',e=>{e.preventDefault();if(!acNav){openSearch($('q').value);return}if(hl>=0&&res[hl]){addItem(res[hl].bc);$('q').value='';$('qx').hidden=true;$('ac').hidden=true}});
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-acall]')){e.preventDefault();openSearch($('q').value);return}
   const sq=e.target.closest('[data-sq]');if(sq){e.preventDefault();stepItem(sq.dataset.sq,+sq.dataset.d);return}
   const t=e.target.closest('[data-ac],[data-add],[data-q],[data-del],[data-order],[data-shop]');
   if(!t){if(!e.target.closest('.add'))$('ac').hidden=true;return}
@@ -647,23 +656,37 @@ function drawCatalog(){
       if(!all_){const k=deptOf(i);if((k<0?DEPTS.length:k)!==CAT.dep)continue}
       const r=D.products[i];if(words.length){const t=(r[1]+' '+r[2]+' '+r[0]).replace(/["'׳״`]/g,'');if(!words.every(w=>t.includes(w)))continue}
       const p=prod(i);if(!pass(p)||!carried(i))continue;hits.push([carried(i)*100-r[1].length/10,i])}
-    hits.sort((a,b)=>b[0]-a[0]);const show=hits.slice(0,CAT.n);
-    const title=all_?'כל הקטלוג':[...DEPTS,OTHER][CAT.dep][0];
+    // a search ("חלב") first shows the products that ARE that thing: names that start with the word ("חלב טרי 3%"), then
+    // names with it as a whole word, then at the start of a word; never only because of the maker ("מחלבת"). The rest are one tap away
+    let more=0;if(CAT.src==='search'&&words.length&&!CAT.wide){
+      const es=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),B='(^|[^א-תa-z0-9])[הובלמש]?',E='(?![א-תa-z0-9])';
+      const t1=new RegExp('^[הובלמש]?'+es(words[0])+E,'i'),t2=words.map(w=>new RegExp(B+es(w)+E,'i')),t3=words.map(w=>new RegExp(B+es(w),'i'));
+      const tier=h=>{const n=D.products[h[1]][1].replace(/["'׳״`]/g,'').trim();const all2=t2.every(x=>x.test(n));
+        return t1.test(n)&&all2?1:all2?2:t3.every(x=>x.test(n))?3:4};
+      hits.forEach(h=>h[2]=tier(h));let k=1;while(k<3&&hits.filter(h=>h[2]<=k).length<3)k++;
+      const near=hits.filter(h=>h[2]<=k);
+      if(near.length&&near.length<hits.length){more=hits.length-near.length;hits.length=0;hits.push(...near)}}
+    const cheap=(CAT.sort||'rel')==='cheap';const pr=new Map();hits.forEach(h=>pr.set(h[1],avgPrice(h[1])));
+    hits.sort(cheap?(a,b)=>{const x=pr.get(a[1]),y=pr.get(b[1]);return x==null?(y==null?b[0]-a[0]:1):y==null?-1:x-y||b[0]-a[0]}:(a,b)=>b[0]-a[0]);
+    const show=hits.slice(0,CAT.n);const lo=hits.length>1&&pr.get(hits[0][1])!=null?Math.min(...hits.map(h=>pr.get(h[1])).filter(x=>x!=null)):null;
+    const title=CAT.src==='search'&&CAT.q?'חיפוש: '+CAT.q:all_?'כל הקטלוג':[...DEPTS,OTHER][CAT.dep][0];
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
-      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=avgPrice(i),on=inList.has(p.bc);return `<li>${pim(p.bc)}<span class="nm">${esc(p.n)}<span class="sub">${meta(p)}</span>${dealSlot(p)}</span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
-      ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}</div>`;
+      ${hits.length>1?`<div class="srt" role="group" aria-label="סדר התוצאות"><button type="button" data-cat="sc" class="${cheap?'on':''}" aria-pressed="${cheap}">💰 הכי זול קודם</button><button type="button" data-cat="sr" class="${cheap?'':'on'}" aria-pressed="${!cheap}">הכי מתאים</button></div>`:''}
+      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=pr.get(i),on=inList.has(p.bc),isLo=lo!=null&&a===lo;return `<li${isLo?' class="lo"':''}>${pim(p.bc)}<span class="nm">${isLo?'<span class="lob">הכי זול</span><br>':''}${esc(p.n)}<span class="sub">${meta(p)}</span>${dealSlot(p)}</span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}
+      ${more?`<button type="button" class="catmore" data-cat="w">עוד ${more} מוצרים שהמילה מופיעה בהם</button>`:''}</div>`;
   }
   fillDeals(d);
-  const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
+  const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;CAT.wide=false;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
 }
 $('catbtn').onclick=openCatalog;
 $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.catc'))return;
   if(e.target===$('dlg')){$('dlg').hidden=true;return}
   const t=e.target.closest('[data-cat],[data-catadd]');if(!t)return;e.stopPropagation();
   if(t.dataset.catadd){const n=st.list.length;addItem(t.dataset.catadd);if(st.list.length>=n&&st.list.some(x=>x.bc===t.dataset.catadd)){t.classList.add('on');t.textContent='✓'}return}
-  const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
+  const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';CAT.src=null;drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else if(c==='w'){CAT.wide=true;drawCatalog()}else if(c==='sc'||c==='sr'){CAT.sort=st.srt=c==='sc'?'cheap':'rel';CAT.n=40;save();drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
 $('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await READY;if(D._split)await loadCat(D);st.list=defaultList();all()};
 
 // ---- barcode scan (editing-room request): the exact price of one product in every chain ----
