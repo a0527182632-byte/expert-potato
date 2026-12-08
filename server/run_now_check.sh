@@ -14,11 +14,21 @@ changed(){ # $1 = file name; true once when the file on GitHub changed
   [ -n "$old" ] || [ "$1" = kashrut-now.txt ]   # first check after setup: just remember run-now
 }
 
+# progress report for the kashrut steps (read from the cloud via server-probe.yml)
+{ date '+%F %T'
+  echo "== running:"; ps -eo pid,etime,args | grep -E 'kashrut|run_daily|smartcart_parser' | grep -v grep
+  echo "== kashrut.log:"; tail -25 $DATA/logs/kashrut.log 2>/dev/null
+  echo "== daily.log (kashrut lines):"; grep -E 'kashrut|step failed' $DATA/logs/daily.log 2>/dev/null | tail -10
+  for f in $DATA/kashrut/*debug*.txt; do [ -f "$f" ] && { echo "== $f ($(stat -c %y "$f"))"; tail -c 15000 "$f"; }; done
+  ls -la $DATA/kashrut 2>/dev/null
+} > $DATA/web/kashrut-status.txt 2>&1
+
 if changed run-now.txt; then
   /bin/bash /opt/smartcart/server/run_daily.sh
 else
   # kashrut only; waits for its turn if the daily job is running (its change stays unread until then)
   exec 9>$DATA/run.lock; flock -n 9 || exit 0
+  exec 8>$DATA/kashrut.lock; flock -n 8 || exit 0
   changed kashrut-now.txt || exit 0
   git -C /opt/smartcart pull -q --depth 1
   /bin/bash /opt/smartcart/server/kashrut_all.sh >> $DATA/logs/kashrut.log 2>&1

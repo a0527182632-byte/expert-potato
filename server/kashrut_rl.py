@@ -124,7 +124,7 @@ def discover():
 
 def harvest():
     """Page through the whole online catalog if the API allows paging; else nothing."""
-    out, page, size, total = {}, 0, 100, None
+    out, page, size, total, prev = {}, 0, 100, None, None
     while True:
         st, t = req("/api/catalog", {"store": STORE, "from": page * size, "size": size})
         j = jload(t)
@@ -132,6 +132,13 @@ def harvest():
             log("harvest stop at page", page, "status", st)
             break
         total = j.get("total") or total
+        first = str(j["data"][0].get("barcode"))
+        if first == prev:
+            log("harvest: the site ignores paging (same page again), stop at page", page)
+            break
+        prev = first
+        if page % 20 == 0:
+            log("harvest page", page, "of", (total or 0) // size, "products so far", len(out))
         for it in j["data"]:
             bc = str(it.get("barcode") or "").strip()
             if bc:
