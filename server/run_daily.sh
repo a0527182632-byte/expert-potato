@@ -30,6 +30,7 @@ cd $DATA
      && [ -s $DATA/web.new/index.json ] && [ "$(ls $DATA/web.new/city-*.json | wc -l)" -ge 10 ]; then
     find $DATA/web -maxdepth 1 -name '*.json' -delete
     cp $DATA/web.new/*.json $DATA/web/
+    cp $DATA/kashrut/kashrut.json $DATA/web/ 2>/dev/null   # keep yesterday's kashrut until tonight's is built
     echo "===== $(date '+%F %T') OK, $(ls $DATA/web/city-*.json | wc -l) city files"
   else
     echo "===== $(date '+%F %T') FAILED, yesterday's files stay"
