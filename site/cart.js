@@ -213,10 +213,11 @@
     const search = async (q, n = 15) => { const r = await fetch(base + '/search/results?q=' + encodeURIComponent(q) + '&limit=' + n, { headers: { accept: 'application/json' }, credentials: 'include' });
       if (!r.ok) throw { status: r.status }; return ((await r.json()).results || []).map(norm); };
     const added = new Set();
+    let auth = false, authBusy = false;
     const modal = () => [...document.querySelectorAll('.modal.in,.modal.show')].some(m => m.offsetParent !== null || getComputedStyle(m).display !== 'none');
     return {
       name: 'שופרסל',
-      loggedIn: () => !!document.querySelector('[class*="logout"],a[href*="logout"],.userName,.miglog-user-name') || !/כניסה/.test((document.querySelector('header') || document.body).innerText.slice(0, 600)),
+      loggedIn: () => { if (!authBusy) { authBusy = true; fetch(base + '/authentication/get-status-includes-otp', { credentials: 'include' }).then(r => r.text()).then(t => { auth = /true/.test(t); }).catch(() => {}).finally(() => { authBusy = false; }); } return auth; },
       byBarcodes: async (bcs, progress) => {
         const m = new Map();
         for (let i = 0; i < bcs.length; i++) {
@@ -229,6 +230,8 @@
       },
       search: q => search(q),
       add: async (lines, note) => {
+        // בעמוד הבית של שופרסל שירות המשלוחים של האתר לא נטען; עוברים לעמוד הסופרמרקט, והרשימה ממשיכה שם לבד
+        if (!(window.ACC && ACC.deliveryService)) { location.href = base + '/A'; await new Promise(() => {}); }
         for (const l of lines) {
           // אם האתר מבקש קודם לבחור משלוח או איסוף, מחכים שהמשתמש יבחר בחלון של האתר
           const p = Promise.resolve(miglog.cart.addToCart(l.d.id, l.q, l.d.sm, '', miglog.cart.getDefaultCartContext ? miglog.cart.getDefaultCartContext() : undefined));
