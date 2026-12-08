@@ -691,7 +691,7 @@ function scanRows(d,i,online,kg,city){
   return `<ul class="scl">${G.map(g=>{const pn=parentName(g);return g.map(r=>li(r,pn)).join('')}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
 }
-function scanDlg(html){const d=$('dlg');d.innerHTML=`<div class="dlgc scanc" role="dialog" aria-modal="true" aria-labelledby="scanh"><div class="cathd"><h3 id="scanh">מחיר בכל הרשתות</h3><button type="button" data-scan="x">סגירה</button></div>${html}</div>`;d.hidden=false}
+function scanDlg(html){const d=$('dlg');d.innerHTML=`<div class="dlgc scanc" role="dialog" aria-modal="true" aria-labelledby="scanh"><div class="cathd"><h3 id="scanh">${SCNAME?'השוואת מוצר':'מחיר בכל הרשתות'}</h3><button type="button" data-scan="x">סגירה</button></div>${html}</div>`;d.hidden=false}
 const manualBox=()=>`<form class="scanm" id="scanf"><input id="scanin" inputmode="numeric" autocomplete="off" placeholder="מספר הברקוד" aria-label="מספר הברקוד"><button class="btn" type="submit">חיפוש</button></form>`;
 // one quick position for the scan (the phone usually knows it already); null when not allowed / not found
 function quickPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);let ok=false;const t=setTimeout(()=>{if(!ok)res(null)},12000);
@@ -722,12 +722,12 @@ async function nationwide(vs,onProg){
     chains.push({...e.c,_hi:lo?hi:null,_lowCity:lo?lo.city:'',_n:new Set(e.cells.map(x=>x.city)).size});row.push(lo?lo.v:null)});
   const f=found[0];return {d:{chains,prices:[row],products:[f.d.products[f.i]],city:''},i:0,src:f};
 }
-let SCODE=null,SCAN_DONE=false;
+let SCODE=null,SCAN_DONE=false,SCNAME=null;
 async function scanLookup(code,by){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
   SCODE=code;SCAN_DONE=false;const byLoc=(by||st.scanBy)!=='chain';
-  scanDlg(`<p class="csub">${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
+  scanDlg(`<p class="csub">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
   await READY;await loadBranches();
   let city=st.city,me=null,locNote='';
   if(byLoc){me=await quickPos();
@@ -736,7 +736,7 @@ async function scanLookup(code,by){
   let ds,dn,is,io;
   if(byLoc){[ds,dn]=await Promise.all([cityData(city).catch(()=>null),cityData(ONLINE).catch(()=>null)]);[is,io]=await Promise.all([findIn(ds,vs).catch(()=>null),findIn(dn,vs).catch(()=>null)])}
   else{dn=await cityData(ONLINE).catch(()=>null);io=await findIn(dn,vs).catch(()=>null);
-    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`בודק את המחיר בכל הרשתות… ${Math.round(k/n*100)}%`});
+    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`${SCNAME?'מחפש לפי רשתות: '+SCNAME:'בודק את המחיר בכל הרשתות'}… ${Math.round(k/n*100)}%`});
     if(nw){ds=nw.d;is=0}else is=null}
   const tog=`<div class="mode scmode" role="group" aria-label="סוג התוצאות"><button type="button" data-scan="loc" aria-pressed="${byLoc}">לפי המיקום שלי</button><button type="button" data-scan="chain" aria-pressed="${!byLoc}">לפי רשתות</button></div>`;
   if(is==null&&io==null){SCAN=null;scanDlg(`${tog}<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ${byLoc?'ב'+esc(city):'בארץ'} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
@@ -777,7 +777,7 @@ async function webScan(note){
     const st_=$('scanst');if(st_)st_.innerHTML=window.SmartCartApp?(typeof SmartCartApp.scanBarcode==='function'?'אין גישה למצלמה. אפשר לאשר לאפליקציה שימוש במצלמה ולנסות שוב, או להקליד את המספר שמתחת לברקוד:':'אין גישה למצלמה מתוך האפליקציה. כדי לסרוק צריך להתקין את הגרסה החדשה של האפליקציה. בינתיים אפשר להקליד את המספר שמתחת לברקוד:'):'אין גישה למצלמה (צריך לאשר שימוש במצלמה בדפדפן). אפשר להקליד את המספר שמתחת לברקוד:';
   }
 }
-function openScan(){
+function openScan(){SCNAME=null;
   if(window.SmartCartApp&&typeof SmartCartApp.scanBarcode==='function'){
     window.scBarcode=(code,err)=>{if(code)scanLookup(code);else if(err&&err!=='cancel'){scLog('scan-native-fail',{err});webScan()}};
     try{SmartCartApp.scanBarcode();return}catch(e){}
@@ -786,7 +786,7 @@ function openScan(){
 }
 $('scanbtn').onclick=openScan;
 // "השוואה בין הרשתות" on each product of the list: the same window as a scan, for that product
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmp1]');if(!b)return;e.preventDefault();e.stopPropagation();scLog('cmp1',{bc:b.dataset.cmp1});scanLookup(b.dataset.cmp1,'chain')},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmp1]');if(!b)return;e.preventDefault();e.stopPropagation();scLog('cmp1',{bc:b.dataset.cmp1});const x=st.list&&st.list.find(y=>y.bc===b.dataset.cmp1);SCNAME=x?P(x).n:b.dataset.cmp1;scanLookup(b.dataset.cmp1,'chain')},true);
 $('dlg').addEventListener('submit',e=>{if(e.target.id!=='scanf')return;e.preventDefault();scanLookup($('scanin').value)});
 $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))return;
   if(e.target===$('dlg')){stopCam();$('dlg').hidden=true;return}
