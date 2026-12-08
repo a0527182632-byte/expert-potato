@@ -287,7 +287,7 @@
           let before = cartLabel(d);
           const addB = [...c.querySelectorAll('button')].find(b => /הוספה לסל/.test(lab(b)));
           if (addB) { addB.click(); if (!(await changed(before))) { before = cartLabel(d); addB.click(); if (!(await changed(before))) continue; } }
-          for (let k = 1; k < l.q; k++) { const plus = [...c.querySelectorAll('button')].find(b => lab(b) === 'הוספת כמות'); if (!plus) break; before = cartLabel(d); plus.click(); await changed(before); }
+          for (let k = addB ? 1 : 0; k < l.q; k++) { const plus = [...c.querySelectorAll('button')].find(b => lab(b) === 'הוספת כמות'); if (!plus) break; before = cartLabel(d); plus.click(); await changed(before); }
           await sleep(3000); // לתת לאתר לשמור את העגלה בשרת לפני שעוברים למוצר הבא
         }
         // בודקים בטעינה חדשה של האתר מה באמת נשמר בעגלה
