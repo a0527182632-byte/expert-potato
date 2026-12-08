@@ -77,6 +77,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .items{list-style:none;margin:0;padding:0}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .it .nm{font-weight:500;line-height:1.3}
+.cmp1{border:1px solid var(--blue);background:var(--bluebg);color:var(--blue);border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .it .meta{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
 .badge{font-size:12px;border-radius:6px;padding:1px 6px;font-weight:500;white-space:nowrap}
 .k1{background:var(--bluebg);color:var(--blue)}.k2{background:var(--greenbg);color:var(--green)}.k3{background:var(--green);color:var(--bg)}.k0{background:var(--redbg);color:var(--red)}.kn{background:var(--soft);color:var(--mut)}
@@ -485,7 +486,7 @@ function renderList(){
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
-    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}</div></div>
+    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
     <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
@@ -784,6 +785,8 @@ function openScan(){
   webScan();
 }
 $('scanbtn').onclick=openScan;
+// "השוואה בין הרשתות" on each product of the list: the same window as a scan, for that product
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmp1]');if(!b)return;e.preventDefault();e.stopPropagation();scLog('cmp1',{bc:b.dataset.cmp1});scanLookup(b.dataset.cmp1)},true);
 $('dlg').addEventListener('submit',e=>{if(e.target.id!=='scanf')return;e.preventDefault();scanLookup($('scanin').value)});
 $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))return;
   if(e.target===$('dlg')){stopCam();$('dlg').hidden=true;return}
