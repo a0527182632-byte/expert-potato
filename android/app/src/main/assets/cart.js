@@ -250,7 +250,7 @@
     let f = null;
     const frame = () => { if (!f) { f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:420px;height:800px;border:0;opacity:0'; document.body.appendChild(f); } return f; };
     const cartLabel = d => { const b = [...d.querySelectorAll('button')].find(b => /סל קניות/.test(lab(b))); return b ? lab(b) : ''; };
-    const cardOf = el => { let c = el; while (c && c !== c.ownerDocument.body && !c.querySelector('button')) c = c.parentElement; return c; };
+    const cardOf = el => { let c = el; while (c && c !== c.ownerDocument.body && !([...c.querySelectorAll('button')].some(b => /הוספה לסל|הוספת כמות/.test(lab(b))) && /₪/.test(c.innerText))) c = c.parentElement; return c && c !== c.ownerDocument.body ? c : null; };
     const open = async q => { // טוען את דף החיפוש בחלון הנסתר ומחכה שהתוצאות והעגלה ייטענו
       const fr = frame(); fr.src = '/search?q=' + encodeURIComponent(q) + '&sc=' + Date.now();
       for (let t = 0; t < 60; t++) { await sleep(400); try { const d = fr.contentDocument; const main = d && d.querySelector('main');
@@ -259,7 +259,7 @@
     };
     const cardInfo = (c, bc) => { const a = c.querySelector('a[href^="/product/"]'); const t = c.innerText.split('\n').map(s => s.trim()).filter(Boolean);
       const pi = t.indexOf('₪'); const price = pi >= 0 ? num(String(t[pi + 1]).replace(/,/g, '')) : null;
-      const name = (a && (a.getAttribute('aria-label') || a.innerText.trim())) || t.filter(s => s.length > 6 && !/₪|ל100|מבצע/.test(s))[0] || bc;
+      const name = (pi > 0 && t[pi - 1]) || (a && (a.getAttribute('aria-label') || a.innerText.trim())) || bc;
       return { id: bc, name, weighed: /ק״ג|ק"ג/.test(c.innerText) && /גרם|ק״ג/.test(t.slice(0, 6).join(' ')), step: 1, price, na: false, oos: /אזל|חסר במלאי/.test(c.innerText), raw: { bc } }; };
     const added = new Set();
     return {
@@ -277,7 +277,7 @@
       },
       search: async q => {
         const d = await open(q); if (!d) return [];
-        return [...d.querySelectorAll('main img[src*="/gs1/"]')].map(im => { const bc = (im.src.match(/gs1\/(\d+)\//) || [])[1]; const c = bc && cardOf(im); return c ? cardInfo(c, bc) : null; }).filter(Boolean).slice(0, 15);
+        return [...d.querySelectorAll('main img')].map(im => { const bc = (im.src.match(/\/(\d{8,14})\//) || [])[1]; const c = bc && cardOf(im); return c ? cardInfo(c, bc) : null; }).filter((x, i, arr) => x && arr.findIndex(y => y && y.id === x.id) === i).slice(0, 15);
       },
       add: async lines => {
         for (const l of lines) {
