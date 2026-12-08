@@ -16,13 +16,10 @@ changed(){ # $1 = file name; true once when the file on GitHub changed
 
 if changed run-now.txt; then
   /bin/bash /opt/smartcart/server/run_daily.sh
-elif changed kashrut-now.txt; then
-  exec 8>$DATA/kashrut.lock; flock -n 8 || exit 0
+else
+  # kashrut only; waits for its turn if the daily job is running (its change stays unread until then)
+  exec 9>$DATA/run.lock; flock -n 9 || exit 0
+  changed kashrut-now.txt || exit 0
   git -C /opt/smartcart pull -q --depth 1
-  mkdir -p $DATA/kashrut
-  timeout 3h $DATA/venv/bin/python /opt/smartcart/server/kashrut_rl.py $DATA/kashrut >> $DATA/logs/kashrut.log 2>&1
-  cp $DATA/kashrut/kashrut-debug.txt $DATA/web/ 2>/dev/null
-  [ -s $DATA/kashrut/kashrut-raw.json ] && cp $DATA/kashrut/kashrut-raw.json $DATA/web/
-  timeout 150m $DATA/venv/bin/python /opt/smartcart/server/kashrut_sp.py $DATA/kashrut --minutes 120 >> $DATA/logs/kashrut.log 2>&1
-  cp $DATA/kashrut/kashrut-sp-debug.txt $DATA/kashrut/kashrut-sp.json $DATA/web/ 2>/dev/null
+  /bin/bash /opt/smartcart/server/kashrut_all.sh >> $DATA/logs/kashrut.log 2>&1
 fi
