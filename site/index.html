@@ -727,7 +727,7 @@ async function scanLookup(code,by){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
   SCODE=code;SCAN_DONE=false;const byLoc=(by||st.scanBy)!=='chain';
-  scanDlg(`<p class="csub">${SCNAME?`מחפש לפי מוצר: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
+  scanDlg(`<p class="csub">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
   await READY;await loadBranches();
   let city=st.city,me=null,locNote='';
   if(byLoc){me=await quickPos();
@@ -736,7 +736,7 @@ async function scanLookup(code,by){
   let ds,dn,is,io;
   if(byLoc){[ds,dn]=await Promise.all([cityData(city).catch(()=>null),cityData(ONLINE).catch(()=>null)]);[is,io]=await Promise.all([findIn(ds,vs).catch(()=>null),findIn(dn,vs).catch(()=>null)])}
   else{dn=await cityData(ONLINE).catch(()=>null);io=await findIn(dn,vs).catch(()=>null);
-    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`${SCNAME?'מחפש לפי מוצר: '+SCNAME:'בודק את המחיר בכל הרשתות'}… ${Math.round(k/n*100)}%`});
+    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`${SCNAME?'מחפש לפי רשתות: '+SCNAME:'בודק את המחיר בכל הרשתות'}… ${Math.round(k/n*100)}%`});
     if(nw){ds=nw.d;is=0}else is=null}
   const tog=`<div class="mode scmode" role="group" aria-label="סוג התוצאות"><button type="button" data-scan="loc" aria-pressed="${byLoc}">לפי המיקום שלי</button><button type="button" data-scan="chain" aria-pressed="${!byLoc}">לפי רשתות</button></div>`;
   if(is==null&&io==null){SCAN=null;scanDlg(`${tog}<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ${byLoc?'ב'+esc(city):'בארץ'} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
