@@ -687,7 +687,7 @@ function scanRows(d,i,online,kg,city){
   const parentName=g=>{const m=g.find(r=>!r.sub);if(m)return m.c.name;const all=d.chains.find(c=>String(c.id)===g[0].pid);return all?all.name:(g[0].pid==='7290027600007'?'שופרסל':'')};
   const li=(r,pn)=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
     return `<li class="${isLo(r)?'lo':''}${r.sub?' scsub':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${r.sub&&pn?`<span class="sub" style="display:block;font-size:12px;color:var(--mut)">רשת בת של ${esc(pn)}</span>`:''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${online?'':nearLink(r.c,city)}</span>
-    <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${r.c._hi!=null&&r.c._hi>r.u+0.005?`<small>ב${esc(r.c._lowCity)}</small><small>בערים אחרות עד ${nis(r.c._hi)}</small>`:''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`};
+    <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${r.c._hi!=null&&r.c._hi>r.u+0.005?`<small>בחלק מהסניפים עד ${nis(r.c._hi)}</small>`:''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`};
   return `<ul class="scl">${G.map(g=>{const pn=parentName(g);return g.map(r=>li(r,pn)).join('')}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
 }
@@ -723,10 +723,10 @@ async function nationwide(vs,onProg){
   const f=found[0];return {d:{chains,prices:[row],products:[f.d.products[f.i]],city:''},i:0,src:f};
 }
 let SCODE=null,SCAN_DONE=false;
-async function scanLookup(code){
+async function scanLookup(code,by){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
-  SCODE=code;SCAN_DONE=false;const byLoc=st.scanBy!=='chain';
+  SCODE=code;SCAN_DONE=false;const byLoc=(by||st.scanBy)!=='chain';
   scanDlg(`<p class="csub">${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
   await READY;await loadBranches();
   let city=st.city,me=null,locNote='';
@@ -736,7 +736,7 @@ async function scanLookup(code){
   let ds,dn,is,io;
   if(byLoc){[ds,dn]=await Promise.all([cityData(city).catch(()=>null),cityData(ONLINE).catch(()=>null)]);[is,io]=await Promise.all([findIn(ds,vs).catch(()=>null),findIn(dn,vs).catch(()=>null)])}
   else{dn=await cityData(ONLINE).catch(()=>null);io=await findIn(dn,vs).catch(()=>null);
-    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`בודק את המחיר בכל הארץ… ${k} מתוך ${n} ערים`});
+    const nw=await nationwide(vs,(k,n)=>{const e=document.querySelector('.scanc .csub');if(e&&!SCAN_DONE)e.textContent=`בודק את המחיר בכל הרשתות… ${Math.round(k/n*100)}%`});
     if(nw){ds=nw.d;is=0}else is=null}
   const tog=`<div class="mode scmode" role="group" aria-label="סוג התוצאות"><button type="button" data-scan="loc" aria-pressed="${byLoc}">לפי המיקום שלי</button><button type="button" data-scan="chain" aria-pressed="${!byLoc}">לפי רשתות</button></div>`;
   if(is==null&&io==null){SCAN=null;scanDlg(`${tog}<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ${byLoc?'ב'+esc(city):'בארץ'} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
@@ -744,7 +744,7 @@ async function scanLookup(code){
   const near=byLoc&&me?(is!=null?scanRowsLoc(ds,is,p.kg,me):'<p class="csub">אף רשת באזור שלך לא מוכרת את המוצר.</p>'):(is!=null?scanRows(ds,is,false,p.kg,st.city):'<p class="csub">אף רשת בארץ לא מוכרת את המוצר.</p>');
   scanDlg(`<div class="scanp">${pim(p.bc)}<div><b>${esc(p.n)}</b><div class="csub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)}</div><div style="margin-top:4px">${kb(p)}</div></div></div>
     ${tog}${locNote}
-    <h4>${byLoc?`הסניפים הקרובים אליך (מחירי ${esc(city)})`:'ברשתות בכל הארץ'}</h4>${near}
+    <h4>${byLoc?`הסניפים הקרובים אליך (מחירי ${esc(city)})`:'השוואה בין הרשתות'}</h4>${near}
     <h4>באתרי ההזמנות</h4>${io!=null?scanRows(dn,io,true,p.kg,city):'<p class="csub">אף אתר הזמנות לא מוכר את המוצר.</p>'}
     <p class="csub" style="margin-top:8px">המחיר של כל רשת, בדיוק לפי הקובץ הרשמי שלה${D&&D.generated_at?' מ-'+new Date(D.generated_at).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'}):''}, לפי יחידה אחת. מבצע "X ב-Y" חל רק כשקונים את הכמות שלו.</p>
     <div class="scact"><button class="btn" type="button" data-scan="add"${inList?' disabled':''}>${inList?'✓ כבר ברשימה':'הוספה לרשימה'}</button><button class="btn" type="button" data-scan="again" style="background:var(--soft);color:var(--ink)">סריקה נוספת</button></div>`);
@@ -786,7 +786,7 @@ function openScan(){
 }
 $('scanbtn').onclick=openScan;
 // "השוואה בין הרשתות" on each product of the list: the same window as a scan, for that product
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmp1]');if(!b)return;e.preventDefault();e.stopPropagation();scLog('cmp1',{bc:b.dataset.cmp1});scanLookup(b.dataset.cmp1)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmp1]');if(!b)return;e.preventDefault();e.stopPropagation();scLog('cmp1',{bc:b.dataset.cmp1});scanLookup(b.dataset.cmp1,'chain')},true);
 $('dlg').addEventListener('submit',e=>{if(e.target.id!=='scanf')return;e.preventDefault();scanLookup($('scanin').value)});
 $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))return;
   if(e.target===$('dlg')){stopCam();$('dlg').hidden=true;return}
