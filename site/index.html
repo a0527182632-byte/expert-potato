@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796693979">
+<meta name="smartcart-build" content="1796694332">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -675,6 +675,8 @@ function nearLink(c,city){
   if(bs.length){bs.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});const f=bs.reduce((a,b)=>b.k<a.k?b:a);
     const href=branchNav(c,f);
     return `<span class="scplace"><a class="scnear" href="${esc(href)}" target="_blank" rel="noopener">📍 הסניף הקרוב: ${esc(f.n||c.name)} · ${kmTxt(f.k)}</a>${wazeA(navLinks(c,f))}</span>`}
+  const inCity=chainBranches(c).find(b=>b.t===city);  // no position known: a branch of the chain in that city, by its point
+  if(inCity)return `<span class="scplace"><a class="scnear" href="${esc(branchNav(c,inCity))}" target="_blank" rel="noopener">📍 ${esc(inCity.n||c.name)}</a>${wazeA(navLinks(c,inCity))}</span>`;
   const q=c.name.split(/[\/(]/)[0].trim()+' '+city;
   return `<span class="scplace"><a class="scnear" href="${esc(mapLink(q))}" target="_blank" rel="noopener">📍 מציאת סניף קרוב</a>${wazeA(wazeQ(q))}</span>`;
 }
@@ -924,15 +926,12 @@ function navLinks(c,b){
   return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',wapp:'waze://?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q};
 }
 function branchNav(c,b){return navLinks(c,b).maps}
-// in the phone app the Waze button opens the Waze app itself (waze://), so a filter that blocks waze.com does not matter;
-// if Waze is not installed (nothing opens within 2 s) it goes to Google Maps instead
-// a small Waze button next to a place link (in the app it opens the Waze app, else Google Maps)
-function wazeA(L){const app=!!window.SmartCartApp;return `<a class="nav wz" href="${esc(app?L.wapp:L.waze)}"${app?` data-fb="${esc(L.maps)}"`:''} target="_blank" rel="noopener">וייז</a>`}
+// in the phone app the Waze button opens the Waze app itself (waze://), so a filter that blocks waze.com does not matter.
+// No automatic switch to Google Maps: the app keeps running behind Waze, and the switch opened Maps on top of Waze
+// a small Waze button next to a place link (in the app it opens the Waze app at the branch's point)
+function wazeA(L){const app=!!window.SmartCartApp;return `<a class="nav wz" href="${esc(app?L.wapp:L.waze)}" target="_blank" rel="noopener">וייז</a>`}
 function wazeQ(q){q=encodeURIComponent(q);return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',wapp:'waze://?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q}}
-function navBtns(c,b){const L=navLinks(c,b),app=!!window.SmartCartApp;return `<span class="navs"><a class="nav" href="${esc(app?L.wapp:L.waze)}"${app?` data-fb="${esc(L.maps)}"`:''} target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.nav[data-fb]');if(!a)return;
-  const fb=a.dataset.fb,t0=Date.now();let gone=false;const off=()=>{gone=true};addEventListener('blur',off,{once:true});document.addEventListener('visibilitychange',off,{once:true});
-  setTimeout(()=>{removeEventListener('blur',off);if(!gone&&!document.hidden&&document.hasFocus()&&Date.now()-t0<3500)location.href=fb},2000)});
+function navBtns(c,b){const L=navLinks(c,b),app=!!window.SmartCartApp;return `<span class="navs"><a class="nav" href="${esc(app?L.wapp:L.waze)}" target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
 // the branch in branches.json for a store of the price file (same chain, same store number)
 function storeBranch(c,x){if(!BR||!BR.length)return null;const pid=String(c.id).split('-')[0];return BR.find(b=>b.ci===pid&&String(b.id)===String(x[0]))||null}
 // all branches nationwide with coordinates (branches.json); nearest first, from GPS or the chosen city
