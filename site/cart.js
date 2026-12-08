@@ -230,8 +230,8 @@
       },
       search: q => search(q),
       add: async (lines, note) => {
-        // בעמוד הבית של שופרסל שירות המשלוחים של האתר לא נטען; עוברים לעמוד הסופרמרקט, והרשימה ממשיכה שם לבד
-        if (!(window.ACC && ACC.deliveryService)) { location.href = base + '/A'; await new Promise(() => {}); }
+        // בחלק מהעמודים של שופרסל שירות המשלוחים של האתר לא נטען; עוברים ל-/online/ (שנפתח גם דרך סינון בטלפון), והרשימה ממשיכה שם לבד
+        if (!(window.ACC && ACC.deliveryService)) { location.href = '/online/'; await new Promise(() => {}); }
         for (const l of lines) {
           // אם האתר מבקש קודם לבחור משלוח או איסוף, מחכים שהמשתמש יבחר בחלון של האתר
           const p = Promise.resolve(miglog.cart.addToCart(l.d.id, l.q, l.d.sm, '', miglog.cart.getDefaultCartContext ? miglog.cart.getDefaultCartContext() : undefined));
