@@ -30,6 +30,6 @@ else
   exec 9>$DATA/run.lock; flock -n 9 || exit 0
   exec 8>$DATA/kashrut.lock; flock -n 8 || exit 0
   changed kashrut-now.txt || exit 0
-  git -C /opt/smartcart pull -q --depth 1
+  git -C /opt/smartcart fetch -q --depth 1 origin main && git -C /opt/smartcart reset -q --hard FETCH_HEAD
   /bin/bash /opt/smartcart/server/kashrut_all.sh >> $DATA/logs/kashrut.log 2>&1
 fi

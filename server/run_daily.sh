@@ -4,13 +4,24 @@
 APP=/opt/smartcart
 DATA=/var/lib/smartcart
 LOG=$DATA/logs/daily.log
-exec 9>$DATA/run.lock
-flock -n 9 || { echo "$(date) already running" >> $LOG; exit 0; }
+# one run at a time (the lock stays held across the restart below: fd 9 is inherited)
+if [ -z "$SC_UPDATED" ]; then
+  exec 9>$DATA/run.lock
+  flock -n 9 || { echo "$(date) already running" >> $LOG; exit 0; }
+fi
+# update the code, then start again from the new copy of this file (bash reads a script
+#    while running it, so it must not change under a running script).
+#    A shallow "git pull" refuses new commits ("divergent branches"), so fetch + reset.
+if [ -z "$SC_UPDATED" ]; then
+  { git -C $APP fetch -q --depth 1 origin main && git -C $APP reset -q --hard FETCH_HEAD; } >> $LOG 2>&1 \
+    || echo "$(date '+%F %T') code update failed, using the old code" >> $LOG
+  export SC_UPDATED=1; exec /bin/bash $APP/server/run_daily.sh
+fi
 export PYTHONIOENCODING=utf-8 PYTHONPATH=$APP/server
 cd $DATA
 {
   echo "===== $(date '+%F %T') start"
-  git -C $APP pull -q --depth 1 || echo "code update failed, using the old code"
+  echo "code: $(git -C $APP log -1 --format='%h %cd %s' --date=format:'%F %T')"
   $DATA/venv/bin/pip install -q -r $APP/server/requirements.txt
   procs=1; [ "$(awk '/MemTotal/{print $2}' /proc/meminfo)" -gt 4000000 ] && procs=3
   $DATA/venv/bin/python -m smartcart_parser fetch --keep-days 3 --processes $procs
