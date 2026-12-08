@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1796693563">
+<meta name="smartcart-build" content="1796693979">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -61,6 +61,8 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .scanc h4{margin:12px 0 4px;font-size:15px}
 .scl{margin:0;padding:0;list-style:none}.scl li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}
 .scl .nm{flex:1;min-width:0}.scl .pr{text-align:left;font-weight:700;font-size:17px;white-space:nowrap}.scl .pr small{display:block;font-weight:400;font-size:12px;color:var(--mut)}.scl li.lo .pr{color:var(--green)}
+.scplace{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px}.scplace .scnear{margin-top:0}
+.nav.wz{flex:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:10px;padding:3px 10px;text-decoration:none;font-weight:600;font-size:13px}
 .scnear{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--blue);text-decoration:underline}
 .scl li.scsub{padding-inline-start:18px}
 .scmode{margin:8px 0 4px}
@@ -672,8 +674,9 @@ function nearLink(c,city){
   const o=origin(),bs=o?chainBranches(c):[];const ch=c.name.split(/[\s\/(]/)[0];
   if(bs.length){bs.forEach(b=>{b.k=km(o,['',b.lat,b.lon])});const f=bs.reduce((a,b)=>b.k<a.k?b:a);
     const href=branchNav(c,f);
-    return `<a class="scnear" href="${esc(href)}" target="_blank" rel="noopener">📍 הסניף הקרוב: ${esc(f.n||c.name)} · ${kmTxt(f.k)}</a>`}
-  return `<a class="scnear" href="${esc(mapLink(c.name.split(/[\/(]/)[0].trim()+' '+city))}" target="_blank" rel="noopener">📍 מציאת סניף קרוב</a>`;
+    return `<span class="scplace"><a class="scnear" href="${esc(href)}" target="_blank" rel="noopener">📍 הסניף הקרוב: ${esc(f.n||c.name)} · ${kmTxt(f.k)}</a>${wazeA(navLinks(c,f))}</span>`}
+  const q=c.name.split(/[\/(]/)[0].trim()+' '+city;
+  return `<span class="scplace"><a class="scnear" href="${esc(mapLink(q))}" target="_blank" rel="noopener">📍 מציאת סניף קרוב</a>${wazeA(wazeQ(q))}</span>`;
 }
 // the price list by chain: a sub-chain (id "<parent>-<sub>", e.g. יש / יש חסד of Shufersal) is shown under its parent chain
 function scanRows(d,i,online,kg,city){
@@ -704,7 +707,7 @@ function scanRowsLoc(d,i,kg,me){
   const ok=r=>r.v[2]!==0;const lowest=Math.min(...rows.filter(ok).map(r=>r.u));const isLo=r=>ok(r)&&r.u===lowest;
   rows.sort((a,b)=>(a.f?a.f.k:1e9)-(b.f?b.f.k:1e9)||a.u-b.u);
   return `<ul class="scl">${rows.map(r=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
-    const where=r.f?`<a class="scnear" href="${esc(branchNav(r.c,r.f))}" target="_blank" rel="noopener">📍 ${esc(r.f.n||r.c.name)} · ${kmTxt(r.f.k)} ממך</a>`:nearLink(r.c,d.city||'');
+    const where=r.f?`<span class="scplace"><a class="scnear" href="${esc(branchNav(r.c,r.f))}" target="_blank" rel="noopener">📍 ${esc(r.f.n||r.c.name)} · ${kmTxt(r.f.k)} ממך</a>${wazeA(navLinks(r.c,r.f))}</span>`:nearLink(r.c,d.city||'');
     return `<li class="${isLo(r)?'lo':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${where}</span>
     <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
@@ -923,6 +926,9 @@ function navLinks(c,b){
 function branchNav(c,b){return navLinks(c,b).maps}
 // in the phone app the Waze button opens the Waze app itself (waze://), so a filter that blocks waze.com does not matter;
 // if Waze is not installed (nothing opens within 2 s) it goes to Google Maps instead
+// a small Waze button next to a place link (in the app it opens the Waze app, else Google Maps)
+function wazeA(L){const app=!!window.SmartCartApp;return `<a class="nav wz" href="${esc(app?L.wapp:L.waze)}"${app?` data-fb="${esc(L.maps)}"`:''} target="_blank" rel="noopener">וייז</a>`}
+function wazeQ(q){q=encodeURIComponent(q);return {waze:'https://waze.com/ul?q='+q+'&navigate=yes',wapp:'waze://?q='+q+'&navigate=yes',maps:'https://www.google.com/maps/search/?api=1&query='+q}}
 function navBtns(c,b){const L=navLinks(c,b),app=!!window.SmartCartApp;return `<span class="navs"><a class="nav" href="${esc(app?L.wapp:L.waze)}"${app?` data-fb="${esc(L.maps)}"`:''} target="_blank" rel="noopener">וייז</a><a class="nav" href="${esc(L.maps)}" target="_blank" rel="noopener">מפות</a></span>`}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.nav[data-fb]');if(!a)return;
   const fb=a.dataset.fb,t0=Date.now();let gone=false;const off=()=>{gone=true};addEventListener('blur',off,{once:true});document.addEventListener('visibilitychange',off,{once:true});
