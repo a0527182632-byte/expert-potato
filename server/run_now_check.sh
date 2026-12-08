@@ -23,4 +23,6 @@ elif changed kashrut-now.txt; then
   timeout 3h $DATA/venv/bin/python /opt/smartcart/server/kashrut_rl.py $DATA/kashrut >> $DATA/logs/kashrut.log 2>&1
   cp $DATA/kashrut/kashrut-debug.txt $DATA/web/ 2>/dev/null
   [ -s $DATA/kashrut/kashrut-raw.json ] && cp $DATA/kashrut/kashrut-raw.json $DATA/web/
+  timeout 150m $DATA/venv/bin/python /opt/smartcart/server/kashrut_sp.py $DATA/kashrut --minutes 120 >> $DATA/logs/kashrut.log 2>&1
+  cp $DATA/kashrut/kashrut-sp-debug.txt $DATA/kashrut/kashrut-sp.json $DATA/web/ 2>/dev/null
 fi

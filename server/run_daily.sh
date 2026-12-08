@@ -28,6 +28,8 @@ cd $DATA
   timeout 3h $DATA/venv/bin/python $APP/server/kashrut_rl.py $DATA/kashrut || echo "kashrut step failed"
   cp $DATA/kashrut/kashrut-debug.txt $DATA/web/ 2>/dev/null
   [ -s $DATA/kashrut/kashrut-raw.json ] && cp $DATA/kashrut/kashrut-raw.json $DATA/web/
+  timeout 150m $DATA/venv/bin/python $APP/server/kashrut_sp.py $DATA/kashrut --minutes 120 || echo "kashrut (Self Point) step failed"
+  cp $DATA/kashrut/kashrut-sp-debug.txt $DATA/kashrut/kashrut-sp.json $DATA/web/ 2>/dev/null
   df -h / | tail -1; free -m | sed -n 2,3p
 } >> $LOG 2>&1
 tail -n 400 $LOG > $DATA/web/server-log.txt
