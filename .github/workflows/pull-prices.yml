@@ -26,6 +26,10 @@ jobs:
           for f in $(python3 -c "import json;print(' '.join(c['file'] for c in json.load(open('index.json'))['cities']))"); do
             curl -fsS --retry 3 --max-time 300 "$URL/$f" -o "$f"
           done
+          # kashrut per product (optional; the app shows "לא ידוע" without it)
+          if curl -fsS --retry 3 --max-time 120 "$URL/kashrut.json" -o kashrut.json && python3 -c "import json;json.load(open('kashrut.json'))['p']"; then
+            echo "kashrut.json: $(python3 -c "import json;print(len(json.load(open('kashrut.json'))['p']))") products"
+          else rm -f kashrut.json; echo "no kashrut.json"; fi
           python3 - <<'PY'
           import json, glob
           idx = json.load(open("index.json"))

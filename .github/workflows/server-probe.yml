@@ -32,14 +32,9 @@ jobs:
             echo '```'
             curl -fsS --max-time 30 "$URL/server-log.txt" | tail -60 || echo "no answer"
             echo '```'
-            echo "## kashrut (Rami Levy) debug"
+            echo "## kashrut status (progress)"
             echo '```'
-            curl -fsS --max-time 30 "$URL/kashrut-debug.txt" | head -c 60000 || echo "no kashrut-debug.txt yet"
-            echo; echo "## kashrut (Self Point: Carrefour, Mehadrin Online)"
-            curl -fsS --max-time 30 "$URL/kashrut-sp-debug.txt" | head -c 20000 || echo "no kashrut-sp-debug.txt yet"
-            echo; echo "## kashrut status (progress)"
             curl -fsS --max-time 30 "$URL/kashrut-status.txt" | head -c 60000 || echo "no kashrut-status.txt yet"
-            echo; echo "## kashrut (Shufersal)"
-            curl -fsS --max-time 30 "$URL/kashrut-shufersal-debug.txt" | head -c 30000 || echo "no kashrut-shufersal-debug.txt yet"
+            echo; echo "kashrut.json: $(curl -fsS --max-time 60 "$URL/kashrut.json" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d['p']),'products,',len(d['labels']),'names,',d['date'])" 2>/dev/null || echo none)"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
