@@ -1,0 +1,35 @@
+name: Server probe
+# Run on request by the hourly check agent (the cloud can't reach the server's port 8080 directly).
+# Prints the price server's state, the live site and the APK, and puts them in the run summary.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: server }
+      - name: Probe
+        run: |
+          URL=$(tr -d ' \r\n' < server/server_url.txt)
+          SITE=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          code(){ curl -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 30 "$1" || echo "000"; }
+          {
+            echo "## server $URL"
+            echo "- server-log.txt: $(code "$URL/server-log.txt")"
+            echo "- index.json: $(code "$URL/index.json")"
+            echo "- generated_at on server: $(curl -fsS --max-time 30 "$URL/index.json" | jq -r '.generated_at' 2>/dev/null || echo '?')"
+            echo "## site $SITE"
+            echo "- home: $(code "$SITE/")"
+            echo "- index.json: $(code "$SITE/index.json")"
+            echo "- generated_at on site: $(curl -fsS --max-time 30 "$SITE/index.json" | jq -r '.generated_at' 2>/dev/null || echo '?')"
+            echo "- status.json: $(curl -fsS --max-time 30 "$SITE/status.json" | head -c 600 || echo '?')"
+            echo "- smartcart.apk: $(code "$SITE/smartcart.apk")"
+            echo "## server log (last 60 lines)"
+            echo '```'
+            curl -fsS --max-time 30 "$URL/server-log.txt" | tail -60 || echo "no answer"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
