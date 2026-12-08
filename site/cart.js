@@ -287,8 +287,13 @@
           let before = cartLabel(d);
           const addB = [...c.querySelectorAll('button')].find(b => /הוספה לסל/.test(lab(b)));
           if (addB) { addB.click(); if (!(await changed(before))) { before = cartLabel(d); addB.click(); if (!(await changed(before))) continue; } }
-          added.add(l.d.id);
           for (let k = 1; k < l.q; k++) { const plus = [...c.querySelectorAll('button')].find(b => lab(b) === 'הוספת כמות'); if (!plus) break; before = cartLabel(d); plus.click(); await changed(before); }
+          await sleep(3000); // לתת לאתר לשמור את העגלה בשרת לפני שעוברים למוצר הבא
+        }
+        // בודקים בטעינה חדשה של האתר מה באמת נשמר בעגלה
+        for (const l of lines) {
+          const d = await open(l.d.id); const im = d && d.querySelector(`main img[src*="/${l.d.id}/"],main img[src*="/${l.d.id}_"]`); const c = im && cardOf(im);
+          if (c && [...c.querySelectorAll('button')].some(b => lab(b) === 'הוספת כמות')) added.add(l.d.id);
         }
         if (f) { f.remove(); f = null; }
       },
