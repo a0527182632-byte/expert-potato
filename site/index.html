@@ -486,7 +486,7 @@ function renderList(){
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
-    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואה</button>`:''}</div></div>
+    return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
     <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>P(x).k!=null).length;
