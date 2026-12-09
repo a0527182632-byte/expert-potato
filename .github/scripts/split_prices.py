@@ -7,7 +7,7 @@ For data/city-N.json it writes, next to it (the original file stays as it is):
                           whose crc32 % SHARDS == K. The app downloads only the shards of the
                           products in the user's list, so prices show in about a second.
   data/city-N/cat.json    every product (same rows as the original) plus, per product, how many
-                          chains sell it and the average price: used for search and the catalog,
+                          chains sell it, the average and the cheapest price: used for search and the catalog,
                           downloaded in the background.
 and adds "split": SHARDS to that city in data/index.json. A check at the end makes sure every
 product of every city is in exactly one shard and in the catalog, with the same data.
@@ -44,7 +44,7 @@ for e in idx['cities']:
     stats = []
     for row in X:
         v = [unit(c) for c in row if c]
-        stats.append([len(v), round(sum(v) / len(v), 2) if v else None])
+        stats.append([len(v), round(sum(v) / len(v), 2) if v else None, min(v) if v else None])
     dump({**meta, 'products': P, 'stats': stats}, os.path.join(out, 'cat.json'))
     shards = [{} for _ in range(SHARDS)]
     for p, x in zip(P, X):

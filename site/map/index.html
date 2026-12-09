@@ -171,12 +171,19 @@ const ICON = {
   meta:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/>',
   yesh:'<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
   editing:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
-  places:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'
+  places:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  server:'<rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/>',
+  pull:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  watch:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  scan:'<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>',
+  offline:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 9.5a3 3 0 0 1 4 0M9 7.5a5.5 5.5 0 0 1 6 0"/><path d="M5 4l14 16"/>',
+  photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>',
+  nav:'<path d="M3 11l18-8-8 18-2-8z"/>'
 };
-const KIND = {you:'אצלך', claude:'Claude', gh:'GitHub', google:'Google · חיצוני', ext:'חיצוני'};
+const KIND = {you:'אצלך', cloud:'השרת שלך · Oracle', claude:'Claude', gh:'GitHub', google:'Google · חיצוני', ext:'חיצוני'};
 
 const CHAINS = [
-  {n:'רמי לוי', h:'www.rami-levy.co.il', k:'ok', note:'מילוי עגלה בנוי. תוקן באפליקציה ב-2.12, מחכה לבדיקה שלך.'},
+  {n:'רמי לוי', h:'www.rami-levy.co.il', k:'ok', note:'מילוי עגלה בנוי ועובד.'},
   {n:'מהדרין אונליין', h:'www.mehadrinonline.co.il', k:'warn', note:'האתר חוסם הוספה אוטומטית. אפשר לשמור את המחירים מהאתר להשוואה.'},
   {n:'אקספרס מהדרין', h:'www.expressmehadrin.co.il', k:'warn', note:'בנוי כמו מהדרין אונליין, עוד לא נבדק.'},
   {n:'חצי חינם', h:'shop.hazi-hinam.co.il', k:'ok', note:'מילוי עגלה בנוי.'},
@@ -189,109 +196,164 @@ const PORTALS = [
   {n:'פורטל Cerberus (רמי לוי, יוחננוף, אושר עד ועוד)', h:'url.publishedprices.co.il'},
   {n:'פורטל המחירים של שופרסל', h:'prices.shufersal.co.il'}
 ];
+// where product photos come from, in the order the app tries them
+const PHOTOS = [
+  {n:'רמי לוי (תמונות לפי ברקוד)', h:'img.rami-levy.co.il'},
+  {n:'Pricez', h:'m.pricez.co.il'},
+  {n:'Open Food Facts', h:'world.openfoodfacts.org'}
+];
+const NAVS = [
+  {n:'וייז', h:'waze.com'},
+  {n:'מפות Google', h:'www.google.com'}
+];
+const SERVER_URL = 'http://151.145.91.32:8080';
+// the date the hand-written "known" notes were last checked
+const KNOWN_AT = '8.12';
 
-// blocks. k: kind. d/p: centre in desktop (1500x880) and phone (620x1330) layouts
+// blocks. k: kind. d/p: centre in desktop (1500x870) and phone (620x1990) layouts
 const B = {
-  portals:{t:'פורטלי מחירים', k:'ext', d:[1340,100], p:[455,90],
+  portals:{t:'פורטלי מחירים', k:'ext', d:[1340,90], p:[455,90],
     what:'האתרים שבהם הרשתות מפרסמות כל יום את כל המחירים והמבצעים, לפי חוק שקיפות המחירים.',
     where:'url.publishedprices.co.il, prices.shufersal.co.il ופורטלים של שאר הרשתות.',
-    known:['פתוחים רק מכתובת בישראל, לכן ההורדה רצה מהמחשב שלך.','הכניסה של Cerberus דרך FTP נכשלת (504); ההורדה עוברת דרך אתר הפורטל.']},
-  pc:{t:'המחשב שלך', k:'you', d:[1050,100], p:[165,90],
-    what:'כל בוקר ב-07:00 מוריד את קבצי המחירים, מכניס למאגר מקומי ומכין קובץ מחירים לכל עיר.',
+    known:['פתוחים רק מכתובת בישראל, לכן ההורדה רצה מהשרת בירושלים (ובגיבוי מהמחשב שלך).','הכניסה של Cerberus דרך FTP נכשלת (504); ההורדה עוברת דרך אתר הפורטל.']},
+  server:{t:'שרת המחירים', k:'cloud', d:[1050,90], p:[165,90],
+    what:'מחשב בענן של Oracle בירושלים, שלך. כל בוקר ב-06:30 מוריד את כל קבצי המחירים, בונה קובץ מחירים לכל עיר ומגיש אותם לקריאה בלבד.',
+    where:`smartcart-server, ${SERVER_URL} (היומן: /server-log.txt). מוגדר ב-server/setup.sh במאגר.`,
+    known:['הופעל ב-7.12. הריצה הראשונה לקחה כ-50 דקות ובנתה 36 ערים.','אפשר להריץ אותו מחדש: Claude משנה את server/run-now.txt, והשרת רץ תוך 10 דקות.','המפה לא יכולה לפנות לשרת ישירות (הוא http והאתר https), לכן GitHub בודק אותו בשבילה כל חצי שעה.']},
+  pull:{t:'משיכת מחירים', k:'gh', d:[760,90], p:[165,255],
+    what:'בדיקה אוטומטית ב-GitHub שמורידה את קבצי המחירים מהשרת. אם הם חדשים ממה שבאתר, היא שומרת אותם בענף data ומפעילה פרסום.',
+    where:'GitHub Actions: Prices from the Jerusalem server (pull-prices.yml).',
+    known:['רצה כל שעה בבוקר ובצהריים (06:25 עד 16:25 בחורף).','בלי סיסמאות: השרת רק מגיש קבצים, GitHub הוא שמושך.']},
+  pc:{t:'המחשב שלך', k:'you', d:[1340,260], p:[455,255],
+    what:'גיבוי: כל בוקר ב-07:00 מוריד את קבצי המחירים ומכין קובץ מחירים לכל עיר, למקרה שהשרת נפל.',
     where:'C:\\Users\\USER\\Documents\\smartcart-parser, משימה "SmartCart daily prices".',
-    known:['הסינון אצלך חוסם את github.com, לכן המחשב לא מעלה בעצמו.','את המחשב עצמו אי אפשר לראות מכאן; המצב נלמד מזמן הקובץ.']},
-  upload:{t:'העלאת מחירים', k:'claude', d:[760,100], p:[165,255],
-    what:'משימה מתוזמנת של Claude קוראת את קבצי המחירים מהמחשב שלך ומעלה אותם לענף data במאגר.',
-    where:'משימה "SmartCart העלאת מחירים יומית" (09:13, 12:13, 17:13 שעון ישראל).',
-    known:['עובדת רק כשהמחשב דלוק ומחובר לאפליקציית Claude.']},
-  meta:{t:'WhatsApp', k:'ext', d:[1340,300], p:[455,1245],
-    what:'השירות הרשמי של וואטסאפ לעסקים, שדרכו הבוט אמור לקבל ולשלוח הודעות. החיבור מהאינטרנט למחשב עובר דרך ngrok.',
-    where:'Meta WhatsApp Cloud API, כתובת ngrok קבועה.', known:['ההרשמה כמפתח ב-Meta נחסמה; ניסיון חוזר ב-5.12.']},
-  bot:{t:'בוט וואטסאפ', k:'you', d:[1050,300], p:[455,1080],
-    what:'תוכנה במחשב שלך שמבינה הודעות כמו "תוסיף חלב", שומרת רשימה משותפת ועונה מה הכי זול.',
-    where:'smartcart_bot במחשב, רשימות ב-data\\bot_lists.db.', known:['עוד לא מחובר לוואטסאפ, ולכן לא פעיל.','הרשימה שלו נפרדת מהרשימה באפליקציה.']},
-  repo:{t:'מאגר הקוד', k:'gh', d:[760,300], p:[165,420],
-    what:'המקום שבו שמור כל הקוד של האתר והאפליקציה (ענף main) והמחירים (ענף data).',
+    known:['מאז 7.12 זה רק גיבוי. השרת בירושלים הוא הדרך הרגילה.','הסינון אצלך חוסם את github.com, לכן המחשב לא מעלה בעצמו.','את המחשב עצמו אי אפשר לראות מכאן.']},
+  upload:{t:'גיבוי מהמחשב', k:'claude', d:[1050,260], p:[455,420],
+    what:'משימה מתוזמנת של Claude: אם עד 11:13 אין באתר מחירים של היום, היא מעלה את המחירים מהמחשב שלך לענף data.',
+    where:'משימה "SmartCart גיבוי מחירים (רק אם השרת נפל)", פעם ביום, א׳ עד ו׳.',
+    known:['אם המחירים של היום כבר באתר, היא עוצרת ולא עושה כלום.','עובדת רק כשהמחשב דלוק ומחובר לאפליקציית Claude.']},
+  watch:{t:'התראת שרת', k:'gh', d:[470,260], p:[455,585],
+    what:'בדיקה כל בוקר בערך ב-09:47 (לא בשבת): אם אין באתר מחירים של היום, נפתחת התראה ב-GitHub שמגיעה אליך במייל ובטלפון. כשהמחירים חוזרים היא נסגרת לבד.',
+    where:'GitHub Actions: Price server watch (server-watch.yml), התראה עם התווית server-down.',
+    known:['ההתראה כוללת את סוף היומן של השרת, כדי לדעת מה קרה.']},
+  repo:{t:'מאגר הקוד', k:'gh', d:[760,260], p:[165,420],
+    what:'המקום שבו שמור כל הקוד של האתר, האפליקציה והשרת (ענף main) והמחירים (ענף data).',
     where:'github.com/a0527182632-byte/expert-potato', known:[]},
-  firebase:{t:'Firebase', k:'google', d:[470,300], p:[455,750],
-    what:'מסד הנתונים של Google ששומר את הרשימה שלך, כדי שאותה רשימה תופיע באתר ובטלפון.',
-    where:'פרויקט smartcart-39c30, אוסף users לפי החשבון שלך.', known:[]},
-  gauth:{t:'כניסת Google', k:'google', d:[180,300], p:[455,915],
-    what:'מסך הכניסה של Google. מחזיר אסימון כניסה שמזהה אותך, בלי סיסמה שעוברת דרך SmartCart.',
-    where:'accounts.google.com; בטלפון דרך מנהל החשבונות של אנדרואיד.', known:['Google לא מרשה להיכנס איתו בתוך אתרי הרשתות שבאפליקציה.']},
-  yesh:{t:'קטלוג יש חסד', k:'ext', d:[1340,470], p:[455,255],
-    what:'קובץ הקטלוג של יש חסד סניף 300 ששלחת. ממנו נבנתה רשימת המוצרים שמסומנים מהדרין.',
-    where:'נשמר באתר כ-kosher-extra.json.', known:['זה קובץ חד פעמי; הוא לא מתעדכן לבד.']},
-  editing:{t:'Claude: שינויים', k:'claude', d:[1050,470], p:[455,420],
+  editing:{t:'Claude: שינויים', k:'claude', d:[1050,430], p:[455,750],
     what:'כל שינוי שאתה מבקש (בצ\'אט, בחדר העריכה או בכפתור העיפרון) Claude כותב בקוד ומעלה כשינוי למאגר.',
     where:'חדר העריכה ב-Claude, הצ\'אט של הפרויקט.', known:['אין סימן חי שאפשר לקרוא מכאן.']},
-  actions:{t:'בנייה ופרסום', k:'gh', d:[760,470], p:[165,585],
+  yesh:{t:'קטלוג יש חסד', k:'ext', d:[1340,430], p:[455,915],
+    what:'קובץ הקטלוג של יש חסד סניף 300 ששלחת. ממנו נבנתה רשימת המוצרים שמסומנים מהדרין.',
+    where:'נשמר באתר כ-kosher-extra.json.', known:['זה קובץ חד פעמי; הוא לא מתעדכן לבד.']},
+  places:{t:'מיקום סניפים', k:'ext', d:[1340,600], p:[455,1080],
+    what:'Google Places ו-OpenStreetMap, שמהם נלקח המיקום של כל סניף. מזה האפליקציה מוצאת את הסניף הקרוב ופותחת ניווט.',
+    where:'נשמר באתר כ-branches.json.', known:['ב-7.12 תוקנו כ-120 סניפים ש-Google שם על סניף אחר של אותה רשת; הם מוקמו מחדש לפי הכתובת.','נוספו סניפי סופר ספיר באלעד (83, 261).','70 סניפים עדיין בלי נקודה בטוחה: הניווט אליהם הולך לפי כתובת הרחוב.']},
+  actions:{t:'בנייה ופרסום', k:'gh', d:[760,430], p:[165,585],
     what:'מכונות של GitHub שמרכיבות את האתר, בונות את האפליקציה ובודקות את המצב לבד.',
     where:'GitHub Actions: Publish site, Build Android app, System map status.', known:[]},
-  pages:{t:'האתר', k:'gh', d:[470,470], p:[165,750],
+  pages:{t:'האתר', k:'gh', d:[470,430], p:[165,750],
     what:'השרת של GitHub שמגיש את האתר, קבצי המחירים, סקריפט מילוי העגלה וקובץ האפליקציה.',
     where:'a0527182632-byte.github.io/expert-potato', known:['github.io פתוח אצלך גם כש-github.com חסום.']},
-  app:{t:'האפליקציה שלך', k:'you', d:[180,470], p:[165,915],
-    what:'מה שאתה פותח בטלפון או במחשב: הרשימה, ההשוואה והמחירים. האפליקציה בטלפון טוענת את האתר.',
-    where:'אפליקציית SmartCart באנדרואיד, או האתר בדפדפן.', known:[]},
-  places:{t:'מיקום סניפים', k:'ext', d:[1340,640], p:[455,585],
-    what:'Google Places ו-OpenStreetMap, שמהם נלקח המיקום המדויק של כל סניף.',
-    where:'הורץ פעם אחת מהמחשב שלך; נשמר באתר כ-branches.json.', known:['902 מתוך 930 סניפים קיבלו מיקום מדויק.','מפתח Google מחקת; זה לא רץ שוב לבד.']},
-  cart:{t:'מילוי עגלה', k:'you', d:[180,640], p:[165,1080],
+  gauth:{t:'כניסת Google', k:'google', d:[180,260], p:[455,1245],
+    what:'מסך הכניסה של Google. מחזיר אסימון כניסה שמזהה אותך, בלי סיסמה שעוברת דרך SmartCart.',
+    where:'accounts.google.com; בטלפון דרך מנהל החשבונות של אנדרואיד.', known:['Google לא מרשה להיכנס איתו בתוך אתרי הרשתות שבאפליקציה.']},
+  firebase:{t:'Firebase', k:'google', d:[180,430], p:[455,1410],
+    what:'מסד הנתונים של Google ששומר את הרשימה שלך, כדי שאותה רשימה תופיע באתר ובטלפון.',
+    where:'פרויקט smartcart-39c30, אוסף users לפי החשבון שלך.', known:['מאז 7.12: כשהאפליקציה נפתחת בלי קליטה היא לא מוחקת יותר את הרשימה בחשבון.']},
+  app:{t:'האפליקציה שלך', k:'you', d:[470,600], p:[165,915],
+    what:'מה שאתה פותח בטלפון או במחשב: הרשימה, ההשוואה, המחירים, הסריקה והניווט. האפליקציה בטלפון טוענת את האתר.',
+    where:'אפליקציית SmartCart באנדרואיד, או האתר בדפדפן.', known:['אחרי יותר מדקה ברקע האפליקציה חוזרת לבד למסך הרשימה.']},
+  offline:{t:'בלי קליטה', k:'you', d:[180,600], p:[165,1080],
+    what:'מה שנשמר בתוך הטלפון או הדפדפן: הדף עצמו, כל המחירים של העיר שבחרת, וגיבוי של הרשימה. ככה הרשימה נפתחת ועובדת גם בלי אינטרנט.',
+    where:'sw.js (זיכרון הדפדפן) ו-localStorage במכשיר.', known:['אם הרשימה נעלמה, מופיע קישור "להחזיר את הרשימה הקודמת" מהגיבוי שבמכשיר.','תמונות המוצרים לא נשמרות לבלי קליטה (רק מה שהדפדפן זוכר לבד).']},
+  cart:{t:'מילוי עגלה', k:'you', d:[760,600], p:[165,1245],
     what:'כשאתה לוחץ "הזמן", נפתח אתר הרשת, אתה נכנס לחשבון, והסקריפט מוסיף את המוצרים. התשלום תמיד אצלך.',
     where:'cart.js מהאתר, בתוך האפליקציה או בתוסף כרום במחשב.', known:CHAINS.map(c => `${c.n}: ${c.note}`)},
-  shops:{t:'אתרי הקניות', k:'ext', d:[180,800], p:[165,1245],
+  shops:{t:'אתרי הקניות', k:'ext', d:[1050,600], p:[165,1410],
     what:'אתרי הקנייה של הרשתות, שאליהם מתמלאת העגלה. הבדיקה כאן היא האם האתר נפתח מהמכשיר שעליו פתוחה המפה.',
-    where:CHAINS.map(c => c.h).join(', '), known:[]}
+    where:CHAINS.map(c => c.h).join(', '), known:[]},
+  scan:{t:'סריקה והשוואה', k:'you', d:[470,770], p:[165,1575],
+    what:'סורקים ברקוד (או לוחצים "⚖️ השוואת מוצר" ברשימה) ורואים את המחיר המדויק של המוצר בכל רשת: לפי המיקום שלך (הסניף הקרוב קודם) או לפי רשתות בכל הארץ.',
+    where:'בטלפון: הסורק של Google בתוך האפליקציה (בלי הרשאת מצלמה). בדפדפן: מצלמה, עם zxing כגיבוי.',
+    known:['"לפי רשתות": המחיר הזול של כל רשת בכל הארץ, ו"בחלק מהסניפים עד X" כשיש הבדלים.','המחיר הוא של סניף ההשוואה של הרשת בעיר, לא של כל סניף בנפרד.','אפליקציות ישנות (לפני 6.12) מקבלות רק הקלדת ברקוד.']},
+  photos:{t:'תמונות מוצרים', k:'ext', d:[180,770], p:[455,1575],
+    what:'תמונה לכל מוצר לפי הברקוד. האפליקציה מנסה לפי הסדר: רמי לוי, Pricez, Open Food Facts. המוצרים שאין להם תמונה נזכרים כדי לא לנסות שוב.',
+    where:PHOTOS.map(p => p.h).join(', '), known:['בבדיקה ב-7.12: 30 מתוך 30 מוצרים נפוצים קיבלו תמונה, 19 מתוך 30 מוצרים אקראיים.','התמונות נטענות ישר מהאתרים האלה, לא נשמרות אצלנו.']},
+  nav:{t:'ניווט לסניף', k:'ext', d:[760,770], p:[165,1740],
+    what:'ליד כל סניף יש שני כפתורים, "וייז" ו"מפות", שפותחים ניווט לנקודה של הסניף.',
+    where:'אפליקציית וייז בטלפון (באתר: waze.com), Google Maps.', known:['סניף בלי נקודה בטוחה נפתח לפי הכתובת שלו.','באפליקציה כפתור "וייז" פותח ישר את אפליקציית וייז, כך ש-waze.com חסום לא מפריע. בלי וייז בטלפון נפתחות מפות Google.']},
+  bot:{t:'בוט וואטסאפ', k:'you', d:[1050,770], p:[455,1740],
+    what:'תוכנה במחשב שלך שמבינה הודעות כמו "תוסיף חלב", שומרת רשימה משותפת ועונה מה הכי זול. קוראת את קבצי המחירים מהמחשב.',
+    where:'smartcart_bot במחשב, רשימות ב-data\\bot_lists.db.', known:['עוד לא מחובר לוואטסאפ, ולכן לא פעיל.','הרשימה שלו נפרדת מהרשימה באפליקציה.']},
+  meta:{t:'WhatsApp', k:'ext', d:[1340,770], p:[455,1905],
+    what:'השירות הרשמי של וואטסאפ לעסקים, שדרכו הבוט אמור לקבל ולשלוח הודעות. החיבור מהאינטרנט למחשב עובר דרך ngrok.',
+    where:'Meta WhatsApp Cloud API, כתובת ngrok קבועה.', known:['ההרשמה כמפתח ב-Meta נחסמה; עוד לא נוסה שוב.']}
 };
 
-// connections: what exactly goes through each line
+// connections: what exactly goes through each line. oa/ob: nudge an end (desktop) so lines don't meet in one point
 const E = [
-  {a:'portals', b:'pc', lab:'קבצי מחירים', what:'קבצי Stores, PriceFull ו-PromoFull (XML דחוס) של כל רשת: כל הסניפים, כל המוצרים לפי ברקוד, מחירים ומבצעים.', how:'הורדה מהאינטרנט בישראל', when:'כל בוקר 07:00'},
-  {a:'pc', b:'upload', lab:'מחירים לפי עיר', what:'index.json ועוד קובץ city-N.json לכל עיר (33 קבצים, כ-165MB): לכל מוצר ורשת מחיר חציוני, מבצע זול, מספר סניפים.', how:'Claude קורא את התיקייה data\\web במחשב, קובץ אחד בכל פעם', when:'09:13, 12:13, 17:13'},
-  {a:'upload', b:'repo', lab:'ענף data', what:'אותם קבצי מחירים, כגרסה חדשה בענף data.', how:'שמירה (commit) מ-Claude, ואחריה הפעלת הפרסום', when:'אחרי כל העלאה'},
-  {a:'pc', b:'bot', ph:false, lab:'מחירים מקומיים', what:'הבוט קורא את אותם קבצי city-N.json ישירות מהדיסק.', how:'קריאת קבצים במחשב', when:'בכל הודעה'},
-  {a:'bot', b:'meta', lab:'הודעות', two:true, what:'הודעות וואטסאפ נכנסות ותשובות יוצאות.', how:'ngrok מעביר את הבקשות מהאינטרנט למחשב', when:'לא פעיל עדיין'},
+  {a:'portals', b:'server', lab:'קבצי מחירים', what:'קבצי Stores, PriceFull ו-PromoFull (XML דחוס) של כל רשת: כל הסניפים, כל המוצרים לפי ברקוד, מחירים ומבצעים.', how:'הורדה מהשרת בירושלים (כתובת ישראלית)', when:'כל בוקר 06:30'},
+  {a:'server', b:'pull', lab:'מחירים לפי עיר', what:'index.json ועוד קובץ city-N.json לכל עיר: לכל מוצר ורשת מחיר מדויק של סניף ההשוואה, מבצעים לפי כמות ודמי משלוח.', how:'GitHub מוריד מהשרת (http, פורט 8080, קריאה בלבד)', when:'כל שעה בבוקר, עד שיש מחירים חדשים'},
+  {a:'pull', b:'repo', lab:'ענף data', what:'קבצי המחירים החדשים, כגרסה חדשה בענף data ("prices … (Jerusalem server)").', how:'שמירה (commit) מ-GitHub, ואחריה הפעלת הפרסום', when:'רק כשיש מחירים חדשים יותר'},
+  {a:'portals', b:'pc', lab:'גיבוי', what:'אותם קבצי מחירים, במחשב שלך.', how:'הורדה מהאינטרנט בישראל', when:'כל בוקר 07:00'},
+  {a:'pc', b:'upload', lab:'מחירים לפי עיר', what:'index.json וקבצי city-N.json מהמחשב שלך.', how:'Claude קורא את התיקייה data\\web במחשב, קובץ אחד בכל פעם', when:'11:13, רק אם השרת לא העלה היום'},
+  {a:'upload', b:'repo', lab:'ענף data', what:'אותם קבצי מחירים, כגרסה חדשה בענף data.', how:'שמירה (commit) מ-Claude, ואחריה הפעלת הפרסום', when:'רק כשהשרת נפל'},
+  {a:'repo', b:'watch', lab:'יש מחירים של היום?', what:'תאריך המחירים בענף data, וסוף היומן של השרת. אם אין מחירים של היום: התראה במייל ובטלפון שלך.', how:'GitHub Actions, התראה (issue) עם התווית server-down', when:'כל בוקר ~09:47, א׳ עד ו׳'},
   {a:'yesh', b:'editing', lab:'קובץ קטלוג', what:'קובץ הקטלוג ששלחת (7,852 ברקודים).', how:'שלחת ל-Claude בצ\'אט', when:'פעם אחת, 2.12'},
-  {a:'places', b:'editing', lab:'מיקומים', what:'קו רוחב וקו אורך לכל סניף, לפי הכתובת שבקובץ Stores.', how:'סקריפט שרץ במחשב שלך, Claude שמר את התוצאה', when:'פעם אחת, 2.12'},
-  {a:'editing', b:'repo', lab:'קוד', what:'שינויי קוד באתר, באפליקציה ובסקריפט העגלה, וגם kosher-extra.json ו-branches.json.', how:'שינוי (PR) שאתה מאשר, ואז מיזוג לענף main', when:'כשאתה מבקש שינוי'},
+  {a:'places', b:'editing', lab:'מיקומים', what:'קו רוחב וקו אורך לכל סניף, לפי הכתובת שבקובץ Stores.', how:'Google Places ב-2.12; תיקון לפי כתובת מ-OpenStreetMap ב-7.12', when:'כשמתקנים סניפים'},
+  {a:'editing', b:'repo', ob:[60, 0], lab:'קוד', what:'שינויי קוד באתר, באפליקציה, בשרת ובסקריפט העגלה, וגם kosher-extra.json ו-branches.json.', how:'שינוי (PR) שאתה מאשר, ואז מיזוג לענף main', when:'כשאתה מבקש שינוי'},
   {a:'repo', b:'actions', lab:'כל שינוי מפעיל', what:'כל עדכון ב-main או ב-data מפעיל פרסום; שינוי בקוד האפליקציה מפעיל בנייה; בדיקת מצב רצה כל חצי שעה.', how:'GitHub Actions', when:'אוטומטי'},
-  {a:'actions', b:'pages', lab:'אתר מורכב', what:'האתר (index.html), תיקיית data עם המחירים, cart.js, branches.json, kosher-extra.json, smartcart.apk, status.json והמפה הזו.', how:'דחיפה לענף gh-pages', when:'אחרי כל פרסום'},
-  {a:'pages', b:'app', lab:'דף ומחירים', what:'הדף עצמו, ואחר כך רק קבצי המחירים של העיר שבחרת, הסניפים ורשימת המהדרין.', how:'הורדה בכל פתיחה (בטלפון: לפי חותמת גרסה)', when:'בכל פתיחה'},
-  {a:'app', b:'gauth', lab:'כניסה', two:true, what:'בקשת כניסה יוצאת; חוזר אסימון כניסה (לא סיסמה).', how:'חלון Google באתר, מנהל החשבונות בטלפון', when:'בכניסה'},
-  {a:'gauth', b:'firebase', lab:'אסימון', what:'האסימון מ-Google עובר ל-Firebase, שמזהה אותך לפי מספר חשבון.', how:'Firebase Auth', when:'בכניסה'},
-  {a:'app', b:'firebase', lab:'הרשימה שלך', two:true, what:'הרשימה, הכמויות, רמת הכשרות, המצב (חנות/אונליין), העיר ומיקום הבית. לא המיקום מה-GPS.', how:'Firestore, מסמך users/החשבון שלך', when:'בכל שמירה ובכל פתיחה'},
+  {a:'actions', b:'pages', lab:'אתר מורכב', what:'האתר (index.html, sw.js), תיקיית data עם המחירים (מחולקים לחלקים קטנים), cart.js, branches.json, kosher-extra.json, smartcart.apk, status.json והמפה הזו.', how:'דחיפה לענף gh-pages', when:'אחרי כל פרסום'},
+  {a:'pages', b:'app', lab:'דף ומחירים', what:'הדף עצמו, ואחר כך רק חלקי המחירים של המוצרים שברשימה בעיר שבחרת, הסניפים, רשימת המהדרין, ו-cart.js בהזמנה.', how:'הורדה בכל פתיחה (המחירים פעם אחת לכל יום)', when:'בכל פתיחה'},
+  {a:'gauth', b:'firebase', lab:'כניסה', two:true, what:'בקשת כניסה יוצאת; חוזר אסימון כניסה (לא סיסמה), ש-Firebase מזהה אותך לפיו.', how:'חלון Google באתר, מנהל החשבונות בטלפון', when:'בכניסה'},
+  {a:'app', b:'firebase', oa:[-70, 0], lab:'הרשימה שלך', two:true, what:'הרשימה, הכמויות, רמת הכשרות, המצב (חנות/אונליין), העיר ומיקום הבית. לא המיקום מה-GPS.', how:'Firestore, מסמך users/החשבון שלך', when:'בכל שמירה ובכל פתיחה'},
+  {a:'offline', b:'app', lab:'בלי קליטה', two:true, what:'יוצא לטלפון: הדף, כל חלקי המחירים של העיר שלך, גיבוי של הרשימה. חוזר כשאין קליטה: הדף והמחירים מהזיכרון, והרשימה מהגיבוי.', how:'sw.js ו-localStorage במכשיר', when:'פעם אחת לכל יום מחירים; בכל פתיחה בלי אינטרנט'},
   {a:'app', b:'cart', lab:'הזמנה', what:'רשימת ברקודים, שמות וכמויות של הרשת שבחרת (#smartcart= בכתובת).', how:'נפתח בתוך האפליקציה או בדפדפן עם התוסף', when:'בלחיצה על הזמן'},
-  {a:'pages', b:'cart', ph:false, lab:'cart.js', what:'סקריפט מילוי העגלה, הגרסה העדכנית.', how:'האפליקציה מורידה אותו בכל הזמנה', when:'בכל הזמנה'},
-  {a:'cart', b:'shops', lab:'מוצרים לעגלה', two:true, what:'יוצא: חיפוש לפי ברקוד והוספה לעגלה. חוזר: מחירים שנשמרו מהאתר (#shopprices=) להשוואה.', how:'השירותים של האתר עצמו, בחשבון שלך', when:'בכל הזמנה'}
+  {a:'cart', b:'shops', lab:'מוצרים לעגלה', two:true, what:'יוצא: חיפוש לפי ברקוד והוספה לעגלה. חוזר: מחירים שנשמרו מהאתר (#shopprices=) להשוואה.', how:'השירותים של האתר עצמו, בחשבון שלך', when:'בכל הזמנה'},
+  {a:'scan', b:'app', lab:'ברקוד', what:'הברקוד שנסרק (או שהוקלד, או של מוצר מהרשימה). חוזר: המחיר בכל רשת, הסניף הקרוב, תמונה, והוספה לרשימה.', how:'הסורק של Google באפליקציה, מצלמה בדפדפן', when:'בכל סריקה או לחיצה על "השוואת מוצר"'},
+  {a:'photos', b:'app', ob:[-70, 0], lab:'תמונות', what:'תמונת מוצר קטנה לפי ברקוד.', how:'נטען ישר מהאתר של המקור, לפי הסדר: רמי לוי, Pricez, Open Food Facts', when:'כשמוצר מופיע ברשימה, בחיפוש, בקטלוג או בסריקה'},
+  {a:'app', b:'nav', oa:[70, 0], lab:'יעד', what:'קו רוחב וקו אורך של הסניף (או הכתובת שלו, אם הנקודה לא בטוחה).', how:'קישור שפותח את וייז או את מפות Google', when:'בלחיצה על "וייז" או "מפות"'},
+  {a:'bot', b:'meta', lab:'הודעות', two:true, what:'הודעות וואטסאפ נכנסות ותשובות יוצאות.', how:'ngrok מעביר את הבקשות מהאינטרנט למחשב', when:'לא פעיל עדיין'}
 ];
 E.forEach((e, i) => e.id = 'e' + i);
 
-let S = {chains:[], portals:[]}, sel = {t:'b', id:'pc'}, lastCheck = 0;
+let S = {chains:[], portals:[], photos:[], navs:[]}, sel = {t:'b', id:'pc'}, lastCheck = 0;
 // live activity from the app (via the Google account) + GitHub events from status.json
 let ACT = [], HOT = {};
 const EV = {
   open:   [e => e.dev === 'app' ? 'האפליקציה נפתחה' : 'האתר נפתח בדפדפן', 'pages>app', '', 'דף האפליקציה'],
   index:  [e => `רשימת הערים נטענה (${e.cities} ערים)`, 'pages>app', '', e => `${e.cities} ערים`],
   'index-fail': [e => `רשימת הערים לא נטענה (${e.err})`, 'pages>app', 'bad'],
-  prices: [e => `מחירי ${e.city} נטענו (${e.kb}KB, ${(e.ms / 1000).toFixed(1)} שניות)`, 'pages>app', '', e => `מחירי ${e.city} ${e.kb}KB`],
+  prices: [e => `מחירי ${e.city} נטענו (${e.kb ? e.kb + 'KB, ' : ''}${((e.ms || 0) / 1000).toFixed(1)} שניות)`, 'pages>app', '', e => `מחירי ${e.city}`],
   'prices-fail': [e => `מחירי ${e.city} לא נטענו (${e.err})`, 'pages>app', 'bad'],
+  'prices-offline': [e => `אין קליטה: מחירי ${e.city} נפתחו מהזיכרון בטלפון`, 'offline>app', '', 'מחירים מהזיכרון'],
+  'offline-ready': [e => `כל המחירים של העיר נשמרו לבלי קליטה (${e.n} חלקים)`, 'app>offline', '', e => `${e.n} חלקים`],
+  'offline-fail': [e => `שמירת המחירים לבלי קליטה נכשלה (${e.err})`, 'app>offline', 'bad'],
+  'list-restore': [e => `הרשימה הוחזרה מהגיבוי שבמכשיר (${e.n} מוצרים)`, 'offline>app', '', e => `רשימה ${e.n} מוצרים`],
   branches: [e => `מיקומי ${e.n} סניפים נטענו`, 'pages>app', '', e => `${e.n} סניפים`],
   kosher: [e => `רשימת המהדרין נטענה (${e.n} ברקודים)`, 'pages>app', '', 'רשימת מהדרין'],
-  auth:   [() => 'מחובר לחשבון Google', 'app>gauth gauth>firebase', '', 'אסימון כניסה'],
-  signout:[() => 'התנתקות מהחשבון', 'app>gauth', '', 'התנתקות'],
+  catalog: [e => `הקטלוג נטען (${e.n} מוצרים)`, 'pages>app', '', 'קטלוג'],
+  auth:   [() => 'מחובר לחשבון Google', 'gauth>firebase firebase>app', '', 'אסימון כניסה'],
+  signout:[() => 'התנתקות מהחשבון', 'app>firebase', '', 'התנתקות'],
   'sync-save': [e => `הרשימה נשמרה בחשבון (${e.n} מוצרים)`, 'app>firebase', '', e => `רשימה ${e.n} מוצרים`],
   'sync-load': [e => `הרשימה התעדכנה ממכשיר אחר (${e.n} מוצרים)`, 'firebase>app', '', e => `רשימה ${e.n} מוצרים`],
-  order:  [e => `נשלחה הזמנה ל${e.shop} (${e.n} מוצרים)`, 'app>cart pages>cart', '', e => `${e.n} מוצרים ל${e.shop}`],
+  scan:   [e => `נסרק ברקוד ${e.bc} (${e.by === 'loc' ? 'לפי המיקום' : 'לפי רשתות'})`, 'scan>app', '', 'ברקוד'],
+  cmp1:   [e => `השוואת מוצר מהרשימה (${e.bc})`, 'scan>app', '', 'השוואת מוצר'],
+  'scan-native-fail': [e => `הסורק של Google לא נפתח (${e.err}), עובר למצלמה`, 'scan>app', 'bad'],
+  'scan-cam-fail': [e => `המצלמה לא נפתחה (${e.err})`, 'scan>app', 'bad'],
+  gps:    [e => `זוהה מיקום: ${e.name || e.rn || ''} (דיוק ${e.acc} מ')`, '', ''],
+  order:  [e => `נשלחה הזמנה ל${e.shop} (${e.n} מוצרים)`, 'app>cart', '', e => `${e.n} מוצרים ל${e.shop}`],
   shopprices: [e => `נשמרו מחירים מהאתר של ${e.shop} (${e.n} מוצרים)`, 'shops>cart cart>app', '', e => `${e.n} מחירים`],
   error:  [e => `שגיאה באפליקציה: ${e.msg}`, '', 'bad'],
-  gh_data:[e => `מחירים חדשים הועלו לענף data`, 'upload>repo', '', 'מחירים'],
+  gh_server: [e => `השרת הכין מחירים (${e.n} ערים)`, 'portals>server', '', 'מחירים'],
+  gh_data:[e => e.src === 'server' ? 'מחירים חדשים מהשרת הועלו לענף data' : 'מחירים חדשים מהגיבוי הועלו לענף data', e => e.src === 'server' ? 'server>pull pull>repo' : 'upload>repo', '', 'מחירים'],
   gh_publish:[e => `האתר פורסם (${e.res})`, 'actions>pages', '', 'אתר חדש'],
-  gh_apk: [e => `האפליקציה נבנתה (${e.res})`, 'repo>actions', '', 'בניית אפליקציה']
+  gh_apk: [e => `האפליקציה נבנתה (${e.res})`, 'repo>actions', '', 'בניית אפליקציה'],
+  gh_alert: [e => `התראה: ${e.title}`, 'repo>watch', 'bad', 'התראה']
 };
 const DEV = {app:'בטלפון', site:'בדפדפן', gh:'GitHub'};
 const edgeOf = k => { const [a, b] = k.split('>'); const f = E.find(e => e.a === a && e.b === b); if (f) return {ed:f, rev:false, a, b}; const r = E.find(e => e.a === b && e.b === a); return r ? {ed:r, rev:true, a, b} : null; };
-const hops = ev => (EV[ev.ty]?.[1] || '').split(' ').filter(Boolean).map(edgeOf).filter(Boolean);
+const hops = ev => { const h = EV[ev.ty]?.[1]; return (typeof h === 'function' ? h(ev) : h || '').split(' ').filter(Boolean).map(edgeOf).filter(Boolean); };
 const short = ev => { const f = EV[ev.ty]?.[3]; return typeof f === 'function' ? f(ev) : (f || ''); };
 let HOTB = {};
 // what came in and went out of each block in the last hour
@@ -321,7 +383,9 @@ function heat(list) { const now = Date.now();
     if (ev.ty === 'error') flashBlock('app'); }
   setTimeout(() => lastCheck && render(), 8100); }
 function ghEvents() { const st = S.status; if (!st) return []; const r = st.runs || {}, out = [];
-  if (st.branches?.data?.at) out.push({t: Date.parse(st.branches.data.at), ty:'gh_data', dev:'gh'});
+  if (st.server?.gen) out.push({t: ilTime(st.server.gen), ty:'gh_server', dev:'gh', n: st.server.cities});
+  if (st.branches?.data?.at) out.push({t: Date.parse(st.branches.data.at), ty:'gh_data', dev:'gh', src: fromServer(st) ? 'server' : 'pc'});
+  for (const a of st.alerts || []) out.push({t: Date.parse(a.at), ty:'gh_alert', dev:'gh', title: a.t});
   if (r.publish?.at) out.push({t: Date.parse(r.publish.at), ty:'gh_publish', dev:'gh', res: runTxt(r.publish)});
   if (r.apk?.at) out.push({t: Date.parse(r.apk.at), ty:'gh_apk', dev:'gh', res: runTxt(r.apk)});
   return out; }
@@ -344,16 +408,24 @@ const bust = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 const getJSON = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.json() : null; } catch { return null; } };
 const getText = async u => { try { const r = await fetch(bust(u), {cache:'no-store'}); return r.ok ? await r.text() : null; } catch { return null; } };
 // can this device open the site? (no-cors: only reachable or not)
-const reach = async host => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000); try { await fetch(`https://${host}/favicon.ico?t=${Date.now()}`, {mode:'no-cors', cache:'no-store', signal:c.signal}); return true; } catch { return false; } finally { clearTimeout(tm); } };
+const reach1 = async host => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000); try { await fetch(`https://${host}/favicon.ico?t=${Date.now()}`, {mode:'no-cors', cache:'no-store', signal:c.signal}); return true; } catch { return false; } finally { clearTimeout(tm); } };
+// one slow or dropped answer (many checks start together) is not "blocked": try once more before saying so
+const reach = async host => (await reach1(host)) || (await reach1(host));
+const head = async u => { try { const r = await fetch(bust(u), {method:'HEAD', cache:'no-store'}); return r.ok; } catch { return false; } };
+// the map and the app share one site, so in the same browser we can see what the app keeps for offline use
+const localInfo = () => { const j = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }; return {off: j('sc-offline') || {}, bak: j('sc-list-bak')}; };
+const swReg = async () => { try { return !!(navigator.serviceWorker && (await navigator.serviceWorker.getRegistrations()).length); } catch { return false; } };
 
 async function check() {
   $('#finding').textContent = 'בודק את המערכת…';
-  const [status, index, branches, kosher, cart, fbcfg, fs, ga, gh, ...rest] = await Promise.all([
+  const [status, index, branches, kosher, cart, fbcfg, sw, zx, reg, fs, ga, gh, ...rest] = await Promise.all([
     getJSON('../status.json'), getJSON('../data/index.json'), getJSON('../branches.json'), getJSON('../kosher-extra.json'),
-    getText('../cart.js'), getJSON('../firebase-config.json'), reach('firestore.googleapis.com'), reach('accounts.google.com'), reach('github.com'),
-    ...CHAINS.map(c => reach(c.h)), ...PORTALS.map(p => reach(p.h))
+    getText('../cart.js'), getJSON('../firebase-config.json'), getText('../sw.js'), head('../vendor/zxing.min.js'), swReg(),
+    reach('firestore.googleapis.com'), reach('accounts.google.com'), reach('github.com'),
+    ...CHAINS.map(c => reach(c.h)), ...PORTALS.map(p => reach(p.h)), ...PHOTOS.map(p => reach(p.h)), ...NAVS.map(n => reach(n.h))
   ]);
-  S = {status, index, branches, kosher, cart, fbcfg, fs, ga, gh, chains:rest.slice(0, CHAINS.length), portals:rest.slice(CHAINS.length)};
+  const cut = []; let k0 = 0; for (const n of [CHAINS.length, PORTALS.length, PHOTOS.length, NAVS.length]) { cut.push(rest.slice(k0, k0 + n)); k0 += n; }
+  S = {status, index, branches, kosher, cart, fbcfg, sw, zx, fs, ga, gh, chains:cut[0], portals:cut[1], photos:cut[2], navs:cut[3], local:{...localInfo(), reg}};
   const gNew = ghEvents().filter(e => e.t > ghSeen); const first = !ghSeen; ghSeen = Math.max(ghSeen, ...ghEvents().map(e => e.t), 1);
   lastCheck = Date.now();
   render();
@@ -362,32 +434,50 @@ async function check() {
 let ghSeen = 0;
 
 // state of every block. sig: [text, level, live, sub]
+// "===== 2026-12-08 07:20:10 OK, 36 city files" -> "8.12, 07:20 הצליח, 36 ערים"
+const logLine = x => { const m = x.match(/^=+ (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (.*)$/); if (!m) return x; const w = m[3].replace(/^start$/, 'הורדה התחילה').replace(/^OK, (\d+) city files$/, 'הצליח, $1 ערים').replace(/^FAILED.*/, 'נכשל, נשארו המחירים של אתמול').replace(/^already running$/, 'כבר רץ'); return `${clock(ilTime(m[1] + 'T' + m[2]))} ${w}`; };
+const fromServer = st => /Jerusalem server/.test(st?.branches?.data?.msg || '');
 function evaluate() {
-  const st = S.status, r = st?.runs || {}, R = {};
+  const st = S.status, r = st?.runs || {}, R = {}, sv = st?.server;
   const gen = ilTime(S.index?.generated_at), dataAt = Date.parse(st?.branches?.data?.at || '') || 0;
   const genL = S.index ? byAge(gen, 30, 54) : 'bad';
   const stSig = [st ? `בדיקת GitHub האחרונה ${ago(Date.parse(st.at))}` : 'בדיקת GitHub עוד לא רצה', st && Date.now() - Date.parse(st.at) < 2 * H ? 'ok' : 'warn', true, 'רצה כל חצי שעה ובכל פרסום'];
-  const pOk = S.portals.filter(Boolean).length;
+  const srv = fromServer(st), alerts = st?.alerts || [];
   R.portals = {l: genL, s: S.index ? `ענו בהורדה של ${day(gen)}` : 'אין הורדה',
-    sig: [[S.index ? `ההורדה האחרונה הצליחה ${ago(gen)}` : 'אין קובץ מחירים', genL, true, 'נלמד מזמן הקובץ שהמחשב הכין'],
+    sig: [[S.index ? `ההורדה האחרונה הצליחה ${ago(gen)}` : 'אין קובץ מחירים', genL, true, 'נלמד מזמן קובץ המחירים שבאתר'],
       ...PORTALS.map((p, i) => [`${p.n} ${S.portals[i] ? 'נפתח' : 'לא נפתח'} מהמכשיר הזה`, S.portals[i] ? 'ok' : 'idle', true, `${p.h}. מחוץ לישראל זה צפוי להיחסם.`])]};
-  R.pc = {l: genL, s: S.index ? `מחירים מ-${clock(gen)}` : 'אין קובץ מחירים',
-    sig: [[S.index ? `ההורדה האחרונה: ${ago(gen)}` : 'לא נמצא קובץ מחירים באתר', genL, true, S.index ? `${clock(gen)} שעון ישראל. תקין עד 30 שעות.` : ''],
+  // the Jerusalem server, as GitHub saw it in the last status check
+  const sGen = ilTime(sv?.gen || ''), sLast = (sv?.runs || []).slice(-1)[0] || '', sFail = /FAILED/.test(sLast), sRunning = / start$/.test(sLast);
+  const sL = !st ? 'warn' : !sv ? 'warn' : !sv.ok ? 'bad' : sFail ? 'warn' : byAge(sGen, 30, 54);
+  R.server = {l: sL, s: !sv ? 'אין מידע עדיין' : !sv.ok ? 'השרת לא עונה' : sRunning ? 'מוריד עכשיו…' : sGen ? `מחירים מ-${clock(sGen)}` : 'עונה',
+    sig: [[!sv ? 'GitHub עוד לא בדק את השרת' : sv.ok ? 'השרת עונה' : 'השרת לא ענה ל-GitHub (כבוי או תקוע)', !sv ? 'warn' : sv.ok ? 'ok' : 'bad', true, sv ? `נבדק ${ago(Date.parse(sv.at))}, ${SERVER_URL}` : 'נבדק כל חצי שעה'],
+      [sGen ? `המחירים בשרת: ${clock(sGen)} (${sv.cities} ערים)` : 'אין מחירים בשרת', sGen ? byAge(sGen, 30, 54) : 'warn', true, sGen ? ago(sGen) : ''],
+      ...(sv?.runs || []).slice().reverse().map(x => [logLine(x), /FAILED/.test(x) ? 'bad' : /OK/.test(x) ? 'ok' : 'idle', true, 'מתוך היומן של השרת'])]};
+  R.pull = {l: !st ? 'warn' : !r.pull ? 'warn' : runLvl(r.pull), s: r.pull ? `${runTxt(r.pull)} ${ago(Date.parse(r.pull.at))}` : 'אין מידע',
+    sig: [[`הבדיקה האחרונה: ${runTxt(r.pull)}`, r.pull ? runLvl(r.pull) : 'warn', true, r.pull ? `${clock(Date.parse(r.pull.at))} (${ago(Date.parse(r.pull.at))})` : ''],
+      [srv ? `המחירים שבאתר הגיעו מהשרת: ${st.branches.data.msg}` : `המחירים שבאתר לא הגיעו מהשרת: ${st?.branches?.data?.msg || 'אין מידע'}`, srv ? 'ok' : 'warn', true, dataAt ? ago(dataAt) : ''], stSig]};
+  R.watch = {l: alerts.length ? 'bad' : r.watch ? runLvl(r.watch) : 'idle', s: alerts.length ? `התראה פתוחה (${alerts.length})` : 'אין התראה',
+    sig: [[alerts.length ? `התראה פתוחה: ${alerts[0].t}` : 'אין התראה פתוחה', alerts.length ? 'bad' : 'ok', true, alerts.length ? ago(Date.parse(alerts[0].at)) : ''],
+      [`הבדיקה האחרונה: ${runTxt(r.watch)}`, r.watch ? runLvl(r.watch) : 'idle', true, r.watch ? `${clock(Date.parse(r.watch.at))} (${ago(Date.parse(r.watch.at))})` : 'רצה כל בוקר א׳ עד ו׳']]};
+  // the PC and Claude's upload are only a backup now: quiet ("no live sign") while the server does the work
+  R.pc = {l: srv ? 'idle' : genL, s: srv ? 'גיבוי, לא היה צריך' : S.index ? `מחירים מ-${clock(gen)}` : 'אין קובץ מחירים',
+    sig: [[srv ? 'המחירים באתר הגיעו מהשרת, לא מהמחשב' : S.index ? `המחירים באתר הגיעו מהגיבוי: ${ago(gen)}` : 'לא נמצא קובץ מחירים באתר', srv ? 'idle' : genL, true],
       [S.gh ? 'github.com נפתח מהמכשיר הזה' : 'github.com חסום מהמכשיר הזה', S.gh ? 'ok' : 'warn', true, 'בגלל זה המחשב לא מעלה מחירים בעצמו']]};
-  R.upload = {l: st ? byAge(dataAt, 30, 54) : 'warn', s: dataAt ? `הועלה ${ago(dataAt)}` : 'אין מידע',
-    sig: [[dataAt ? `העלאה אחרונה לענף data: ${ago(dataAt)}` : 'אין מידע על ענף data', st ? byAge(dataAt, 30, 54) : 'warn', true, st?.branches?.data?.msg || ''], stSig]};
+  R.upload = {l: srv ? 'idle' : st ? byAge(dataAt, 30, 54) : 'warn', s: srv ? 'גיבוי, לא היה צריך' : dataAt ? `הועלה ${ago(dataAt)}` : 'אין מידע',
+    sig: [[srv ? 'ההעלאה האחרונה הגיעה מהשרת, הגיבוי לא היה צריך לעבוד' : dataAt ? `העלאה אחרונה מהגיבוי: ${ago(dataAt)}` : 'אין מידע על ענף data', srv ? 'idle' : st ? byAge(dataAt, 30, 54) : 'warn', true, st?.branches?.data?.msg || ''], stSig]};
   R.meta = {l:'off', s:'לא מחובר', sig: [['עוד לא נפתח חשבון', 'off', false]]};
   R.bot = {l:'off', s:'לא פעיל עדיין', sig: [['עוד לא מחובר לוואטסאפ', 'off', false]]};
   const prs = st?.prs || [];
   R.repo = {l: st ? (prs.length > 3 ? 'warn' : 'ok') : 'warn', s: st ? `${prs.length} שינויים מחכים` : 'אין מידע',
     sig: [[`עדכון קוד אחרון: ${st?.branches?.main?.msg || 'אין מידע'}`, st ? 'ok' : 'warn', true, st ? ago(Date.parse(st.branches.main.at)) : ''],
+      [`מחירים אחרונים: ${st?.branches?.data?.msg || 'אין מידע'}`, st ? byAge(dataAt, 30, 54) : 'warn', true, dataAt ? ago(dataAt) : ''],
       [`שינויים פתוחים שמחכים לאישור: ${st ? prs.length : '?'}`, prs.length > 3 ? 'warn' : 'ok', true, prs.map(p => p.t).join(' · ')], stSig]};
   R.actions = {l: st ? worst(runLvl(r.publish), runLvl(r.apk)) : 'warn', s: `פרסום ${runTxt(r.publish)}`,
     sig: [[`פרסום אחרון: ${runTxt(r.publish)}`, runLvl(r.publish), true, r.publish ? `${ago(Date.parse(r.publish.at))}, ${clock(Date.parse(r.publish.at))}` : ''],
       [`בניית האפליקציה האחרונה: ${runTxt(r.apk)}`, runLvl(r.apk), true, r.apk ? ago(Date.parse(r.apk.at)) : ''], stSig]};
   const nCities = S.index?.cities?.length || 0;
   R.pages = {l: worst(S.index ? 'ok' : 'bad', st ? runLvl(r.pages) : 'ok'), s: S.index ? `${nCities} ערים במחירים` : 'המחירים לא נטענים',
-    sig: [['האתר נפתח מהמכשיר הזה', 'ok', true], [S.index ? `קובץ המחירים נטען: ${nCities} ערים` : 'קובץ המחירים לא נטען', S.index ? 'ok' : 'bad', true],
+    sig: [['האתר נפתח מהמכשיר הזה', 'ok', true], [S.index ? `קובץ המחירים נטען: ${nCities} ערים, מ-${clock(gen)}` : 'קובץ המחירים לא נטען', S.index ? 'ok' : 'bad', true],
       [`הפצת האתר: ${runTxt(r.pages)}`, st ? runLvl(r.pages) : 'warn', true, r.pages ? ago(Date.parse(r.pages.at)) : '']]};
   R.firebase = {l: !S.fbcfg ? 'bad' : S.fs ? 'ok' : 'bad', s: !S.fbcfg ? 'אין הגדרות' : S.fs ? 'נפתח מכאן' : 'חסום מכאן',
     sig: [[S.fbcfg ? 'הגדרות Firebase קיימות באתר' : 'קובץ ההגדרות של Firebase חסר', S.fbcfg ? 'ok' : 'bad', true],
@@ -395,8 +485,11 @@ function evaluate() {
   R.gauth = {l: S.ga ? 'ok' : 'bad', s: S.ga ? 'נפתח מכאן' : 'חסום מכאן', sig: [[S.ga ? 'מסך הכניסה של Google נפתח מהמכשיר הזה' : 'מסך הכניסה של Google חסום מהמכשיר הזה', S.ga ? 'ok' : 'bad', true, 'accounts.google.com']]};
   const nK = S.kosher?.bc?.length || 0;
   R.yesh = {l: nK ? 'idle' : 'bad', s: nK ? `${nK.toLocaleString('he-IL')} ברקודים` : 'הקובץ לא נטען', sig: [[nK ? `${nK.toLocaleString('he-IL')} ברקודים מסומנים מהדרין באתר` : 'הקובץ לא נטען מהאתר', nK ? 'ok' : 'bad', true]]};
-  const nB = S.branches?.length || 0;
-  R.places = {l: nB ? 'idle' : 'bad', s: nB ? `${nB} סניפים` : 'הקובץ לא נטען', sig: [[nB ? `${nB} סניפים עם מיקום באתר` : 'קובץ הסניפים לא נטען', nB ? 'ok' : 'bad', true]]};
+  const BR = Array.isArray(S.branches) ? S.branches : [], nB = BR.length, gOk = BR.filter(b => b.g).length, gU = BR.filter(b => b.u).length;
+  R.places = {l: nB ? 'idle' : 'bad', s: nB ? `${nB} סניפים` : 'הקובץ לא נטען',
+    sig: [[nB ? `${nB} סניפים עם מיקום באתר` : 'קובץ הסניפים לא נטען', nB ? 'ok' : 'bad', true],
+      ...(nB ? [[`${gOk} סניפים עם נקודה שנבדקה מול הכתובת`, 'ok', true, `${BR.filter(b => b.g === 1).length} מ-Google, ${BR.filter(b => b.g === 2).length} מ-OpenStreetMap`],
+        [`${gU} סניפים שהניווט אליהם לפי כתובת`, gU ? 'idle' : 'ok', true, 'הנקודה שלהם לא בטוחה']] : [])]};
   R.editing = {l:'idle', s:'בקשות שינוי ממך', sig: [['זה בתוך Claude ואי אפשר לקרוא אותו מכאן', 'idle', false]]};
   const apkAt = Date.parse(st?.apkfile?.at || '') || 0;
   const lastAct = ACT.length ? ACT[ACT.length - 1] : null, errs = ACT.filter(e => e.ty === 'error' && e.t > Date.now() - 24 * H).length;
@@ -404,6 +497,27 @@ function evaluate() {
     sig: [[lastAct ? `פעולה אחרונה: ${EV[lastAct.ty] ? EV[lastAct.ty][0](lastAct) : lastAct.ty}` : liveState === 'on' ? 'עוד אין פעילות בחשבון' : 'כדי לראות פעילות צריך להתחבר בחלון "פעילות בלייב"', lastAct ? 'ok' : 'idle', true, lastAct ? `${DEV[lastAct.dev] || ''}, ${ago(lastAct.t)}` : ''],
       [`שגיאות ב-24 השעות האחרונות: ${errs}`, errs ? 'warn' : 'ok', liveState === 'on'],
       [`גרסת אפליקציה אחרונה: ${st?.apkfile?.msg || 'אין מידע'}`, apkAt ? 'ok' : 'warn', true, apkAt ? clock(apkAt) : '']]};
+  // offline: what this device (the browser the map is open in) keeps for the app
+  const L = S.local || {}, offN = Object.keys(L.off || {}).length, bakN = L.bak?.list?.length || 0;
+  const offErr = ACT.filter(e => e.ty === 'offline-fail' && e.t > Date.now() - 24 * H).length, offOk = ACT.filter(e => e.ty === 'offline-ready').slice(-1)[0];
+  R.offline = {l: !S.sw ? 'bad' : offErr ? 'warn' : (offN || offOk || L.reg) ? 'ok' : 'idle', s: offOk ? `נשמר ${ago(offOk.t)}` : offN ? `${offN} ערים שמורות כאן` : S.sw ? 'מוכן' : 'sw.js חסר',
+    sig: [[S.sw ? 'קובץ השמירה לבלי קליטה (sw.js) נטען מהאתר' : 'sw.js לא נטען מהאתר', S.sw ? 'ok' : 'bad', true],
+      [offOk ? `שמירה אחרונה בחשבון: ${EV['offline-ready'][0](offOk)}` : liveState === 'on' ? 'עוד לא דווחה שמירה מהאפליקציה' : 'כדי לראות את השמירות מהטלפון צריך להתחבר בחלון "פעילות בלייב"', offOk ? 'ok' : 'idle', true, offOk ? `${DEV[offOk.dev] || ''}, ${ago(offOk.t)}` : ''],
+      [`שגיאות שמירה ב-24 שעות: ${offErr}`, offErr ? 'warn' : 'ok', liveState === 'on'],
+      [L.reg ? 'במכשיר הזה השמירה לבלי קליטה פעילה' : 'במכשיר הזה האתר עוד לא נשמר לבלי קליטה', L.reg ? 'ok' : 'idle', true, offN ? `מחירים שמורים כאן ל-${offN} ערים` : 'נשמר אחרי פתיחה אחת של האתר בדפדפן הזה'],
+      [bakN ? `גיבוי רשימה במכשיר הזה: ${bakN} מוצרים` : 'אין גיבוי רשימה במכשיר הזה', bakN ? 'ok' : 'idle', true, bakN ? ago(L.bak.t) : 'הגיבוי נוצר בטלפון שבו משתמשים ברשימה']]};
+  const scans = ACT.filter(e => (e.ty === 'scan' || e.ty === 'cmp1') && e.t > Date.now() - 24 * H), scanErr = ACT.filter(e => /^scan-.*fail$/.test(e.ty) && e.t > Date.now() - 24 * H);
+  R.scan = {l: !S.index ? 'bad' : scanErr.length ? 'warn' : scans.length ? 'ok' : 'idle', s: scans.length ? `${scans.length} השוואות היום` : 'אין סריקות היום',
+    sig: [[scans.length ? `סריקה אחרונה: ${EV[scans[scans.length - 1].ty][0](scans[scans.length - 1])}` : liveState === 'on' ? 'אין סריקות ב-24 השעות האחרונות' : 'כדי לראות סריקות צריך להתחבר בחלון "פעילות בלייב"', scans.length ? 'ok' : 'idle', true, scans.length ? ago(scans[scans.length - 1].t) : ''],
+      [`תקלות בסורק ב-24 שעות: ${scanErr.length}`, scanErr.length ? 'warn' : 'ok', liveState === 'on', scanErr.map(e => e.err).join(' · ')],
+      [S.zx ? 'סורק הגיבוי לדפדפן (zxing) נטען מהאתר' : 'סורק הגיבוי לדפדפן (zxing) לא נטען', S.zx ? 'ok' : 'warn', true],
+      [S.index ? `ההשוואה בודקת ב-${nCities} ערים` : 'אין קובץ מחירים, אין השוואה', S.index ? 'ok' : 'bad', true]]};
+  const ph = S.photos || [];
+  R.photos = {l: ph[0] ? 'ok' : ph.some(Boolean) ? 'warn' : 'bad', s: `${ph.filter(Boolean).length} מתוך ${PHOTOS.length} מקורות נפתחים`,
+    sig: PHOTOS.map((p, i) => [`${p.n} ${ph[i] ? 'נפתח' : 'לא נפתח'} מהמכשיר הזה`, ph[i] ? 'ok' : i ? 'warn' : 'bad', true, p.h])};
+  const nv = S.navs || [];
+  R.nav = {l: nv.every(Boolean) ? 'ok' : nv.some(Boolean) ? 'warn' : 'bad', s: NAVS.map((n, i) => `${n.n} ${nv[i] ? '✓' : '✗'}`).join(' · '),
+    sig: NAVS.map((n, i) => [`${n.n} ${nv[i] ? 'נפתח' : 'לא נפתח'} מהמכשיר הזה`, nv[i] ? 'ok' : 'bad', true, n.h])};
   R.cart = {l: S.cart ? 'ok' : 'bad', s: S.cart ? `cart.js ${Math.round(S.cart.length / 1024)}KB` : 'הסקריפט חסר',
     sig: [[S.cart ? 'סקריפט מילוי העגלה נטען מהאתר' : 'סקריפט מילוי העגלה לא נטען', S.cart ? 'ok' : 'bad', true]]};
   const okN = S.chains.filter(Boolean).length;
@@ -417,7 +531,7 @@ const edgeLvl = (e, R) => { const a = R[e.a].l, b = R[e.b].l; if (a === 'off' ||
 function render() {
   const R = evaluate();
   const phone = $('#map').parentElement.clientWidth < 900;
-  const [VW, VH, bw, bh, fs1, fs2] = phone ? [620, 1330, 260, 116, 21, 17] : [1500, 870, 260, 116, 21, 16];
+  const [VW, VH, bw, bh, fs1, fs2] = phone ? [620, 2000, 260, 116, 21, 17] : [1500, 860, 260, 116, 21, 16];
   const P = id => phone ? B[id].p : B[id].d;
   const col = l => `var(--${l})`;
   const side = (a, b) => { const [x, y] = P(a), [X, Y] = P(b); return Math.abs(X - x) * bh > Math.abs(Y - y) * bw ? [x + Math.sign(X - x) * bw / 2, y, 'h'] : [x, y + Math.sign(Y - y) * bh / 2, 'v']; };
@@ -425,7 +539,8 @@ function render() {
   for (const e of E) {
     if (phone && e.ph === false) continue;
     const l = edgeLvl(e, R);
-    const [x1, y1, o] = side(e.a, e.b), [x2, y2] = side(e.b, e.a);
+    let [x1, y1, o] = side(e.a, e.b), [x2, y2] = side(e.b, e.a);
+    if (!phone) { if (e.oa) { x1 += e.oa[0]; y1 += e.oa[1]; } if (e.ob) { x2 += e.ob[0]; y2 += e.ob[1]; } }
     const d = o === 'h' ? `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}` : `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
     const on = sel.t === 'e' && sel.id === e.id, hot = HOT[e.id] > Date.now(), c = col(l);
     // glow under the line, then the line itself
@@ -449,7 +564,8 @@ function render() {
     const active = HOTB[id] > Date.now();
     const pill = (txt, k) => `<g transform="translate(${x0 + 14 + k * 58} ${y0 + bh - 30})"><rect width="50" height="22" rx="11" fill="var(--ok)" fill-opacity=".16" stroke="var(--ok)" stroke-opacity=".5"/><text x="25" y="16" text-anchor="middle" class="io" direction="ltr">${txt}</text></g>`;
     const cnt = (f.in.length ? pill('⬇ ' + f.in.length, 0) : '') + (f.out.length ? pill('⬆ ' + f.out.length, f.in.length ? 1 : 0) : '');
-    const mini = id === 'shops' ? CHAINS.map((ch, i) => `<circle cx="${tx - 4 - i * 19}" cy="${y + 24}" r="6" fill="${S.chains[i] ? 'var(--ok)' : 'var(--bad)'}"><title>${esc(ch.n)}</title></circle>`).join('') : '';
+    const dots = id === 'shops' ? S.chains : id === 'photos' ? S.photos : id === 'nav' ? S.navs : null, names = id === 'shops' ? CHAINS : id === 'photos' ? PHOTOS : NAVS;
+    const mini = dots ? names.map((ch, i) => `<circle cx="${tx - 4 - i * 19}" cy="${y + 24}" r="6" fill="${dots[i] ? 'var(--ok)' : 'var(--bad)'}"><title>${esc(ch.n)}</title></circle>`).join('') : '';
     return `<g class="blk${ext ? ' ext' : ''}${sel.t === 'b' && sel.id === id ? ' sel' : ''}${r.l === 'bad' ? ' isbad' : ''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(b.t)}: ${LVL_TXT[r.l]}">
       <rect class="halo" x="${x0 - 7}" y="${y0 - 7}" width="${bw + 14}" height="${bh + 14}" rx="20" fill="none" stroke="${c}" stroke-width="${active ? 14 : 10}" stroke-opacity="${active ? .45 : r.l === 'off' ? .06 : .2}"/>
       <rect class="box" x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="15" stroke="${c}"/>
@@ -477,7 +593,7 @@ const li = ([t, l, live, sub]) => `<li><span class="dot" style="background:var(-
 function streamHtml(id) {
   const f = io()[id], rows = f.in.map(x => ({...x, dir:'in'})).concat(f.out.map(x => ({...x, dir:'out'}))).sort((a, b) => b.ev.t - a.ev.t).slice(0, 12);
   const head = `<h3>זרם בלייב: נכנס ${f.in.length}, יצא ${f.out.length} בשעה האחרונה</h3>`;
-  if (!rows.length) return head + `<p class="note" style="margin-top:0">${liveState === 'on' || ['actions','repo','pages','upload'].includes(id) ? 'שום דבר לא עבר כאן בשעה האחרונה.' : 'כדי לראות את הזרם, התחבר בחלון "פעילות בלייב".'}</p>`;
+  if (!rows.length) return head + `<p class="note" style="margin-top:0">${liveState === 'on' || ['actions','repo','pages','upload','server','pull','watch','portals'].includes(id) ? 'שום דבר לא עבר כאן בשעה האחרונה.' : 'כדי לראות את הזרם, התחבר בחלון "פעילות בלייב".'}</p>`;
   return head + `<ul class="sig">${rows.map(x => `<li><span class="dot" style="background:var(--${EV[x.ev.ty][2] || 'ok'})"></span><span>${x.dir === 'in' ? '⬇ נכנס' + (x.from ? ' מ' + esc(B[x.from].t) : '') : '⬆ יצא' + (x.to ? ' אל ' + esc(B[x.to].t) : '')}: ${esc(short(x.ev) || EV[x.ev.ty][0](x.ev))}<small>${esc(clock(x.ev.t).split(' ').pop())} · ${esc(DEV[x.ev.dev] || '')}</small></span></li>`).join('')}</ul>`; }
 
 // ---- query ("שאילתא") on a block or a line: re-test it now, explain why it is marked, and what to do ----
@@ -489,20 +605,27 @@ async function diagBlock(id) {
   const checks = [], why = [], fix = [];
   const run = (x, name) => { if (!x) return {t: name, l: 'warn', sub: 'אין מידע מ-GitHub'}; return {t: `${name}: ${runTxt(x)}`, l: runLvl(x), sub: `${clock(Date.parse(x.at))} (${ago(Date.parse(x.at))})`, url: x.url}; };
   switch (id) {
-    case 'portals': case 'pc':
+    case 'portals': case 'server': case 'pull': case 'watch': {
+      const sv = st?.server, sGen = ilTime(sv?.gen || '');
       checks.push(await tGet('קובץ המחירים באתר (data/index.json)', '../data/index.json'));
-      checks.push({t: `זמן ההורדה האחרונה במחשב: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad', sub: ago(gen)});
+      checks.push({t: `המחירים באתר: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad', sub: `${ago(gen)}. ${st?.branches?.data?.msg || ''}`});
+      checks.push({t: !sv ? 'GitHub עוד לא בדק את השרת' : sv.ok ? `השרת ענה ל-GitHub ${ago(Date.parse(sv.at))}` : `השרת לא ענה ל-GitHub (${ago(Date.parse(sv.at))})`, l: !sv ? 'warn' : sv.ok ? 'ok' : 'bad', sub: sGen ? `יש בו מחירים מ-${clock(sGen)}, ${sv.cities} ערים` : ''});
+      for (const x of (sv?.tail || [])) checks.push({t: 'יומן השרת: ' + logLine(x), l: /FAILED|Error|Traceback/.test(x) ? 'bad' : 'idle'});
+      checks.push(run(r.pull, 'משיכת המחירים מהשרת'), run(r.watch, 'בדיקת ההתראה'));
+      for (const a of st?.alerts || []) checks.push({t: `התראה פתוחה: ${a.t}`, l: 'bad', sub: ago(Date.parse(a.at))});
       if (id === 'portals') for (const p of PORTALS) checks.push(await tReach(p.n, p.h));
+      if (sv && !sv.ok) { why.push('השרת בירושלים לא עונה. כנראה הוא כבוי או תקוע.'); fix.push('לבקש מ-Claude "תבדוק את השרת" (הוא נכנס דרך Oracle Cloud Shell, צריך את הכניסה שלך עם הטלפון).', 'בינתיים הגיבוי מהמחשב מעלה מחירים ב-11:13 אם המחשב דלוק.'); }
+      else if (ageH(gen) > 30) { why.push('המחירים באתר ישנים מיותר מיום.'); if (sGen && sGen > gen) { why.push('לשרת כבר יש מחירים חדשים, אבל הם עוד לא הגיעו לאתר.'); fix.push('לבקש מ-Claude להפעיל את "משיכת מחירים" עכשיו.'); } else { why.push('גם בשרת אין מחירים חדשים: ההורדה של הבוקר לא הצליחה.'); fix.push('לבקש מ-Claude להריץ את השרת מחדש (run-now).', 'לבדוק את סוף היומן למעלה.'); } }
+      else why.push(`המחירים עדכניים (פחות מ-30 שעות)${fromServer(st) ? ' והגיעו מהשרת בירושלים' : ', אבל הגיעו מהגיבוי ולא מהשרת'}.`);
+      if (id === 'portals') why.push('הפורטלים פתוחים רק מכתובת בישראל. אם הם לא נפתחים מהמכשיר הזה זה לא בהכרח בעיה: מה שחשוב הוא שהשרת בירושלים מצליח להוריד.');
+      if (id === 'server') why.push('המפה לא פונה לשרת ישירות (הוא http והאתר https). את המצב שלו בודק GitHub כל חצי שעה.');
+      break; }
+    case 'pc': case 'upload':
+      checks.push({t: `המחירים באתר: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad', sub: st?.branches?.data?.msg || ''});
       checks.push(await tReach('github.com', 'github.com'));
-      if (ageH(gen) > 30) { why.push('המחירים באתר ישנים מיותר מיום. זה אומר שההורדה של 07:00 במחשב לא רצה או לא הצליחה.'); fix.push('לבדוק שהמחשב היה דלוק ומחובר בבוקר.', 'לבדוק במחשב ב"מתזמן המשימות" שהמשימה SmartCart daily prices קיימת ורצה.', 'לבקש מ-Claude להריץ את ההורדה עכשיו כשהמחשב דלוק.'); }
-      else why.push('ההורדה האחרונה הצליחה, והמחירים עדכניים (פחות מ-30 שעות).');
-      if (id === 'portals') why.push('הפורטלים פתוחים רק מכתובת בישראל. אם הם לא נפתחים מהמכשיר הזה זה לא בהכרח בעיה: מה שחשוב הוא שהמחשב בבית מצליח להוריד.');
-      break;
-    case 'upload':
-      checks.push({t: `העלאה אחרונה לענף data: ${dataAt ? clock(dataAt) : 'לא ידוע'}`, l: st ? byAge(dataAt, 30, 54) : 'warn', sub: st?.branches?.data?.msg || ''});
-      checks.push({t: `ההורדה שבתוך ההעלאה: ${clock(gen) || 'לא ידוע'}`, l: S.index ? byAge(gen, 30, 54) : 'bad'});
-      if (ageH(dataAt) > 30) { why.push('לא הועלו מחירים כבר יותר מיום.'); if (ageH(gen) > 30) why.push('גם ההורדה במחשב ישנה, אז כנראה הבעיה מתחילה במחשב ולא בהעלאה.'); fix.push('להשאיר את המחשב דלוק ומחובר לאפליקציית Claude בשעות 09:13, 12:13 ו-17:13.', 'לבקש מ-Claude "תעלה מחירים עכשיו".'); }
-      else why.push('ההעלאה האחרונה עברה בזמן.');
+      if (fromServer(st)) why.push('המחשב וההעלאה מ-Claude הם רק גיבוי. המחירים האחרונים הגיעו מהשרת בירושלים, אז הגיבוי לא היה צריך לעבוד.');
+      else if (ageH(dataAt) > 30) { why.push('לא הגיעו מחירים לא מהשרת ולא מהגיבוי כבר יותר מיום.'); fix.push('להשאיר את המחשב דלוק ומחובר לאפליקציית Claude ב-11:13.', 'לבקש מ-Claude "תעלה מחירים עכשיו".', 'לבקש מ-Claude לבדוק את השרת.'); }
+      else why.push('המחירים האחרונים הגיעו מהגיבוי (המחשב), לא מהשרת. כדאי לבדוק למה השרת לא העלה.');
       break;
     case 'repo': case 'actions': case 'pages':
       checks.push(run(r.publish, 'פרסום האתר'), run(r.apk, 'בניית האפליקציה'), run(r.pages, 'הפצה ב-GitHub Pages'));
@@ -515,7 +638,8 @@ async function diagBlock(id) {
       break;
     case 'firebase': case 'gauth':
       checks.push(await tGet('הגדרות Firebase באתר', '../firebase-config.json'), await tReach('שרת הרשימות של Google', 'firestore.googleapis.com'), await tReach('מסך הכניסה של Google', 'accounts.google.com'));
-      checks.push({t: liveState === 'on' ? 'המפה מחוברת לחשבון שלך' : 'המפה לא מחוברת לחשבון', l: liveState === 'on' ? 'ok' : 'idle'});
+      S.fs = checks[1].l === 'ok'; S.ga = checks[2].l === 'ok'; if (checks[0].l === 'ok' && !S.fbcfg) S.fbcfg = {};
+      checks.push({t: liveState === 'on' ? 'המפה מחוברת לחשבון שלך' : 'המפה לא מחוברת לחשבון (לא חובה: רק כדי לראות כאן פעילות בלייב)', l: liveState === 'on' ? 'ok' : 'idle'});
       if (checks.slice(0, 3).some(c => c.l === 'bad')) { why.push('שרת של Google לא נפתח מהמכשיר הזה. בלי זה הכניסה והסנכרון של הרשימה לא עובדים ברשת הזו.'); fix.push('לבדוק אם הסינון באינטרנט חוסם את googleapis.com או accounts.google.com, ולבקש מספק הסינון לפתוח אותם.', 'לנסות מרשת אחרת (למשל גלישה בסלולר) כדי לראות אם זה הסינון.'); }
       else why.push('הכניסה והסנכרון נפתחים מהמכשיר הזה.');
       break;
@@ -531,24 +655,46 @@ async function diagBlock(id) {
       break; }
     case 'cart': case 'shops':
       checks.push(await tGet('סקריפט מילוי העגלה (cart.js)', '../cart.js'));
-      for (const c of CHAINS) { const x = await tReach(c.n, c.h); x.sub += '. ' + c.note; checks.push(x); }
+      for (const [i, c] of CHAINS.entries()) { const x = await tReach(c.n, c.h); x.sub += '. ' + c.note; checks.push(x); S.chains[i] = x.l === 'ok'; }
       { const bad = checks.slice(1).filter(c => c.l === 'bad').map(c => c.t.split(' (')[0]);
         if (bad.length) { why.push(`אתרי הרשתות האלה לא נפתחים מהמכשיר הזה: ${bad.join(', ')}. בלי האתר אי אפשר למלא בו עגלה.`); fix.push('אם זה בבית: כנראה הסינון חוסם אותם. אפשר לבקש מספק הסינון לפתוח את האתר.', 'אם זה רק ברשת מסוימת: לנסות מרשת אחרת.'); }
         else why.push('כל אתרי הרשתות נפתחים מהמכשיר הזה.'); }
       break;
+    case 'offline':
+      checks.push(await tGet('קובץ השמירה לבלי קליטה (sw.js)', '../sw.js'));
+      { const L = localInfo(), reg = await swReg(); checks.push({t: reg ? 'בדפדפן הזה השמירה לבלי קליטה פעילה' : 'בדפדפן הזה האתר עוד לא נשמר', l: reg ? 'ok' : 'idle'}, {t: `ערים ששמורות בדפדפן הזה: ${Object.keys(L.off || {}).length}`, l: 'idle'}, {t: L.bak?.list?.length ? `גיבוי רשימה בדפדפן הזה: ${L.bak.list.length} מוצרים` : 'אין גיבוי רשימה בדפדפן הזה', l: L.bak?.list?.length ? 'ok' : 'idle', sub: L.bak ? ago(L.bak.t) : ''}); }
+      { const fails = ACT.filter(e => e.ty === 'offline-fail' && ageH(e.t) < 24);
+        if (fails.length) { why.push('שמירת המחירים לבלי קליטה נכשלה בטלפון: ' + fails[fails.length - 1].err); fix.push('לשלוח ל-Claude את השאילתא הזו.'); }
+        else why.push('האפליקציה שומרת את המחירים של העיר שלך פעם ביום, וגיבוי של הרשימה בכל שינוי. הטלפון והדפדפן הזה שומרים כל אחד לעצמו.'); }
+      break;
+    case 'scan': {
+      checks.push(await tGet('קובץ המחירים (לכל הערים)', '../data/index.json'), await tGet('סורק הגיבוי לדפדפן (zxing)', '../vendor/zxing.min.js'));
+      const sc = ACT.filter(e => (e.ty === 'scan' || e.ty === 'cmp1') && ageH(e.t) < 24), bad = ACT.filter(e => /^scan-.*fail$/.test(e.ty) && ageH(e.t) < 24);
+      checks.push({t: `השוואות מוצר ב-24 שעות: ${sc.length}`, l: sc.length ? 'ok' : 'idle', sub: liveState === 'on' ? '' : 'צריך להתחבר בחלון "פעילות בלייב"'});
+      if (bad.length) { why.push('הסורק לא נפתח: ' + bad.map(e => e.err).join(', ') + '.'); fix.push('בטלפון: לוודא שהאפליקציה מעודכנת (מ-6.12 ואילך).', 'אפשר תמיד להקליד את הברקוד ידנית.'); }
+      else why.push('הסריקה משתמשת בקבצי המחירים שבאתר. אם הם נטענים, ההשוואה עובדת.');
+      break; }
+    case 'photos': case 'nav': {
+      const L = id === 'photos' ? PHOTOS : NAVS;
+      for (const [i, p] of L.entries()) { const x = await tReach(p.n, p.h); checks.push(x); (id === 'photos' ? S.photos : S.navs)[i] = x.l === 'ok'; }
+      const bad = checks.filter(c => c.l === 'bad').map(c => c.t.split(' (')[0]);
+      if (bad.length) { why.push(`לא נפתחים מהמכשיר הזה: ${bad.join(', ')}.`); fix.push(id === 'photos' ? 'אם זה הסינון: לבקש מספק הסינון לפתוח את img.rami-levy.co.il. בלי זה מוצרים יוצגו בלי תמונה.' : (window.SmartCartApp && bad.join().includes('וייז') && bad.length === 1 ? 'באפליקציה זה לא מפריע: כפתור "וייז" פותח ישר את אפליקציית וייז, בלי waze.com.' : 'אם זה הסינון: לבקש לפתוח את waze.com. אפשר להשתמש בכפתור השני.')); }
+      else why.push(id === 'photos' ? 'כל מקורות התמונות נפתחים מהמכשיר הזה.' : 'וייז ומפות Google נפתחים מהמכשיר הזה.');
+      break; }
     case 'yesh': case 'places':
       checks.push(id === 'yesh' ? await tGet('רשימת המהדרין (kosher-extra.json)', '../kosher-extra.json') : await tGet('מיקומי הסניפים (branches.json)', '../branches.json'));
       why.push('זה קובץ שנוצר פעם אחת ונשמר באתר. הוא לא מתעדכן לבד.'); fix.push(id === 'yesh' ? 'כדי לעדכן: לשלוח ל-Claude קטלוג חדש.' : 'כדי לעדכן: לבקש מ-Claude להריץ שוב את מיקום הסניפים.');
       break;
     case 'bot': case 'meta':
-      why.push('הבוט כתוב ומוכן במחשב, אבל עוד לא מחובר לוואטסאפ כי ההרשמה כמפתח ב-Meta נחסמה.'); fix.push('לנסות שוב להירשם ב-Meta (מתוכנן ל-5.12).');
+      why.push('הבוט כתוב ומוכן במחשב, אבל עוד לא מחובר לוואטסאפ כי ההרשמה כמפתח ב-Meta נחסמה.'); fix.push('לנסות שוב להירשם ב-Meta, כשתרצה.');
       break;
     case 'editing':
       why.push('חדר העריכה נמצא בתוך Claude, ואין דרך לקרוא אותו מכאן. הוא לא יכול להיות "תקול" במפה.'); fix.push('בקשות שינוי אפשר לשלוח ישר בצ\'אט של הפרויקט.');
       break;
   }
   const f = io()[id]; const recent = f ? f.in.concat(f.out).map(x => x.ev).sort((a, b) => b.t - a.t).slice(0, 5) : [];
-  return {name: B[id].t, l: R[id].l, s: R[id].s, checks, why, fix, recent};
+  const R2 = evaluate();
+  return {name: B[id].t, l: R2[id].l, s: R2[id].s, checks, why, fix, recent};
 }
 async function diagEdge(eid) {
   const e = E.find(x => x.id === eid), R = evaluate(), A = await diagBlock(e.a), Bb = await diagBlock(e.b), l = edgeLvl(e, R);
@@ -573,7 +719,7 @@ function diagHtml() {
     <p class="note" id="qsent" hidden>הטקסט הועתק. בחלון שנפתח, הדבק אותו בצ'אט של הפרויקט ושלח.</p></div>`;
 }
 async function runDiag() { const key = diagKey(); DIAG = {key, busy:true}; showPanel(evaluate());
-  const d = sel.t === 'e' ? await diagEdge(sel.id) : await diagBlock(sel.id); if (diagKey() !== key) return; DIAG = {key, d, at: Date.now()}; showPanel(evaluate()); }
+  const d = sel.t === 'e' ? await diagEdge(sel.id) : await diagBlock(sel.id); if (diagKey() !== key) return; DIAG = {key, d, at: Date.now()}; render(); }
 async function sendDiag() { const t = diagText(DIAG.d); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {}
   const n = $('#qsent'); if (n) { n.hidden = false; if (!ok) n.textContent = 'לא הצלחתי להעתיק אוטומטית. סמן והעתק את הטקסט: ' + t; }
   window.open('https://claude.ai/code/project/chan_01GXCx9cf9sKBMVyJyNHMMKe', '_blank', 'noopener'); }
@@ -597,7 +743,7 @@ function showPanel(R) {
     <h3>מה רואים עכשיו</h3><ul class="sig">${r.sig.map(li).join('')}</ul>
     ${streamHtml(sel.id)}
     <h3>מה נכנס ומה יוצא</h3><ul class="sig">${links.map(e => { const out = e.a === sel.id, o = out ? e.b : e.a; return `<li><span class="dot" style="background:var(--${edgeLvl(e, R)})"></span><span><button type="button" data-e="${e.id}">${e.two ? '⇄' : out ? 'יוצא אל ' : 'נכנס מ-'}${esc(B[o].t)}: ${esc(e.lab)}</button><small>${esc(e.what)}</small></span></li>`; }).join('')}</ul>
-    ${b.known.length ? `<h3>ידוע מהעבודה עד היום (2.12)</h3><ul class="sig">${b.known.map(k => li([k, 'idle', false])).join('')}</ul>` : ''}
+    ${b.known.length ? `<h3>ידוע מהעבודה עד היום (${KNOWN_AT})</h3><ul class="sig">${b.known.map(k => li([k, 'idle', false])).join('')}</ul>` : ''}
     <p class="note">"חי" נבדק עכשיו. "ידוע" נכתב ידנית ולא מתעדכן לבד. לשיפור: כתוב ל-Claude "בקוביית ${esc(b.t)}…".</p>`;
 }
 

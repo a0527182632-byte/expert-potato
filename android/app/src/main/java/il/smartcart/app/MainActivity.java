@@ -26,6 +26,10 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import org.json.JSONObject;
 import java.util.concurrent.Executor;
 import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -40,6 +44,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
+    private PermissionRequest camRequest;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -75,6 +80,17 @@ public class MainActivity extends Activity {
                 geoOrigin = origin; geoCallback = callback;
                 requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 7);
             }
+
+            // the page's own camera scanner (used when the phone's scanner is not available)
+            @Override
+            public void onPermissionRequest(PermissionRequest req) {
+                boolean video = false;
+                for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+                if (!video || !req.getOrigin().toString().startsWith(Uri.parse(SITE).getScheme() + "://" + Uri.parse(SITE).getHost())) { req.deny(); return; }
+                if (hasCamera()) { req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); return; }
+                camRequest = req;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, 8);
+            }
         });
         if (state != null) web.restoreState(state);
         else web.loadUrl(SITE);
@@ -85,9 +101,18 @@ public class MainActivity extends Activity {
             || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean hasCamera() {
+        return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == 8 && camRequest != null) {
+            if (hasCamera()) camRequest.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else camRequest.deny();
+            camRequest = null;
+        }
         if (code == 7 && geoCallback != null) {
             geoCallback.invoke(geoOrigin, hasLocation(), false);
             geoCallback = null;
@@ -141,6 +166,27 @@ public class MainActivity extends Activity {
             + "," + JSONObject.quote(error == null ? "" : error) + ")", null);
     }
 
+    /**
+     * Scan a product barcode with the phone's own scanner (Google code scanner: no camera permission needed,
+     * the camera screen is Google Play services'). The page gets the number in scBarcode(code, error).
+     */
+    void scanBarcode() {
+        try {
+            GmsBarcodeScannerOptions o = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E, Barcode.FORMAT_CODE_128)
+                .build();
+            GmsBarcodeScanning.getClient(this, o).startScan()
+                .addOnSuccessListener(b -> sendBarcode(b.getRawValue(), null))
+                .addOnCanceledListener(() -> sendBarcode(null, "cancel"))
+                .addOnFailureListener(e -> sendBarcode(null, "fail: " + e.getMessage()));
+        } catch (Exception e) { sendBarcode(null, "fail: " + e.getMessage()); }
+    }
+
+    void sendBarcode(String code, String error) {
+        web.evaluateJavascript("window.scBarcode&&scBarcode(" + JSONObject.quote(code == null ? "" : code)
+            + "," + JSONObject.quote(error == null ? "" : error) + ")", null);
+    }
+
     void googleSignOut() {
         Executor main = new Handler(Looper.getMainLooper())::post;
         CredentialManager.create(this).clearCredentialStateAsync(new ClearCredentialStateRequest(), new CancellationSignal(), main,
@@ -164,6 +210,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openShop(final String url, final String name) {
             runOnUiThread(() -> MainActivity.this.openShop(url));
+        }
+
+        @JavascriptInterface
+        public void scanBarcode() {
+            runOnUiThread(() -> MainActivity.this.scanBarcode());
         }
 
         @JavascriptInterface
