@@ -82,6 +82,8 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .cmp1{border:1px solid var(--blue);background:var(--bluebg);color:var(--blue);border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .it .meta{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
 .ksub{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.badge.kbn{white-space:normal;text-align:start;max-width:100%;display:inline-block;overflow-wrap:anywhere}
+.acrow .nm .badge{display:inline-block;margin-top:2px}
 .kline{margin-top:6px;font-size:14px;line-height:1.5}
 .badge{font-size:12px;border-radius:6px;padding:1px 6px;font-weight:500;white-space:nowrap}
 .k1{background:var(--bluebg);color:var(--blue)}.k2{background:var(--greenbg);color:var(--green)}.k3{background:var(--green);color:var(--bg)}.k0{background:var(--redbg);color:var(--red)}.kn{background:var(--soft);color:var(--mut)}
@@ -363,14 +365,16 @@ let KS=null;
 async function loadKS(){if(KS)return;try{const r=await fetch('data/kashrut.json',{cache:'no-cache'});KS=r.ok?await r.json():{}}catch(e){KS={}}if(!KS.p)KS.p={};scLog('kashrut',{n:Object.keys(KS.p).length})}
 const kent=bc=>{if(!KS||!KS.p||!KS.labels)return null;for(const v of bcVariants(bc)){const e=KS.p[v];if(e&&e[0]&&e[0].length)return e}return null};
 const kcert=bc=>{const e=kent(bc);return e?e[0].map(i=>KS.labels[i]).filter(Boolean):null};
-const ksub=p=>{const c=kcert(p.bc);return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'}</span>`};
+const ksub=p=>{const c=kcert(p.bc);return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
 const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
 async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
 const P=x=>BC[x.bc]!=null?prod(BC[x.bc]):ghost(x);
 const pass=p=>!st.k||(p.k==null?st.unk:p.k>=st.lvl);
-const kb=p=>p.k==null?(kcert(p.bc)?`<span class="badge k1">כשר: ${esc(kcert(p.bc)[0])}</span>`:'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>'):`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`;
+// kashrut badge, wherever a product is shown: every certifier name we know, else the chain's own mark, else "לא ידוע"
+const kb=p=>{const c=kcert(p.bc);if(c&&c.length)return `<span class="badge k1 kbn">כשר: ${c.map(esc).join(' · ')}</span>`;
+  return p.k==null?'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`};
 const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
 // quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list
 function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
@@ -549,7 +553,7 @@ function ac(){
     if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
   acN=hits.length;res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(acN>1?`<button type="button" class="acall" data-acall="1">🔎 כל המוצרים עם מחירים, מהזול ליקר</button>`:'')+(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${dealSlot(p)}</span>${kb(p)}</button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(acN>1?`<button type="button" class="acall" data-acall="1">🔎 כל המוצרים עם מחירים, מהזול ליקר</button>`:'')+(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${kb(p)}${dealSlot(p)}</span></button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
   // the deals need the products' price parts: get them now and fill in only the deal buttons (the search box is not redrawn)
   fillDeals(box);
@@ -1052,7 +1056,7 @@ function renderCmp(){
   const ord=R.map(r=>r.c);
   $('tbl').innerHTML=`<thead><tr><th>מוצר</th>${ord.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${L.map(x=>{const p=P(x);
     const vals=R.map(r=>cell(p,r.ci));const per=v=>costOf(v,x.q)/x.q;const ok=vals.filter(v=>v&&v[2]!==0).map(per);const lo=ok.length?Math.min(...ok):null;
-    return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span>${dealHtml(p.i)}</td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${x.q!==1?`<small style="display:block;color:var(--mut)">×${x.q} = ${(Math.round(costOf(v,x.q)*100)/100).toFixed(2)}</small>`:''}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
+    return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span>${ksub(p)}${dealHtml(p.i)}</td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${x.q!==1?`<small style="display:block;color:var(--mut)">×${x.q} = ${(Math.round(costOf(v,x.q)*100)/100).toFixed(2)}</small>`:''}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
   $('sticky').innerHTML=`<div><span>הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
   $('goCmp').onclick=()=>tab($('main').dataset.tab==='cmp'?'list':'cmp');
 }
