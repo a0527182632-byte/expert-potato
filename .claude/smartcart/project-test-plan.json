@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "setup_required": true,
+  "verified": false,
+  "commands": [],
+  "notes": "Claude must inspect the actual repository and populate only test/build commands that already exist. Do not invent commands or install dependencies without approval."
+}
