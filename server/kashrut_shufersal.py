@@ -8,7 +8,8 @@ Checked 2026-12-08 in a browser on an Israeli connection:
     (a separate "כשרות פסח:" row is ignored); 404 = not sold online. The product's own name
     is the last part of "pageName" in the page's analytics data.
 One page per product, so the work is spread over nights: up to --minutes a night, products
-that no other source covers first, the ones sold in the most cities first. Results (also
+that no other source covers first (Yesh Chesed's own catalog, server/yesh-chesed.tsv, before
+the rest), the ones sold in the most cities first. Results (also
 "no kashrut shown" and "not found") are kept in OUT_DIR/sh-cache.json for 30 days.
 The page's product name must share a word with ours, otherwise the result is dropped.
 
@@ -70,6 +71,18 @@ for f in sorted(glob.glob(os.path.join(web_dir, "city-*.json"))):
         bc = str(r[0])
         n, c = ours.get(bc, (r[1], 0))
         ours[bc] = (n, c + 1)
+# Yesh Chesed catalog (barcode<TAB>name, from Avi's file of branch 300, Dec 2): checked first
+yc = set()
+try:
+    for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "yesh-chesed.tsv"), encoding="utf-8"):
+        bc, _, name = line.rstrip("\n").partition("\t")
+        bc = bc.strip().lstrip("0")
+        if bc.isdigit():
+            yc.add(bc)
+            if bc not in ours:
+                ours[bc] = (name, 0)
+except OSError:
+    pass
 known = set()
 for f in ("kashrut-rl.json", "kashrut-sp.json"):
     try:
@@ -79,9 +92,10 @@ for f in ("kashrut-rl.json", "kashrut-sp.json"):
 now = time.time()
 todo = [bc for bc in ours if bc.isdigit() and len(bc) >= 7
         and (bc not in cache or now - cache[bc][0] > 30 * 86400)]
-todo.sort(key=lambda b: (b in known, -ours[b][1]))
+todo.sort(key=lambda b: (b in known, b not in yc, -ours[b][1]))
 log("kashrut_shufersal", time.strftime("%F %T"), "our products", len(ours), "to check", len(todo),
-    "(not covered elsewhere:", sum(1 for b in todo if b not in known), ")")
+    "(not covered elsewhere:", sum(1 for b in todo if b not in known),
+    "; Yesh Chesed:", sum(1 for b in todo if b in yc and b not in known), ")")
 
 n = found = 0
 for bc in todo:
