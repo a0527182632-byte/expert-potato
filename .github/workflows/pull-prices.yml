@@ -43,7 +43,9 @@ jobs:
           NEW=$(python3 -c "import json;print(json.load(open('index.json'))['generated_at'])")
           OLD=$(python3 -c "import json;print(json.load(open('/tmp/old.json'))['generated_at'])")
           echo "server $NEW, site $OLD"
-          if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
+          if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT
+          elif [[ "$NEW" == "$OLD" && -f kashrut.json ]] && ! git show FETCH_HEAD:kashrut.json 2>/dev/null | cmp -s - kashrut.json; then
+            echo "same prices, newer kashrut"; echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
       - name: Put them on the data branch and publish
         if: steps.dl.outputs.newer
         env: { GH_TOKEN: '${{ github.token }}' }

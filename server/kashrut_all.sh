@@ -13,6 +13,7 @@ timeout 30m $PY $S/kashrut_rl.py $K || echo "rami levy step failed"
 build
 timeout 150m $PY $S/kashrut_sp.py $K --minutes 120 || echo "self point step failed"
 build
-timeout 100m $PY $S/kashrut_shufersal.py $K $DATA/web --minutes 90 || echo "shufersal step failed"
+SH_MIN=${SH_MIN:-300}   # Shufersal: up to 5 hours a run (one page every ~3 s; prices are already published by then)
+timeout $((SH_MIN+10))m $PY $S/kashrut_shufersal.py $K $DATA/web --minutes $SH_MIN || echo "shufersal step failed"
 build
 echo "--- kashrut done $(date '+%F %T')"
