@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "setup_required": true,
+  "verified": false,
+  "commands": [],
+  "notes": "During SC-00, inspect the actual repository and configure only test/build commands that already exist. Each command must be an argv array, not a shell string. Do not install dependencies without approval."
+}
