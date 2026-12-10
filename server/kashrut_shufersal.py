@@ -17,7 +17,7 @@ The page's product name must share a word with ours, otherwise the result is dro
 
 Writes OUT_DIR/kashrut-sh.json {barcode: [names]} and OUT_DIR/kashrut-sh-debug.txt.
 """
-import glob, html, json, os, re, sys, time, urllib.request, urllib.error
+import glob, html, json, os, re, shutil, subprocess, sys, time, urllib.request, urllib.error
 
 SITE = "https://www.shufersal.co.il"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
@@ -27,6 +27,8 @@ RE_PAGE = re.compile(r'pageName&#034;:&#034;(.*?)&#034;')
 out_dir, web_dir = sys.argv[1], sys.argv[2]
 minutes = int(sys.argv[sys.argv.index("--minutes") + 1]) if "--minutes" in sys.argv else 90
 deadline = time.time() + minutes * 60
+# --build SCRIPT: publish what was found so far every 1,000 pages (long daytime runs)
+builder = sys.argv[sys.argv.index("--build") + 1] if "--build" in sys.argv else None
 os.makedirs(out_dir, exist_ok=True)
 dbg = open(os.path.join(out_dir, "kashrut-sh-debug.txt"), "w", encoding="utf-8")
 cache_path = os.path.join(out_dir, "sh-cache.json")
@@ -97,6 +99,17 @@ log("kashrut_shufersal", time.strftime("%F %T"), "our products", len(ours), "to 
     "(not covered elsewhere:", sum(1 for b in todo if b not in known),
     "; Yesh Chesed:", sum(1 for b in todo if b in yc and b not in known), ")")
 
+def save_out():
+    out = {bc: v[1] for bc, v in cache.items() if v[1]}
+    with open(os.path.join(out_dir, "kashrut-sh.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False)
+    if builder:
+        k = os.path.join(out_dir, "kashrut.json")
+        if subprocess.run([sys.executable, builder, out_dir, k]).returncode == 0:
+            shutil.copy(k, os.path.join(web_dir, "kashrut.json"))
+    return out
+
+
 n = found = 0
 for bc in todo:
     if time.time() > deadline:
@@ -123,10 +136,11 @@ for bc in todo:
     if n % 100 == 0:
         json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False)
         log("checked", n, "with kashrut", found)
+        if builder and n % 1000 == 0:
+            save_out()
     time.sleep(2.5)
 json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False)
-out = {bc: v[1] for bc, v in cache.items() if v[1]}
-with open(os.path.join(out_dir, "kashrut-sh.json"), "w", encoding="utf-8") as f:
-    json.dump(out, f, ensure_ascii=False)
+builder = None   # kashrut_all.sh builds once more after this step
+out = save_out()
 log("tonight", n, "pages,", found, "with kashrut; all nights:", len(out), "products with kashrut,",
     len(cache), "checked;", time.strftime("%F %T"))
