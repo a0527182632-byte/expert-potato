@@ -2,11 +2,114 @@
   "schema_version": 1,
   "project": "SmartCart",
   "created_at": "2026-12-09T22:29:47+00:00",
-  "updated_at": "2026-12-10T09:00:38+00:00",
+  "updated_at": "2026-12-10T14:21:11+00:00",
   "plan_start_date": "2026-12-09",
-  "active_task": "SC-01",
+  "active_task": "UX-01",
   "auto_tasks_per_run": 2,
   "tasks": [
+    {
+      "id": "UX-01",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "מערכת עיצוב כללית (צבעים, טיפוגרפיה, כפתורים, כרטיסים, תגיות, טעינה, הודעות)",
+      "why": "בסיס אחיד לכל המסכים לפי תמונת ההשראה של אבי.",
+      "implementation": "טוקנים ב-CSS, רכיבי בסיס, דף תצוגה site/design.html עם כל המצבים.",
+      "acceptance": "כל הרכיבים מוגדרים עם מצבי רגיל/לחוץ/טעינה/מושבת; צילום לפני/אחרי/השוואה ב-design/screenshots/design-system; הבדיקות עוברות.",
+      "dependencies": [],
+      "dependencies_raw": "",
+      "size": "L",
+      "status": "in_progress",
+      "progress": 95,
+      "started_at": "2026-12-10T14:14:36+00:00",
+      "completed_at": null,
+      "notes": [
+        {
+          "at": "2026-12-10T14:21:11+00:00",
+          "text": "מערכת עיצוב בנויה ונבדקה (smoke.js 18/18, פעמיים). צילומים ב-design/screenshots/design-system. ממתין לאישור אבי לפני סימון כהושלם."
+        }
+      ],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
+      "id": "UX-02",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "מסך השוואת מחירים",
+      "why": "המסך שבו המשתמש מחליט איפה לקנות.",
+      "implementation": "מחיר הסל, חיסכון, כרטיסי רשתות, חסרים, סניף, זמן עדכון, סניף מול אונליין.",
+      "acceptance": "צילום לפני/אחרי/השוואה ב-design/screenshots/price-comparison; בדיקות רגרסיה עוברות.",
+      "dependencies": [
+        "UX-01"
+      ],
+      "dependencies_raw": "UX-01",
+      "size": "L",
+      "status": "pending",
+      "progress": 0,
+      "started_at": null,
+      "completed_at": null,
+      "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
+      "id": "UX-03",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "מסך הרשימה שלי",
+      "why": "המסך שבו משתמשים הכי הרבה.",
+      "implementation": "כרטיסי מוצר, תמונות, כמויות, מחירים, מבצעים, כשרות, הוספה/הסרה, השוואת מוצר.",
+      "acceptance": "צילום לפני/אחרי/השוואה ב-design/screenshots/shopping-list; בדיקות רגרסיה עוברות.",
+      "dependencies": [
+        "UX-02"
+      ],
+      "dependencies_raw": "UX-02",
+      "size": "L",
+      "status": "pending",
+      "progress": 0,
+      "started_at": null,
+      "completed_at": null,
+      "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
+      "id": "UX-04",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "קטלוג מוצרים",
+      "why": "דפדוף נוח לפי מחלקות.",
+      "implementation": "חלונית קטלוג, חיפוש, כרטיסי קטגוריה, מועדפים, אחרונים.",
+      "acceptance": "צילום לפני/אחרי/השוואה ב-design/screenshots/product-catalog; בדיקות רגרסיה עוברות.",
+      "dependencies": [
+        "UX-03"
+      ],
+      "dependencies_raw": "UX-03",
+      "size": "M",
+      "status": "pending",
+      "progress": 0,
+      "started_at": null,
+      "completed_at": null,
+      "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
+      "id": "UX-05",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "יתר המסכים (סריקה, בחירת עיר, חשבון, דיאלוגים)",
+      "why": "שפה עיצובית אחידה בכל האפליקציה.",
+      "implementation": "מעבר על כל שאר המסכים לפי מערכת העיצוב.",
+      "acceptance": "צילום לפני/אחרי/השוואה ב-design/screenshots/other-screens; בדיקות רגרסיה עוברות.",
+      "dependencies": [
+        "UX-04"
+      ],
+      "dependencies_raw": "UX-04",
+      "size": "L",
+      "status": "pending",
+      "progress": 0,
+      "started_at": null,
+      "completed_at": null,
+      "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
     {
       "id": "SC-00",
       "phase": "שלב 0 · מיפוי והקמת שערי איכות",
@@ -36,11 +139,16 @@
       "dependencies": [],
       "dependencies_raw": "לפני פיצול סל; לפני הבטחת 'הסל הזול ביותר'.",
       "size": "XL",
-      "status": "in_progress",
+      "status": "pending",
       "progress": 1,
       "started_at": "2026-12-10T09:00:38+00:00",
       "completed_at": null,
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-10T14:14:36+00:00",
+          "text": "הושהתה ב-10.12 לטובת פרויקט שדרוג העיצוב (בקשת אבי). ממשיכים אחרי UX-05."
+        }
+      ],
       "risk": "זהו תיקון יסוד להבטחה המרכזית. לא להציג מחיר כ'מדויק בסניף' אם הוא מבוסס על סניף ייחוס אחר."
     },
     {
@@ -623,6 +731,18 @@
       "at": "2026-12-10T09:00:38+00:00",
       "type": "task_started",
       "task_id": "SC-01"
+    },
+    {
+      "at": "2026-12-10T14:14:36+00:00",
+      "type": "task_started",
+      "task_id": "UX-01"
+    },
+    {
+      "at": "2026-12-10T14:21:11+00:00",
+      "type": "progress",
+      "task_id": "UX-01",
+      "progress": 95,
+      "note": "מערכת עיצוב בנויה ונבדקה (smoke.js 18/18, פעמיים). צילומים ב-design/screenshots/design-system. ממתין לאישור אבי לפני סימון כהושלם."
     }
   ],
   "notes": [
