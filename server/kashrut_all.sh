@@ -9,11 +9,17 @@ K=$DATA/kashrut
 mkdir -p $K
 echo "--- kashrut $(date '+%F %T')"
 build(){ $PY $S/kashrut_build.py $K $K/kashrut.json && cp $K/kashrut.json $DATA/web/kashrut.json; cp $K/*debug*.txt $DATA/web/ 2>/dev/null; }
+timeout 10m $PY $S/kashrut_probe.py $K $DATA/web || echo "probe step failed"
 timeout 30m $PY $S/kashrut_rl.py $K || echo "rami levy step failed"
 build
 timeout 150m $PY $S/kashrut_sp.py $K --minutes 120 || echo "self point step failed"
 build
-SH_MIN=${SH_MIN:-300}   # Shufersal: up to 5 hours a run (one page every ~3 s; prices are already published by then)
-timeout $((SH_MIN+10))m $PY $S/kashrut_shufersal.py $K $DATA/web --minutes $SH_MIN || echo "shufersal step failed"
+# Shufersal: keep going until 05:45 Israel time (the next daily run starts 06:30 and needs the lock),
+# at least 60 minutes. One page every ~3 s; the prices are already published by then.
+# Avi (Dec 10): check kashrut everywhere possible, so use the whole day, not just 5 hours.
+SH_MIN=${SH_MIN:-$(( ( $(TZ=Asia/Jerusalem date -d 'tomorrow 05:45' +%s) - $(date +%s) ) / 60 ))}
+[ $SH_MIN -gt 1380 ] && SH_MIN=$(( ( $(TZ=Asia/Jerusalem date -d 'today 05:45' +%s) - $(date +%s) ) / 60 ))
+[ $SH_MIN -lt 60 ] && SH_MIN=60
+timeout $((SH_MIN+10))m $PY $S/kashrut_shufersal.py $K $DATA/web --minutes $SH_MIN --build "$S/kashrut_build.py" || echo "shufersal step failed"
 build
 echo "--- kashrut done $(date '+%F %T')"
