@@ -11,7 +11,7 @@ changed(){ # $1 = file name; true once when the file on GitHub changed
   old=$(cat $DATA/${1%.txt}.seen 2>/dev/null)
   [ "$new" = "$old" ] && return 1
   echo "$new" > $DATA/${1%.txt}.seen
-  [ -n "$old" ] || [ "$1" = kashrut-now.txt ]   # first check after setup: just remember run-now
+  [ -n "$old" ] || [ "$1" != run-now.txt ]   # first check after setup: just remember run-now
 }
 
 # progress report for the kashrut steps (read from the cloud via server-probe.yml)
@@ -22,6 +22,14 @@ changed(){ # $1 = file name; true once when the file on GitHub changed
   for f in $DATA/kashrut/*debug*.txt; do [ -f "$f" ] && { echo "== $f ($(stat -c %y "$f"))"; tail -c 15000 "$f"; }; done
   ls -la $DATA/kashrut 2>/dev/null
 } > $DATA/web/kashrut-status.txt 2>&1
+
+# server/probe-now.txt changes -> look for more kashrut sources now (a few minutes, runs beside
+# anything else; the probe script is taken straight from GitHub so it needs no code update)
+if changed probe-now.txt; then
+  curl -fsS --max-time 30 "$RAW/kashrut_probe.py" -o $DATA/kashrut/probe.py \
+    && timeout 10m $DATA/venv/bin/python $DATA/kashrut/probe.py $DATA/kashrut $DATA/web > /dev/null 2>&1
+  cp $DATA/kashrut/kashrut-probe-debug.txt $DATA/web/ 2>/dev/null
+fi
 
 if changed run-now.txt; then
   /bin/bash /opt/smartcart/server/run_daily.sh
