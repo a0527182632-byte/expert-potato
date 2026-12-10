@@ -24,12 +24,35 @@ cd $DATA
   echo "code: $(git -C $APP log -1 --format='%h %cd %s' --date=format:'%F %T')"
   $DATA/venv/bin/pip install -q -r $APP/server/requirements.txt
   procs=1; [ "$(awk '/MemTotal/{print $2}' /proc/meminfo)" -gt 4000000 ] && procs=3
-  $DATA/venv/bin/python -m smartcart_parser fetch --keep-days 3 --processes $procs
+  # the official list of towns (CBS code -> name), once a month: many chains give the town only as a code
+  export SMARTCART_CITY_CODES=$DATA/city_codes.json
+  if [ ! -s $SMARTCART_CITY_CODES ] || [ -n "$(find $SMARTCART_CITY_CODES -mtime +30)" ]; then
+    curl -fsS --max-time 120 -o $DATA/cbs.tmp \
+      "https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=5000" \
+    && $DATA/venv/bin/python -c "
+import json,sys
+rows=json.load(open(sys.argv[1],encoding='utf-8'))['result']['records']
+out={str(r.get('סמל_ישוב','')).strip():' '.join(str(r.get('שם_ישוב','')).split()) for r in rows}
+out={k:v for k,v in out.items() if k.isdigit() and v}
+assert len(out)>500, len(out)
+json.dump(out,open(sys.argv[2],'w',encoding='utf-8'),ensure_ascii=False)
+print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
+    || echo "city codes: download failed, using the built-in list"
+    rm -f $DATA/cbs.tmp
+  fi
+  # every chain, every branch (10.12.2026)
+  $DATA/venv/bin/python -m smartcart_parser fetch --chains all --keep-days 3 --processes $procs
   rm -rf $DATA/web.new
   if $DATA/venv/bin/python -m smartcart_parser export-web --out $DATA/web.new \
      && [ -s $DATA/web.new/index.json ] && [ "$(ls $DATA/web.new/city-*.json | wc -l)" -ge 10 ]; then
     find $DATA/web -maxdepth 1 -name '*.json' -delete
     cp $DATA/web.new/*.json $DATA/web/
+    # one file per branch, packed in one archive (GitHub downloads it in one go)
+    rm -f $DATA/web/branches.tar.gz
+    if [ -s $DATA/web.new/branches/index.json ]; then
+      tar -czf $DATA/web/branches.tar.gz -C $DATA/web.new branches \
+        && echo "branches: $(ls $DATA/web.new/branches | wc -l) files, $(du -h $DATA/web/branches.tar.gz | cut -f1) packed"
+    fi
     cp $DATA/kashrut/kashrut.json $DATA/web/ 2>/dev/null   # keep yesterday's kashrut until tonight's is built
     echo "===== $(date '+%F %T') OK, $(ls $DATA/web/city-*.json | wc -l) city files"
   else

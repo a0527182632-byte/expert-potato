@@ -58,6 +58,16 @@ DEFAULT_SCRAPERS = [
     "SUPER_SAPIR",  # 2 branches in Elad (Neto / Super Zol Mehadrin), added 6.12.2026
 ]
 
+# Every chain the price-transparency law covers that il-supermarket-scraper knows (10.12.2026:
+# Avi wants every branch of every chain). `fetch --chains all` uses the scraper's own list when
+# it can, so a chain the scraper adds later is picked up too; this list is the fallback.
+ALL_SCRAPERS = DEFAULT_SCRAPERS + [
+    "BAREKET", "CITY_MARKET_KIRYATGAT", "CITY_MARKET_SHOPS", "DOR_ALON", "GOOD_PHARM",
+    "HET_COHEN_NEW_SOURCE", "KESHET", "KING_STORE", "MAAYAN_2000", "MAHSANI_ASHUK_NEW_SOURCE",
+    "POLIZER", "SALACH_DABACH", "SHUK_AHIR", "STOP_MARKET", "SUPER_PHARM", "SUPER_YUDA",
+    "FRESH_MARKET_AND_SUPER_DOSH", "TIV_TAAM", "YELLOW", "ZOL_VEBEGADOL", "WOLT",
+]
+
 
 def chain_name(chain_id, fallback=None):
     info = CHAINS.get(str(chain_id))
@@ -83,6 +93,32 @@ CITY_CODES = {
     "1139": "כרמיאל", "7700": "עפולה", "8000": "צפת", "6700": "טבריה", "2660": "יבנה",
     "2100": "טירת כרמל", "7200": "נס ציונה", "9100": "נהריה", "1309": "אלעד",
 }
+
+
+def _load_extra_city_codes():
+    """The full official locality list (CBS code -> name), when the server has downloaded it.
+
+    SMARTCART_CITY_CODES = path of a JSON file {code: name} (server/run_daily.sh fetches it from
+    data.gov.il once a month). Codes above win over it: they were checked by hand.
+    """
+    import json
+    import os
+    path = os.environ.get("SMARTCART_CITY_CODES")
+    if not path or not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as fh:
+            extra = json.load(fh)
+    except (OSError, ValueError):
+        return
+    for code, name in extra.items():
+        code = str(code).strip().lstrip("0") or "0"
+        name = " ".join(str(name or "").split())
+        if code.isdigit() and name and code not in CITY_CODES:
+            CITY_CODES[code] = name
+
+
+_load_extra_city_codes()
 
 # Chains whose Stores file has no usable city (City="0"). Filled by hand from the
 # branch name and address in the official file (Yochananof, checked 1.12.2026).

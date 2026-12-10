@@ -18,7 +18,7 @@ import sys
 from . import db as dbm
 from . import selfpoint
 from . import cerberus_web
-from .chains import DEFAULT_SCRAPERS
+from .chains import ALL_SCRAPERS, DEFAULT_SCRAPERS
 from .parsers import parse_file
 
 EXTS = (".xml", ".gz", ".zip")
@@ -95,6 +95,14 @@ def cmd_fetch(args):
         print("il-supermarket-scraper is not installed: pip install il-supermarket-scraper", file=sys.stderr)
         return 2
     names = args.chains or DEFAULT_SCRAPERS
+    if names == ["all"]:
+        # every chain the scraper knows (its own list, so new chains come in by themselves)
+        try:
+            names = [m.name for m in ScraperFactory]
+        except TypeError:
+            names = []
+        names = list(dict.fromkeys(names + ALL_SCRAPERS))
+        print(f"fetch: all chains ({len(names)})")
     # Cerberus chains (Rami Levy, Yochananof, Osher Ad...) come from the web portal:
     # the scraper's FTP-TLS login is rejected by the server since Dec 2026.
     web_names = [n for n in names if n in cerberus_web.ACCOUNTS and not args.cerberus_ftp]
@@ -105,7 +113,10 @@ def cmd_fetch(args):
         except Exception as exc:
             print(f"FAIL {n} (Cerberus web portal): {exc}", file=sys.stderr)
     if names:
-        scrapers = [getattr(ScraperFactory, n) for n in names]
+        missing = [n for n in names if not hasattr(ScraperFactory, n)]
+        if missing:
+            print(f"skip (this scraper version doesn't know them): {' '.join(missing)}", file=sys.stderr)
+        scrapers = [getattr(ScraperFactory, n) for n in names if n not in missing]
         types = [FileTypesFilters.STORE_FILE, FileTypesFilters.PRICE_FULL_FILE, FileTypesFilters.PROMO_FULL_FILE]
         task = ScarpingTask(
             enabled_scrapers=[s.name for s in scrapers],
@@ -198,8 +209,9 @@ def cmd_export(args):
 def cmd_export_web(args):
     from .webexport import export_web
     con = dbm.connect(args.db)
-    idx = export_web(con, args.out, cities=args.cities, min_chains=args.min_chains)
-    print(f"wrote {args.out}: {len(idx['cities'])} city files")
+    idx = export_web(con, args.out, cities=args.cities, min_chains=args.min_chains,
+                     branches=not args.no_branches)
+    print(f"wrote {args.out}: {len(idx['cities'])} city files, {idx.get('branches', 0)} branch files")
     return 0
 
 
@@ -236,7 +248,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_ingest)
 
     p = sub.add_parser("fetch")
-    p.add_argument("--chains", nargs="*", help="scraper names, e.g. SHUFERSAL RAMI_LEVY")
+    p.add_argument("--chains", nargs="*", help="scraper names, e.g. SHUFERSAL RAMI_LEVY, or: all")
     p.add_argument("--dumps", default="dumps")
     p.add_argument("--limit", type=int)
     p.add_argument("--processes", type=int, default=3)
@@ -270,6 +282,8 @@ def main(argv=None):
     p.add_argument("--out", default="data/web")
     p.add_argument("--cities", nargs="*", help="only these cities (default: every city with --min-chains chains)")
     p.add_argument("--min-chains", type=int, default=3)
+    p.add_argument("--no-branches", action="store_true",
+                   help="skip the per-branch files (branches/<chain>-<store>.json)")
     p.set_defaults(func=cmd_export_web)
 
     p = sub.add_parser("compare")
