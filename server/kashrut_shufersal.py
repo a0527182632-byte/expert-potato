@@ -48,7 +48,9 @@ def code_of(bc):
 
 
 def words(s):
-    return set(re.findall(r"[\w֐-׿]{3,}", s or ""))
+    # spelling differences are common (צ'יפס/ציפס, איטריות/אטריות): drop quotes and the letters ו, י
+    s = re.sub(r"[\"'׳״`]", "", s or "")
+    return {re.sub(r"[וי]", "", w) for w in re.findall(r"[\w֐-׿]{3,}", s)} - {""}
 
 
 def get(path):
