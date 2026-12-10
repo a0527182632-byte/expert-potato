@@ -1,3 +1,8 @@
 {"at": "2026-12-10T09:00:38+00:00", "type": "task_started", "task_id": "SC-01"}
 {"at": "2026-12-10T14:14:36+00:00", "type": "task_started", "task_id": "UX-01"}
 {"at": "2026-12-10T14:21:11+00:00", "type": "progress", "task_id": "UX-01", "progress": 95, "note": "מערכת עיצוב בנויה ונבדקה (smoke.js 18/18, פעמיים). צילומים ב-design/screenshots/design-system. ממתין לאישור אבי לפני סימון כהושלם."}
+{"at": "2026-12-10T14:31:28+00:00", "type": "task_completed", "task_id": "UX-01", "checks_passed": true, "acceptance_checked": true, "note": "smoke 19/19. אבי ביקש התאמה מדויקת לתמונה; ההתאמה בוצעה במסכים UX-02/UX-03."}
+{"at": "2026-12-10T14:31:28+00:00", "type": "task_started", "task_id": "UX-02"}
+{"at": "2026-12-10T14:31:28+00:00", "type": "task_completed", "task_id": "UX-02", "checks_passed": true, "acceptance_checked": true, "note": "השוואת מחירים לפי התמונה: כרטיס סל ירוק בהיר עם גביע, כפתורי סניף/אונליין, כרטיסי רשתות עם סיכה, ניווט תחתון. smoke עבר. ממתין לאישור אבי למיזוג."}
+{"at": "2026-12-10T14:31:28+00:00", "type": "task_started", "task_id": "UX-03"}
+{"at": "2026-12-10T14:31:28+00:00", "type": "progress", "task_id": "UX-03", "progress": 90, "note": "הרשימה שלי לפי התמונה: שורות עם תמונה משמאל, מחיר בולט, פלוס ירוק/מינוס אפור, פס 'הכי משתלם' וכפתור ירוק. smoke עבר. ממתין לאישור אבי."}
