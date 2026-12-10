@@ -472,6 +472,7 @@ main{padding-bottom:150px}
 /* the cheapest-basket card: light green, trophy label, big dark price, green saving */
 .hero{background:linear-gradient(160deg,#E6F5EC 0%,#F3FAF6 100%);color:var(--ink);border:1px solid #CDEBDA;box-shadow:var(--sh1);padding:18px 18px 16px;text-align:center;justify-content:center}
 .hero>div{width:100%;display:flex;flex-direction:column;align-items:center}
+.hero .hero-order{width:100%;margin-top:12px;min-height:50px;font-size:16px}
 .hero>div::before{content:"🏆  הסל הזול ביותר";display:inline-block;background:#CFEEDD;color:var(--green-d);font-weight:700;font-size:15px;border-radius:var(--r-pill);padding:4px 14px;margin-bottom:8px}
 .hero .big{color:var(--ink);font-size:clamp(36px,10vw,46px);font-weight:800}
 .hero p{color:var(--mut);font-size:14.5px;margin-top:8px;opacity:1}
@@ -1273,7 +1274,7 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${online&&SHOPS[best.c.name]?`<button class="btn hero-order" data-order="${best.ci}">הזמן אונליין ב${esc(best.c.name)}</button>`:''}</div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
@@ -1364,7 +1365,17 @@ function goHome(){$('dlg').hidden=true;document.querySelectorAll('.pzoom,.acct-p
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt&&Date.now()-hiddenAt>60000)goHome();hiddenAt=0}});
 addEventListener('pageshow',e=>{if(e.persisted)goHome()});
-const setMode=async m=>{st.mode=m;if(!D){renderCmp();await READY}await loadCity(m==='online'?ONLINE:st.city);all()};
+// switching store/online: show the choice and a loading note at once (loading the online prices can take a few seconds
+// on a slow phone line, and before this the tap looked like it did nothing); if loading fails, go back and say so
+let modeBusy=0;
+const setMode=async m=>{if(st.mode===m&&!modeBusy){$('cmp').scrollIntoView({block:'start'});return}
+  const prev=st.mode,my=++modeBusy;st.mode=m;scLog('mode',{m});
+  $('m-store').setAttribute('aria-pressed',m!=='online');$('m-online').setAttribute('aria-pressed',m==='online');
+  $('hero').innerHTML='';$('chains').innerHTML=`<p class="csub" style="padding:16px">${m==='online'?'טוען את המחירים של אתרי ההזמנות…':'טוען את המחירים בסניפים…'}</p>`;
+  try{if(!D)await READY;await loadCity(m==='online'?ONLINE:st.city);if(my!==modeBusy)return;all()}
+  catch(e){if(my!==modeBusy)return;scLog('mode-fail',{m,err:String(e)});st.mode=prev;try{await loadCity(prev==='online'?ONLINE:st.city)}catch(x){}all();
+    $('chains').insertAdjacentHTML('afterbegin',`<div class="emptylist" role="alert">לא הצלחתי לטעון את המחירים של ${m==='online'?'אתרי ההזמנות':'הסניפים'}. בדקו שיש קליטה ונסו שוב.</div>`)}
+  finally{if(my===modeBusy)modeBusy=0}};
 $('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
 $('ksw').onclick=()=>{st.k=!st.k;all()};
 $('klvl').onchange=e=>{st.lvl=+e.target.value;st.k=true;all()};
