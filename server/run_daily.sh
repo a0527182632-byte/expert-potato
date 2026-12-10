@@ -23,6 +23,15 @@ cd $DATA
   echo "===== $(date '+%F %T') start"
   echo "code: $(git -C $APP log -1 --format='%h %cd %s' --date=format:'%F %T')"
   $DATA/venv/bin/pip install -q -r $APP/server/requirements.txt
+  # once a week (Sunday) take the newest scraper: chains it learns are then fetched by themselves
+  # (fetch --chains all uses its list). If the new version doesn't load, go back to the old one.
+  if [ "$(date +%u)" = 7 ]; then
+    old=$($DATA/venv/bin/pip show il-supermarket-scraper 2>/dev/null | awk '/^Version/{print $2}')
+    $DATA/venv/bin/pip install -q -U il-supermarket-scraper
+    if ! $DATA/venv/bin/python -c "from il_supermarket_scarper.scrappers_factory import ScraperFactory as F; print('scraper chains:', len(list(F)))"; then
+      echo "new scraper broken, back to $old"; [ -n "$old" ] && $DATA/venv/bin/pip install -q "il-supermarket-scraper==$old"
+    fi
+  fi
   procs=1; [ "$(awk '/MemTotal/{print $2}' /proc/meminfo)" -gt 4000000 ] && procs=3
   # the official list of towns (CBS code -> name), once a month: many chains give the town only as a code
   export SMARTCART_CITY_CODES=$DATA/city_codes.json
@@ -53,6 +62,9 @@ print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
       tar -czf $DATA/web/branches.tar.gz -C $DATA/web.new branches \
         && echo "branches: $(ls $DATA/web.new/branches | wc -l) files, $(du -h $DATA/web/branches.tar.gz | cut -f1) packed"
     fi
+    # new branches / chains since earlier runs, and branches whose prices are old (web/branches-report.txt)
+    $DATA/venv/bin/python $APP/server/branch_report.py $DATA/web.new/branches/index.json $DATA/branches-seen.json \
+      > $DATA/web/branches-report.txt 2>&1 && head -n 30 $DATA/web/branches-report.txt
     cp $DATA/kashrut/kashrut.json $DATA/web/ 2>/dev/null   # keep yesterday's kashrut until tonight's is built
     echo "===== $(date '+%F %T') OK, $(ls $DATA/web/city-*.json | wc -l) city files"
   else

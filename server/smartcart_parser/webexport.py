@@ -494,8 +494,13 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print, 
         # the city file each branch's town is in ("" = no city file: town with too few chains)
         rows = [b[:6] + [next((city_file_of[g] for g in b[6] if g in city_file_of), "")] + b[7:]
                 for b in branch_index]
+        # branches in the chains' Stores files that have no price file at all (so none is missed silently)
+        done = {(b[0].split("-")[0], b[2]) for b in branch_index}
+        no_prices = [[cid, chain_rows[cid]["name"], sid, (st["name"] or "").strip(),
+                      norm_city(store_city(cid, sid, st["city"]))]
+                     for (cid, sid), st in sorted(store_info.items()) if (cid, sid) not in done]
         with open(os.path.join(out_dir, BRANCH_DIR, "index.json"), "w", encoding="utf-8") as fh:
-            json.dump({"v": 1, "generated_at": now_s,
+            json.dump({"v": 1, "generated_at": now_s, "no_prices": no_prices,
                        "cols": ["chain", "chain_name", "store", "name", "address", "city", "city_file",
                                 "file", "products", "date"],
                        "branches": rows}, fh, ensure_ascii=False, separators=(",", ":"))
