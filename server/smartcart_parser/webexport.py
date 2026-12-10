@@ -228,6 +228,21 @@ def cell(price, deal, stock, n_branches, lo, hi):
     return c
 
 
+def branch_cell(price, deal, stock):
+    """Short cell for a branch file: [price, unit1, deal_qty, deal_total, deal_limit, stock], with the
+    empty values at the end left out (most products are just [price]). unit1 as in cell()."""
+    unit1 = round(deal[1] / deal[0], 2) if deal and deal[0] <= 1 else None
+    c = [_r2(price), unit1]
+    if deal and deal[0] > 1:
+        c += [deal[0], deal[1], deal[2]]
+    else:
+        c += [None, None, None]
+    c.append(stock)
+    while len(c) > 1 and c[-1] is None:
+        c.pop()
+    return c
+
+
 def ref_store(stores, ranks):
     """[store_id, name, address] of the branch whose prices are shown."""
     for s in stores:
@@ -255,9 +270,34 @@ def delivery_fees(con, store_group):
     return fees
 
 
-def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print):
-    """Write index.json + one JSON per city. Returns the index dict."""
+BRANCH_DIR = "branches"
+
+
+def _write_branch(out_dir, chain_id, store_id, cells, info):
+    """branches/<chain>-<store>.json: one branch's own prices, nothing from any other branch."""
+    fname = re.sub(r"[^\w-]", "_", f"{chain_id}-{store_id}") + ".json"
+    data = {"v": 1, **info, "p": cells}
+    with open(os.path.join(out_dir, BRANCH_DIR, fname), "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    return fname
+
+
+def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print, branches=True):
+    """Write index.json + one JSON per city (+ one per branch). Returns the index dict.
+
+    With branches=True it also writes, for EVERY branch of every chain that has prices (also
+    branches whose town has no city file):
+      branches/<chain>-<store>.json  {"v", "chain", "chain_name", "store", "name", "address", "city",
+                                      "online", "file", "date", "generated_at",
+                                      "p": {barcode: [price, unit1, deal_qty, deal_total,
+                                                       deal_limit, stock]}}  (see branch_cell)
+      branches/index.json            {"generated_at", "branches": [[chain, chain_name, store, name,
+                                      address, city, city_file, products, date], ...]}
+    so the app can load the one branch the user picked (about 50-150 KB gzipped).
+    """
     os.makedirs(out_dir, exist_ok=True)
+    if branches:
+        os.makedirs(os.path.join(out_dir, BRANCH_DIR), exist_ok=True)
     now = datetime.now()
     now_s = now.strftime("%Y-%m-%dT%H:%M:%S")
 
@@ -319,20 +359,62 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print):
             order = [sid for sid in order if sub_of.get((real, sid), "") == ref_sub]
             rank_of[(g, vid)] = {sid: i for i, sid in enumerate(order)}
 
+    # every branch: name, address, city, online, sub-brand (also branches with no city group)
+    store_info = {}
+    if branches:
+        for r in con.execute("SELECT * FROM stores"):
+            if r["chain_id"] in chain_rows:
+                store_info[(r["chain_id"], r["store_id"])] = r
+        loaded = {}
+        for r in con.execute("""SELECT chain_id, store_id, MAX(loaded_at) AS at, MAX(file_name) AS f
+                                  FROM prices GROUP BY chain_id, store_id"""):
+            loaded[(r["chain_id"], r["store_id"])] = (r["at"], r["f"])
+    branch_index = []
+
+    def flush_branch(chain_id, sid, cells):
+        if sid is None or not cells:
+            return
+        st = store_info.get((chain_id, sid))
+        name = ((st["name"] if st else None) or "").strip()
+        vid = brand_of(chain_id, name)
+        sg = store_group.get((chain_id, sid))
+        city = norm_city(store_city(chain_id, sid, st["city"])) if st is not None else None
+        at, src = loaded.get((chain_id, sid), (None, None))
+        m = re.search(r"-(20\d\d)(\d\d)(\d\d)", src or "")
+        if m:
+            at = f"{m[1]}-{m[2]}-{m[3]}"   # the date of the chain's price file (shows stale branches)
+        info = {"chain": vid, "chain_name": chain_rows.get(vid, chain_rows[chain_id])["name"],
+                "store": sid, "name": name, "address": ((st["address"] if st else None) or "").strip(),
+                "city": city, "online": int(bool(sg and ONLINE_CITY in sg[0])),
+                "date": at, "src": src, "generated_at": now_s}
+        fname = _write_branch(out_dir, chain_id, sid, cells, info)
+        branch_index.append([vid, info["chain_name"], sid, name, info["address"], city,
+                             sg[0] if sg else [], fname, len(cells), at])
+
+    city_file_of = {}         # group -> city file name (filled below, after the city files are named)
+
     # agg[group][product][chain] = [rank, price, deal, stock, n_branches, min_price, max_price]
     agg = {g: {} for g in keep_groups}
     for chain_id in real_chains:
         deals = store_deals(con, chain_id, now_s)
         n = 0
+        nb = len(branch_index)
+        cur_store, cur_cells = None, {}   # one branch at a time (rows come sorted by branch)
         for r in con.execute(
             """SELECT store_id, item_code, product_key, price, sale_price, in_stock FROM prices
-                WHERE chain_id = ? AND price > 0 AND price < 5000 AND product_key NOT LIKE '%:%'""", (chain_id,)):
+                WHERE chain_id = ? AND price > 0 AND price < 5000 AND product_key NOT LIKE '%:%'
+                ORDER BY store_id""", (chain_id,)):
+            if branches and r["store_id"] != cur_store:
+                flush_branch(chain_id, cur_store, cur_cells)
+                cur_store, cur_cells = r["store_id"], {}
+            price = r["price"]
+            deal = best_deal(price, deals.get((r["store_id"], r["item_code"]), []), r["sale_price"])
+            if branches:
+                cur_cells[r["product_key"]] = branch_cell(price, deal, r["in_stock"])
             sg = store_group.get((chain_id, r["store_id"]))
             if not sg:
                 continue
             groups, vid = sg
-            price = r["price"]
-            deal = best_deal(price, deals.get((r["store_id"], r["item_code"]), []), r["sale_price"])
             for g in groups:
                 if g not in agg:
                     continue
@@ -349,7 +431,11 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print):
                 if rank < slot[0]:
                     slot[0], slot[1], slot[2], slot[3] = rank, price, deal, r["in_stock"]
             n += 1
-        log(f"  {chain_rows[chain_id]['name']}: {n} price rows")
+        if branches:
+            flush_branch(chain_id, cur_store, cur_cells)
+            log(f"  {chain_rows[chain_id]['name']}: {n} price rows, {len(branch_index) - nb} branch files")
+        else:
+            log(f"  {chain_rows[chain_id]['name']}: {n} price rows")
 
     delivery = delivery_fees(con, store_group)
 
@@ -399,10 +485,22 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print):
         }
         with open(os.path.join(out_dir, fname), "w", encoding="utf-8") as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+        city_file_of[g] = fname
         index["cities"].append({"city": g, "file": fname, "chains": [chain_rows[c]["name"] for c in chain_ids],
                                 "branches": sum(len(v) for v in group_stores[g].values()),
                                 "products": len(prods)})
         log(f"  {g}: {len(chain_ids)} chains, {len(prods)} products -> {fname}")
+    if branches:
+        # the city file each branch's town is in ("" = no city file: town with too few chains)
+        rows = [b[:6] + [next((city_file_of[g] for g in b[6] if g in city_file_of), "")] + b[7:]
+                for b in branch_index]
+        with open(os.path.join(out_dir, BRANCH_DIR, "index.json"), "w", encoding="utf-8") as fh:
+            json.dump({"v": 1, "generated_at": now_s,
+                       "cols": ["chain", "chain_name", "store", "name", "address", "city", "city_file",
+                                "file", "products", "date"],
+                       "branches": rows}, fh, ensure_ascii=False, separators=(",", ":"))
+        index["branches"] = len(rows)
+        log(f"branches: {len(rows)} files in {BRANCH_DIR}/")
     with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as fh:
         json.dump(index, fh, ensure_ascii=False, indent=1)
     return index
