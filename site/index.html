@@ -425,14 +425,16 @@ table{font-size:14.5px}th{font-size:var(--fs-sm)}td.na{font-size:13px}td s,.deal
 .sticky>div b{color:var(--ink);font-size:19px}
 .sticky .btn{width:100%;min-height:48px;font-size:17px}
 .sticky .btn::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
-main{padding-bottom:220px}
-.er-fab{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+/* the bottom navigation already switches list/comparison, so the green button would be a duplicate (Avi, 10.12) */
+.sticky .btn{display:none}
+main{padding-bottom:150px}
+.er-fab{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 }
 /* a backdrop-filter would trap the fixed navigation inside the header */
 @media(max-width:860px){.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
 @media(max-width:600px){
 .top{padding-bottom:10px}
-.brand{flex:none}.kosher{padding-inline:10px 6px}.kosher b{white-space:nowrap}.kosher select{max-width:96px}
+.brand{flex:none}.kosher{padding-inline:10px 6px}.kosher{gap:8px}.kosher b{white-space:nowrap;flex:none}.kosher select{max-width:88px;flex:none}
 }
 
 /* ---------- my list (UX-03): rows like the reference: text right, photo left, price, round − / + ---------- */
