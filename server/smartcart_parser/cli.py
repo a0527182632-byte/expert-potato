@@ -94,6 +94,10 @@ def cmd_fetch(args):
     except ImportError:
         print("il-supermarket-scraper is not installed: pip install il-supermarket-scraper", file=sys.stderr)
         return 2
+    if args.keep_days is not None:
+        # make room first: the files of earlier runs are already in the DB (the disk was 88% full
+        # on 10.12.2026 and every chain makes today's download much bigger)
+        _cleanup_dumps(args.dumps, args.keep_days)
     names = args.chains or DEFAULT_SCRAPERS
     if names == ["all"]:
         # every chain the scraper knows (its own list, so new chains come in by themselves)
@@ -257,8 +261,9 @@ def main(argv=None):
     p.add_argument("--cerberus-ftp", action="store_true",
                    help="use the scraper's FTP for Rami Levy/Yochananof/Osher Ad instead of the web portal")
     p.add_argument("--all-dates", action="store_true", help="download every file the portals list, not only today's")
-    p.add_argument("--keep-days", type=int, default=None,
-                   help="after a successful ingest, delete dump files older than N days")
+    p.add_argument("--keep-days", type=float, default=None,
+                   help="before downloading and after a successful ingest, delete dump files older "
+                        "than N days (0.5 = 12 hours)")
     p.set_defaults(func=cmd_fetch)
 
     p = sub.add_parser("online")

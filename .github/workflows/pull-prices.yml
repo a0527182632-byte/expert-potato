@@ -34,6 +34,12 @@ jobs:
           if curl -fsS --retry 3 --max-time 600 "$URL/branches.tar.gz" -o /tmp/branches.tar.gz \
              && tar -xzf /tmp/branches.tar.gz -C /tmp/new && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
             du -sh branches
+            # GitHub Pages refuses a site over 1 GB: if the branch files are too big, leave them out
+            # (the city prices the app uses still go out) and say so in the log.
+            if [ "$(du -sm branches | cut -f1)" -gt 600 ]; then
+              echo "::warning::branch files are $(du -sh branches | cut -f1), over 600 MB: not published today"
+              rm -rf branches
+            fi
           else rm -rf branches; echo "no branch files"; fi
           rm -f /tmp/branches.tar.gz
           python3 - <<'PY'
