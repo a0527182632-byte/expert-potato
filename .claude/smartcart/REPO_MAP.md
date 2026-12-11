@@ -20,12 +20,13 @@
 1. תחביר Python בכל הקוד (`compileall`).
 2. תחביר JS של `cart.js` (אתר ואנדרואיד).
 3. בדיקות יחידה של ה-parser: `server/tests/test_parser.py` (16 בדיקות, הועתקו לכאן מתיקיית הפרויקט; קבצי דוגמה ב-`server/tests/fixtures`).
-4. smoke באתר עם נתוני דמו, טלפון ומחשב: `design/tools/run_smoke.sh` (20 בדיקות; צריך node + playwright).
+4. מנוע מחיר הסל: `tests/web/basket.test.js` (13 תרחישים, קורא את הפונקציות מתוך site/index.html).
+5. smoke באתר עם נתוני דמו, טלפון ומחשב: `design/tools/run_smoke.sh` (20 בדיקות; צריך node + playwright).
 
 ## פערים
-- אין בדיקה אוטומטית ב-CI ל-PR (הבדיקות רצות רק מקומית).
+- ב-CI רצות ל-PR רק הבדיקות המהירות (`.github/workflows/tests.yml`); smoke רץ מקומית.
 - בניית APK לא אפשרית בסביבה הזו (אין Android SDK); רק ב-GitHub Actions.
-- אין בדיקות לחישוב הסל הזול, מבצעים לפי כמות, כשרות "לא ידוע", ומתאמי עגלה.
+- אין בדיקות לכשרות "לא ידוע" ולמתאמי עגלה.
 - תמונות מוצרים / OpenFoodFacts / pricez חסומים ברשת של סביבת הבדיקה (לא תקלה באפליקציה).
 
 ## לא לגעת בלי אישור

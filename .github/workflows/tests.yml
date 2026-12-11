@@ -1,0 +1,24 @@
+name: Tests
+# Fast checks on every pull request: basket price engine (site/index.html) and the price parser.
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Basket price engine
+        run: node --test tests/web/basket.test.js
+      - name: Parser unit tests
+        run: python -m unittest discover -s server/tests -v
+      - name: Syntax
+        run: |
+          python -m compileall -q server .github/scripts design/tools
+          node --check site/cart.js && node --check android/app/src/main/assets/cart.js
