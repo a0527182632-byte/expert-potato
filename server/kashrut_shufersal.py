@@ -88,7 +88,7 @@ try:
 except OSError:
     pass
 known = set()
-for f in ("kashrut-rl.json", "kashrut-sp.json"):
+for f in ("kashrut-rl.json", "kashrut-sp.json", "kashrut-spb.json"):
     try:
         known |= set(json.load(open(os.path.join(out_dir, f), encoding="utf-8")))
     except Exception:

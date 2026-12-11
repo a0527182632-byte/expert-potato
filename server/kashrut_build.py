@@ -3,14 +3,14 @@
     python kashrut_build.py KASHRUT_DIR OUT_FILE
 
 Reads kashrut-rl.json (Rami Levy), kashrut-sp.json (Carrefour, Mehadrin Online),
-kashrut-sh.json (Shufersal), each {barcode: [certifier names]}, and writes
+kashrut-sh.json (Shufersal), kashrut-spb.json (Tiv Taam, Fresh Market), each {barcode: [certifier names]}, and writes
 {"v":1, "date":..., "labels":[name], "srcs":[store], "p":{barcode: [[label idx], [src idx]]}}.
 Names are only tidied (spelling variants of the same body joined), never invented.
 """
 import json, os, re, sys, time
 
 SOURCES = [("kashrut-rl.json", "רמי לוי"), ("kashrut-sp.json", "קרפור / מהדרין אונליין"),
-           ("kashrut-sh.json", "שופרסל")]
+           ("kashrut-sh.json", "שופרסל"), ("kashrut-spb.json", "טיב טעם / פרש מרקט")]
 
 
 def tidy(name):
@@ -45,7 +45,7 @@ for si, (fname, _) in enumerate(SOURCES):
 p = {k: v for k, v in p.items() if v[0]}
 out = {"v": 1, "date": time.strftime("%Y-%m-%dT%H:%M:%S"), "labels": labels,
        "srcs": [s for _, s in SOURCES], "p": p}
-tmp = out_file + ".tmp"
+tmp = f"{out_file}.{os.getpid()}.tmp"   # two steps may build at the same time
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 os.replace(tmp, out_file)

@@ -20,6 +20,11 @@ build
 SH_MIN=${SH_MIN:-$(( ( $(TZ=Asia/Jerusalem date -d 'tomorrow 05:45' +%s) - $(date +%s) ) / 60 ))}
 [ $SH_MIN -gt 1380 ] && SH_MIN=$(( ( $(TZ=Asia/Jerusalem date -d 'today 05:45' +%s) - $(date +%s) ) / 60 ))
 [ $SH_MIN -lt 60 ] && SH_MIN=60
+# Tiv Taam / Fresh Market (Self Point, lookup by barcode) runs at the same time as Shufersal:
+# different sites, each still one page at a time.
+timeout $((SH_MIN+10))m $PY $S/kashrut_spb.py $K $DATA/web --minutes $SH_MIN --build "$S/kashrut_build.py" > /dev/null 2>&1 &
+SPB=$!
 timeout $((SH_MIN+10))m $PY $S/kashrut_shufersal.py $K $DATA/web --minutes $SH_MIN --build "$S/kashrut_build.py" || echo "shufersal step failed"
+wait $SPB || echo "tiv taam / fresh market step failed"
 build
 echo "--- kashrut done $(date '+%F %T')"
