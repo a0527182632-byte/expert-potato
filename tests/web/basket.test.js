@@ -149,3 +149,23 @@ test('empty list: every chain total is zero and no fee is added', () => {
   const rows = engine({ chains, prices, list: [], mode: 'online' }).compute();
   assert.ok(rows.every(r => r.sum === 0 && r.fee === 0));
 });
+
+// SC-02: price source and file date per chain
+function srcEngine(generated_at, mode = 'store') {
+  const ctx = { D: { generated_at }, st: { mode } };
+  vm.createContext(ctx);
+  vm.runInContext(pick('srcTag') + ';this.srcTag=srcTag;', ctx);
+  return ctx.srcTag;
+}
+test('price source and file date are shown; an old file is marked old', () => {
+  const tag = srcEngine('2026-12-10T08:00:00');
+  const fresh = tag({ date: '2026-12-10' });
+  assert.match(fresh, /מחירון רשמי של הסניף מ-10\.12/);
+  assert.doesNotMatch(fresh, /ישן/);
+  const old = tag({ date: '2026-12-07' });
+  assert.match(old, /class="psrc old"/);
+  assert.match(old, /מחירון ישן מ-7\.12, ייתכן שהמחיר השתנה/);
+  assert.match(tag({ date: '2026-12-10' }, 1), /^<span class="psrc">מחירון מ-10\.12<\/span>$/);
+  assert.equal(tag({}), '');                                   // old data without a date: nothing, no guess
+  assert.match(srcEngine('2026-12-10T08:00:00', 'online')({ date: '2026-12-10' }), /מחירון רשמי של האתר/);
+});

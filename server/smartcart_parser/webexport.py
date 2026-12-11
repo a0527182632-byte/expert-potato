@@ -251,6 +251,26 @@ def ref_store(stores, ranks):
     return None
 
 
+def file_date(loaded_at, file_name):
+    """YYYY-MM-DD of a branch's price file: the date in the official file name
+    (PriceFull<chain>-<sub>-<store>-YYYYMMDD...), else the day it was loaded."""
+    m = re.search(r"-(20\d\d)(\d\d)(\d\d)", file_name or "")
+    if m:
+        return f"{m[1]}-{m[2]}-{m[3]}"
+    return (loaded_at or "")[:10] or None
+
+
+def ref_date(chain_id, ref, loaded):
+    """{"date": ...} of the reference branch's price file for a city file chain entry ({} if unknown).
+    A product the reference branch lacks may come from another branch of the chain, so this is the
+    date of the prices shown for most products, not of every single one."""
+    if not ref:
+        return {}
+    at, src = loaded.get((str(chain_id).split("-")[0], ref[0]), (None, None))
+    d = file_date(at, src)
+    return {"date": d} if d else {}
+
+
 DELIVERY_SKIP = ("איסוף", "אקספרס", "מהיר", "חינם", "החזר", "זיכוי")
 
 
@@ -365,10 +385,11 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print, 
         for r in con.execute("SELECT * FROM stores"):
             if r["chain_id"] in chain_rows:
                 store_info[(r["chain_id"], r["store_id"])] = r
-        loaded = {}
-        for r in con.execute("""SELECT chain_id, store_id, MAX(loaded_at) AS at, MAX(file_name) AS f
-                                  FROM prices GROUP BY chain_id, store_id"""):
-            loaded[(r["chain_id"], r["store_id"])] = (r["at"], r["f"])
+    # when each branch's prices were loaded, and from which official file (its name carries the file date)
+    loaded = {}
+    for r in con.execute("""SELECT chain_id, store_id, MAX(loaded_at) AS at, MAX(file_name) AS f
+                              FROM prices GROUP BY chain_id, store_id"""):
+        loaded[(r["chain_id"], r["store_id"])] = (r["at"], r["f"])
     branch_index = []
 
     def flush_branch(chain_id, sid, cells):
@@ -380,9 +401,7 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print, 
         sg = store_group.get((chain_id, sid))
         city = norm_city(store_city(chain_id, sid, st["city"])) if st is not None else None
         at, src = loaded.get((chain_id, sid), (None, None))
-        m = re.search(r"-(20\d\d)(\d\d)(\d\d)", src or "")
-        if m:
-            at = f"{m[1]}-{m[2]}-{m[3]}"   # the date of the chain's price file (shows stale branches)
+        at = file_date(at, src)
         info = {"chain": vid, "chain_name": chain_rows.get(vid, chain_rows[chain_id])["name"],
                 "store": sid, "name": name, "address": ((st["address"] if st else None) or "").strip(),
                 "city": city, "online": int(bool(sg and ONLINE_CITY in sg[0])),
@@ -479,6 +498,7 @@ def export_web(con, out_dir, cities=None, min_chains=3, chains=None, log=print, 
                         "website": chain_rows[c]["website"],
                         "stores": sorted(group_stores[g][c]),
                         "ref": ref_store(group_stores[g][c], rank_of[(g, c)]),
+                        **ref_date(c, ref_store(group_stores[g][c], rank_of[(g, c)]), loaded),
                         **({"delivery": delivery[c]} if c in delivery and g == ONLINE_CITY else {})}
                        for c in chain_ids],
             "products": prods, "prices": prices,
