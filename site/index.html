@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>document.documentElement.dir="rtl";document.documentElement.lang="he"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE everyday money tool, calm and precise
    IDEA a receipt / price shelf tag: list on one side, a ranked shelf of chains on the other
@@ -260,6 +260,245 @@ main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px
 .pzoom{position:fixed;inset:0;z-index:200;background:#000b;display:grid;place-items:center;padding:20px;cursor:zoom-out}
 .pzoom img{max-width:min(92vw,520px);max-height:80vh;background:#fff;border-radius:16px;padding:10px}
 #offbar{position:sticky;top:var(--sc-toph,0);z-index:19;background:#fff4d6;color:#6b4a00;border-bottom:1px solid #f0d58a;padding:8px 14px;font-size:15px;font-weight:600;text-align:center}#offbar[hidden]{display:none}</style>
+<style id="sc-ds">
+/* ============================================================
+   SmartCart design system v1 (UX-01, 2026-12-10)
+   Style "Modern Grocery Intelligence", based on Avi's reference image (design/references/).
+   CSS only: the page structure is untouched, so owner edit-mode keys (data-sck)
+   and saved layout edits keep working. Documented in design/DESIGN_SYSTEM.md,
+   shown with every state in site/design.html.
+   ============================================================ */
+:root{
+/* colours: Avi's palette, dark-mode pair second */
+--green:light-dark(#078B5A,#3fcf8a);--green-d:light-dark(#075B43,#2bb877);--greenbg:light-dark(#E4F4EC,#123326);
+--blue:light-dark(#2563C7,#7aa7ff);--bluebg:light-dark(#E9F0FC,#16233d);
+--orange:light-dark(#D97706,#ffaa55);--orangebg:light-dark(#FEF3E2,#33240f);
+--red:light-dark(#D3362C,#ff7a6e);--redbg:light-dark(#FDECEA,#3a1a17);
+--ink:light-dark(#172923,#e8f1ec);--mut:light-dark(#687771,#97a8a0);
+--page:light-dark(#F6F8F7,#0b120f);--bg:light-dark(#FFFFFF,#0e1512);--card:light-dark(#FFFFFF,#16201b);
+--soft:light-dark(#EFF3F1,#1d2a24);--line:light-dark(#E3EAE6,#26332c);--line2:light-dark(#D3DDD8,#33433b);
+/* type scale */
+--fs-xs:12.5px;--fs-sm:14px;--fs-md:16px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:clamp(30px,6vw,40px);
+/* spacing (4px grid), radii, shadows, motion */
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;
+--r-sm:8px;--r-md:12px;--r-btn:14px;--r-card:18px;--r-lg:22px;--r-pill:999px;
+--sh1:0 1px 2px rgb(23 41 35/.06),0 2px 8px rgb(23 41 35/.05);
+--sh2:0 2px 6px rgb(23 41 35/.07),0 10px 24px rgb(23 41 35/.08);
+--sh3:0 16px 44px rgb(23 41 35/.18);
+--ease:cubic-bezier(.2,.7,.2,1);--t-fast:.12s;--t-med:.22s}
+body{background:var(--page);color:var(--ink)}
+::selection{background:var(--greenbg)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+
+/* ---------- header and tabs ---------- */
+.top{background:light-dark(rgb(255 255 255/.92),rgb(14 21 18/.92));-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);border-bottom:0;box-shadow:0 1px 0 var(--line),0 4px 14px rgb(23 41 35/.05)}
+.brand h1{font-weight:800;letter-spacing:-.02em}
+.brand small{font-size:13.5px}
+.kosher{border-width:1px;border-radius:var(--r-pill);padding-inline:12px 8px}
+.kosher select{border-radius:var(--r-pill);padding:3px 10px}
+.tabs,.mode{background:var(--soft);border-radius:var(--r-btn)}
+.tabs button,.mode button{border-radius:11px;font-weight:600;color:var(--mut);transition:background var(--t-med) var(--ease),color var(--t-med)}
+.tabs button[aria-selected=true]{background:var(--green);color:#fff;box-shadow:0 2px 8px rgb(7 139 90/.3)}
+.mode button[aria-pressed=true]{background:var(--card);color:var(--green);box-shadow:var(--sh1)}
+
+/* ---------- buttons: primary / secondary / text ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border:0;border-radius:var(--r-btn);background:var(--green);color:#fff;font-weight:700;font-size:var(--fs-md);box-shadow:0 2px 8px rgb(7 139 90/.25);transition:transform var(--t-fast) var(--ease),background var(--t-fast),box-shadow var(--t-fast)}
+.btn:hover{background:var(--green-d)}
+.btn:active{transform:scale(.97);background:var(--green-d);box-shadow:none}
+.btn:disabled,.btn[aria-disabled=true]{opacity:1;background:var(--soft);color:var(--mut);box-shadow:none;cursor:not-allowed;transform:none}
+.btn.gh,.btn.sec{background:var(--card);color:var(--green);border:1.5px solid var(--line2);box-shadow:none;font-weight:600}
+.btn.gh:hover,.btn.sec:hover{border-color:var(--green);background:var(--greenbg)}
+.btn.gh:disabled,.btn.sec:disabled{background:var(--card);color:var(--mut);border-color:var(--line)}
+.btn.blue{background:var(--blue);box-shadow:0 2px 8px rgb(37 99 199/.25)}
+.btn.txt{background:none;color:var(--blue);box-shadow:none;min-height:40px;padding:0 6px;font-weight:600}
+.btn.txt:active{background:var(--bluebg)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:var(--fs-sm);border-radius:var(--r-md)}
+.btn[aria-busy=true]{color:transparent!important;position:relative;pointer-events:none}
+.btn[aria-busy=true]::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:2.5px solid #fff;border-top-color:transparent;animation:spin .7s linear infinite}
+.btn.gh[aria-busy=true]::after,.btn.sec[aria-busy=true]::after{border-color:var(--green);border-top-color:transparent}
+.link,.er-link{font-weight:600}
+
+/* ---------- search fields ---------- */
+.add input,.catq,.cpick input,.scanm input{background:var(--card);border:1.5px solid var(--line2);border-radius:var(--r-btn);box-shadow:inset 0 1px 2px rgb(23 41 35/.04);transition:border-color var(--t-fast),box-shadow var(--t-fast)}
+.add input,.catq{padding-inline-start:44px!important;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23687771' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat right 14px center/20px}
+.add input:focus,.catq:focus,.cpick input:focus,.scanm input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 4px var(--greenbg)}
+.scanbtn{border-radius:var(--r-btn);border-width:1.5px;transition:transform var(--t-fast)}
+.scanbtn:active{transform:scale(.94)}
+.ac{border:0;border-radius:var(--r-card);box-shadow:var(--sh3),0 0 0 1px var(--line)}
+
+/* ---------- cards ---------- */
+.panel{border:0;box-shadow:var(--sh2);border-radius:var(--r-lg);padding:var(--s5)}
+.panel h2{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.01em}
+.panel h2 span{font-size:var(--fs-sm)}
+.ch{border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh1);padding:14px 16px}
+.ch.best{border:1.5px solid var(--green);box-shadow:0 0 0 4px var(--greenbg),var(--sh2)}
+.hero{background:linear-gradient(135deg,var(--green) 0%,#067a52 55%,var(--green-d) 100%);border-radius:var(--r-lg);padding:20px;box-shadow:0 8px 22px rgb(7 139 90/.28)}
+.hero p{font-size:15.5px;line-height:1.55}
+.dlgc,.catc,.scanc{border-radius:24px;box-shadow:var(--sh3)}
+.dlg{background:rgb(8 16 12/.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.catgrid button{background:var(--card);box-shadow:var(--sh1);border-color:transparent;border-radius:var(--r-card)}
+.catbtn{border:1.5px solid var(--line2);background:var(--card);color:var(--green);border-radius:var(--r-btn);min-height:48px;font-size:15.5px}
+.catbtn:active{background:var(--greenbg)}
+.chip{background:var(--card);border-color:var(--line2);font-size:var(--fs-sm);min-height:34px}
+.pim{border-radius:var(--r-md);background-color:var(--soft)}
+
+/* ---------- tags ---------- */
+.badge{font-size:13px;border-radius:var(--r-pill);padding:2px 9px;font-weight:600}
+.k1{background:var(--bluebg);color:var(--blue)}.k2{background:var(--greenbg);color:var(--green)}.k3{background:var(--green);color:#fff}.kn{background:var(--soft);color:var(--mut)}
+.warn{background:var(--orangebg);color:var(--orange)}
+.cmp1{font-size:13.5px;border-radius:var(--r-pill);padding:4px 12px;border:1.5px solid var(--line2);background:var(--card);color:var(--blue);min-height:32px}
+.cmp1:active{background:var(--bluebg)}
+.dealb{font-size:13.5px;border-radius:var(--r-pill);border-width:1px;padding:3px 10px}
+.acdeal{font-size:13px}.avgp{font-size:13px;border-radius:var(--r-pill);padding:2px 9px;background:var(--bluebg)}
+.miss{font-size:13.5px;border-radius:var(--r-pill)}
+.lob{font-size:12.5px;border-radius:var(--r-pill);padding:0 8px}
+
+/* ---------- quantity control: − grey, + green, 48px targets ---------- */
+.qty{border:0;border-radius:var(--r-pill);background:none;gap:6px;overflow:visible}
+.qty button{width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:22px;font-weight:600;display:grid;place-items:center;line-height:1;transition:transform var(--t-fast) var(--ease),background var(--t-fast)}
+.qty button:last-child{background:var(--green);color:#fff}
+.qty button:active{transform:scale(.9)}
+.qty span{font-size:15px;font-weight:700}
+.ac .qs button{border-radius:50%;width:38px;height:38px}.qs .qadd{background:var(--green)}
+.catl .plus{border-radius:50%;background:var(--green)}
+
+/* ---------- small text: nothing under 12px ---------- */
+.it .meta{font-size:var(--fs-sm)}.ksub{font-size:13px}
+.csub{font-size:var(--fs-sm)}.cname{font-size:17px}.ctot{font-size:22px}.ctot small{font-size:13px}
+.rank{width:30px;height:30px;font-size:15px}.bar{height:8px}
+.stock{font-size:14.5px}.minwarn{font-size:var(--fs-sm)}
+.brs{font-size:15px}.brs li span,.brs .brn{font-size:13.5px}
+table{font-size:14.5px}th{font-size:var(--fs-sm)}td.na{font-size:13px}td s,.deal{font-size:12.5px}
+.note{font-size:var(--fs-sm);line-height:1.6}
+.ac .sub,.catl .sub,.scl .pr small,.catgrid small,.clist small{font-size:13px}.catl .avg small{font-size:12.5px}
+.listfoot,.link{font-size:14.5px}
+
+/* ---------- loading: skeleton + spinner ---------- */
+.sk{display:block;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--soft) 0%,color-mix(in srgb,var(--soft) 40%,var(--card)) 50%,var(--soft) 100%) 0 0/200% 100%;animation:sk 1.3s ease-in-out infinite;color:transparent!important}
+@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);padding:14px;display:grid;gap:10px}
+
+/* ---------- messages: toast + inline notes ---------- */
+.le-msg{background:var(--ink);color:var(--card);border-radius:var(--r-btn);padding:12px 18px;font-size:15px;font-weight:600;box-shadow:var(--sh3);animation:toastin var(--t-med) var(--ease)}
+.le-msg:not(.err)::before{content:"✓";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;margin-inline-end:8px}
+.le-msg.err{background:var(--red);color:#fff}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.msg{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r-md);padding:12px 14px;font-size:var(--fs-sm);line-height:1.5}
+.msg.ok{background:var(--greenbg);color:var(--green-d)}.msg.info{background:var(--bluebg);color:var(--blue)}.msg.warn{background:var(--orangebg);color:var(--orange)}.msg.err{background:var(--redbg);color:var(--red)}
+#offbar{border-radius:0;font-size:15px}
+
+/* ---------- phone bottom bar ---------- */
+@media(max-width:860px){
+.tabs{margin-top:10px}
+.tabs button{min-height:44px}
+.sticky{background:light-dark(rgb(255 255 255/.95),rgb(22 32 27/.95));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:0;box-shadow:0 -4px 18px rgb(23 41 35/.09)}
+.sticky b{font-size:20px}.sticky span{font-size:var(--fs-sm)}
+}
+@media(max-width:600px){
+.panel{box-shadow:none;padding:0;border-radius:0}
+.add{background:var(--page)}
+.ch{padding:14px}
+.hero{padding:18px 16px 16px}
+.qty button{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){.btn,.qty button,.tabs button,.mode button,.scanbtn{transition:none}.sk,.le-msg{animation:none}}
+</style>
+<style id="sc-screens">
+/* ============================================================
+   Screens styled after Avi's reference image (design/references/avi-reference-smartcart.png).
+   UX-02 price comparison + UX-03 my list + app shell (bottom navigation). CSS only, HTML unchanged.
+   ============================================================ */
+
+/* ---------- shell: tabs become a bottom navigation bar on phones ---------- */
+@media(max-width:860px){
+.tabs{position:fixed;bottom:0;right:0;left:0;z-index:26;margin:0;max-width:none;border-radius:0;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -6px 18px rgb(23 41 35/.06);padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:0}
+.tabs button,.tabs button[aria-selected=true]{background:none;box-shadow:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:4px 0;min-height:54px}
+.tabs button::before{content:"";width:26px;height:26px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.tabs button[aria-selected=true]{color:var(--green)}
+#t-list{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='M9 4V3h6v1M9 10h6M9 14h6M9 18h3'/%3E%3C/svg%3E")}
+#t-cmp{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8'/%3E%3C/svg%3E")}
+/* the total bar sits on top of the navigation, like the reference: blue info pill + full-width green button */
+.sticky{bottom:calc(66px + env(safe-area-inset-bottom,0px));flex-direction:column;align-items:stretch;gap:8px;padding:10px 16px;box-shadow:0 -4px 14px rgb(23 41 35/.06)}
+.sticky>div{display:flex;justify-content:space-between;align-items:center;background:var(--bluebg);color:var(--blue);border-radius:var(--r-md);padding:6px 14px}
+.sticky>div span{color:var(--blue);font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px}
+.sticky>div span::before{content:"⚖️";font-size:15px}
+.sticky>div b{color:var(--ink);font-size:19px}
+.sticky .btn{width:100%;min-height:48px;font-size:17px}
+.sticky .btn::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6'/%3E%3Ccircle cx='9' cy='19' r='1.4'/%3E%3Ccircle cx='17' cy='19' r='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+/* the bottom navigation already switches list/comparison, so the green button would be a duplicate (Avi, 10.12) */
+.sticky .btn{display:none}
+main{padding-bottom:150px}
+.er-fab{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+}
+/* a backdrop-filter would trap the fixed navigation inside the header */
+@media(max-width:860px){.top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
+@media(max-width:600px){
+.top{padding-bottom:10px}
+.brand{flex:none}.kosher{padding-inline:10px 6px}.kosher{gap:8px}.kosher b{white-space:nowrap;flex:none}.kosher select{max-width:88px;flex:none}
+}
+
+/* ---------- my list (UX-03): rows like the reference: text right, photo left, price, round − / + ---------- */
+.items{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);padding:0 14px;margin-top:4px}
+.items:empty{display:none}
+.it{display:grid!important;grid-template-columns:minmax(0,1fr) 76px 26px;grid-template-areas:"nm pim del" "meta pim del" "qty pim del";column-gap:12px;row-gap:4px;align-items:center;padding:14px 0!important;padding-inline-start:0!important;border-top:1px solid var(--line);position:relative;min-height:0}
+.it:first-child{border-top:0}
+.it>div:first-child{display:contents}
+.it .nm{grid-area:nm;font-size:17px;font-weight:700;line-height:1.3;padding:0!important}
+.it .meta{grid-area:meta;margin:0;font-size:14px;color:var(--mut);gap:6px;align-items:center}
+.it .meta .badge{order:1}
+.it .meta .avgp{order:2;flex-basis:auto;background:none;padding:0;border-radius:0;color:var(--ink);font-size:18px;font-weight:800;margin-top:2px}
+.it .meta .dls{order:3;flex-basis:100%}
+.it .meta .dls:empty{display:none}
+.it .meta::after{content:"";order:1;flex-basis:100%;height:0}
+.it .meta .cmp1{order:2;margin-inline-start:auto;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bluebg);font-size:0;display:grid;place-items:center}
+.it .meta .cmp1::before{content:"⚖️";font-size:17px}
+.it>.pim,.it .pim{grid-area:pim;position:static!important;transform:none!important;width:76px!important;height:76px!important;border-radius:14px;align-self:center;justify-self:center;background-size:34px}
+.it .qty{grid-area:qty;justify-self:start;flex-direction:row-reverse;margin-top:4px;gap:10px}
+.it .qty button{width:40px;height:40px;font-size:22px}
+.it .qty button:first-child{background:var(--soft);color:var(--ink)}
+.it .qty span{min-width:40px;font-size:17px;font-weight:700}
+.it .del{grid-area:del;align-self:start;justify-self:center;width:28px;height:28px;margin:0!important;font-size:20px;color:var(--mut);position:static!important}
+.it.bad .nm{color:var(--mut)}
+#lst h2{font-size:22px}
+.catbtn{margin:0 0 12px}
+
+/* ---------- price comparison (UX-02) ---------- */
+.mode{background:none;padding:0;gap:10px}
+.mode button{background:var(--soft);border-radius:var(--r-pill);min-height:44px;color:var(--ink)}
+.mode button[aria-pressed=true]{background:var(--green);color:#fff;box-shadow:0 2px 8px rgb(7 139 90/.25)}
+.mode button:disabled{opacity:.55}
+.ctx{margin-bottom:12px}
+.citybtn{border-radius:var(--r-pill);border-width:1px;min-height:38px;padding:6px 14px}
+/* the cheapest-basket card: light green, trophy label, big dark price, green saving */
+.hero{background:linear-gradient(160deg,#E6F5EC 0%,#F3FAF6 100%);color:var(--ink);border:1px solid #CDEBDA;box-shadow:var(--sh1);padding:18px 18px 16px;text-align:center;justify-content:center}
+.hero>div{width:100%;display:flex;flex-direction:column;align-items:center}
+.hero .hero-order{width:100%;margin-top:12px;min-height:50px;font-size:16px}
+.hero>div::before{content:"🏆  הסל הזול ביותר";display:inline-block;background:#CFEEDD;color:var(--green-d);font-weight:700;font-size:15px;border-radius:var(--r-pill);padding:4px 14px;margin-bottom:8px}
+.hero .big{color:var(--ink);font-size:clamp(36px,10vw,46px);font-weight:800}
+.hero p{color:var(--mut);font-size:14.5px;margin-top:8px;opacity:1}
+.hero p b{color:var(--ink)}
+.hero p .nw:nth-of-type(3){display:block;color:var(--green);font-weight:800;font-size:17px;margin:6px 0 0}
+.hero p .nw:nth-of-type(3)::before{content:"↓ "}
+.hero>svg{display:none}
+@media(prefers-color-scheme:dark){.hero{background:var(--greenbg);border-color:#1f4a37}.hero>div::before{background:#1f4a37;color:var(--green)}}
+/* chain cards: white, name + pill, big price, branch with a pin */
+.ch{background:var(--card);border-radius:var(--r-card);padding:14px 16px}
+.chtop{grid-template-columns:minmax(0,1fr) auto}
+.rank{display:none}
+.cname{font-size:18px;font-weight:700}
+.cname .badge.k2{background:var(--green);color:#fff}
+.ctot{font-size:24px;font-weight:800}
+.csub{display:flex;align-items:center;gap:4px}
+.csub::before{content:"";flex:none;width:16px;height:16px;background:var(--green);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.bar{display:none}
+.stock{margin-top:8px}
+.chact .btn{background:var(--card);color:var(--green);border:1.5px solid var(--line2);box-shadow:none;min-height:44px;font-size:15px;width:100%}
+.chact .btn:active{background:var(--greenbg)}
+.brs summary{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px;list-style:none}
+.brs summary::-webkit-details-marker{display:none}
+.brs summary::after{content:"›";margin-inline-start:auto;color:var(--mut);font-size:20px;transform:scaleX(-1)}
+details.mx{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);padding:6px 14px}
+</style>
 <header class="top">
   <div class="toprow">
     <div class="brand">
@@ -1035,7 +1274,7 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${online&&SHOPS[best.c.name]?`<button class="btn hero-order" data-order="${best.ci}">הזמן אונליין ב${esc(best.c.name)}</button>`:''}</div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
@@ -1126,7 +1365,17 @@ function goHome(){$('dlg').hidden=true;document.querySelectorAll('.pzoom,.acct-p
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt&&Date.now()-hiddenAt>60000)goHome();hiddenAt=0}});
 addEventListener('pageshow',e=>{if(e.persisted)goHome()});
-const setMode=async m=>{st.mode=m;if(!D){renderCmp();await READY}await loadCity(m==='online'?ONLINE:st.city);all()};
+// switching store/online: show the choice and a loading note at once (loading the online prices can take a few seconds
+// on a slow phone line, and before this the tap looked like it did nothing); if loading fails, go back and say so
+let modeBusy=0;
+const setMode=async m=>{if(st.mode===m&&!modeBusy){$('cmp').scrollIntoView({block:'start'});return}
+  const prev=st.mode,my=++modeBusy;st.mode=m;scLog('mode',{m});
+  $('m-store').setAttribute('aria-pressed',m!=='online');$('m-online').setAttribute('aria-pressed',m==='online');
+  $('hero').innerHTML='';$('chains').innerHTML=`<p class="csub" style="padding:16px">${m==='online'?'טוען את המחירים של אתרי ההזמנות…':'טוען את המחירים בסניפים…'}</p>`;
+  try{if(!D)await READY;await loadCity(m==='online'?ONLINE:st.city);if(my!==modeBusy)return;all()}
+  catch(e){if(my!==modeBusy)return;scLog('mode-fail',{m,err:String(e)});st.mode=prev;try{await loadCity(prev==='online'?ONLINE:st.city)}catch(x){}all();
+    $('chains').insertAdjacentHTML('afterbegin',`<div class="emptylist" role="alert">לא הצלחתי לטעון את המחירים של ${m==='online'?'אתרי ההזמנות':'הסניפים'}. בדקו שיש קליטה ונסו שוב.</div>`)}
+  finally{if(my===modeBusy)modeBusy=0}};
 $('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
 $('ksw').onclick=()=>{st.k=!st.k;all()};
 $('klvl').onchange=e=>{st.lvl=+e.target.value;st.k=true;all()};
