@@ -21,7 +21,8 @@ for k, p in enumerate(prods):
 prices[3][1] = [4.9, None, None, 1, 3, 12.0, None, 0]   # a "3 for 12" deal at Rami Levy
 city = {'v': 1, 'generated_at': '2026-12-10T08:00:00', 'city': 'ירושלים',
         'chains': [{'id': i, 'name': n, 'kosher_focus': 0, 'online': 0, 'website': None,
-                    'stores': [['1', n + ' מרכז', 'רחוב הרצל 10']], 'ref': ['1', n + ' מרכז', 'רחוב הרצל 10']} for i, n in chains],
+                    'stores': [['1', n + ' מרכז', 'רחוב הרצל 10']], 'ref': ['1', n + ' מרכז', 'רחוב הרצל 10'],
+                    'date': '2026-12-07' if i == chains[3][0] else '2026-12-10'} for i, n in chains],  # one old price file
         'products': [[b, n, m, u, 0, None, None] for b, n, m, u, _ in prods], 'prices': prices}
 json.dump(city, open(os.path.join(out, 'city-5.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 json.dump({'v': 1, 'generated_at': '2026-12-10T08:00:00', 'cities': [{'city': 'ירושלים', 'file': 'city-5.json',

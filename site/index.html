@@ -127,7 +127,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .best .rank{background:var(--green);color:#fff}
 .cname{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cdot{width:10px;height:10px;border-radius:3px;flex:none}
-.csub{font-size:13px;color:var(--mut)}
+.csub{font-size:13px;color:var(--mut)}.psrc{display:block;font-size:12px;color:var(--mut);margin-top:2px}.psrc.old{color:var(--red);font-weight:600}
 .ctot{text-align:left;font-weight:700;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ctot small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
 .bar{height:6px;border-radius:9px;background:var(--soft);margin:10px 0 8px;overflow:hidden}
@@ -995,7 +995,7 @@ function scanRows(d,i,online,kg,city){
   G.sort((a,b)=>best(a)-best(b));
   const parentName=g=>{const m=g.find(r=>!r.sub);if(m)return m.c.name;const all=d.chains.find(c=>String(c.id)===g[0].pid);return all?all.name:(g[0].pid==='7290027600007'?'שופרסל':'')};
   const li=(r,pn)=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
-    return `<li class="${isLo(r)?'lo':''}${r.sub?' scsub':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${r.sub&&pn?`<span class="sub" style="display:block;font-size:12px;color:var(--mut)">רשת בת של ${esc(pn)}</span>`:''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${online?'':nearLink(r.c,city)}</span>
+    return `<li class="${isLo(r)?'lo':''}${r.sub?' scsub':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${r.sub&&pn?`<span class="sub" style="display:block;font-size:12px;color:var(--mut)">רשת בת של ${esc(pn)}</span>`:''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${srcTag(r.c,1)}${online?'':nearLink(r.c,city)}</span>
     <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${r.c._hi!=null&&r.c._hi>r.u+0.005?`<small>בחלק מהסניפים עד ${nis(r.c._hi)}</small>`:''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`};
   return `<ul class="scl">${G.map(g=>{const pn=parentName(g);return g.map(r=>li(r,pn)).join('')}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
@@ -1014,7 +1014,7 @@ function scanRowsLoc(d,i,kg,me){
   rows.sort((a,b)=>(a.f?a.f.k:1e9)-(b.f?b.f.k:1e9)||a.u-b.u);
   return `<ul class="scl">${rows.map(r=>{const v=r.v,deal=r.u<v[0]-0.005,dt=dealTxt(v);
     const where=r.f?`<span class="scplace"><a class="scnear" href="${esc(branchNav(r.c,r.f))}" target="_blank" rel="noopener">📍 ${esc(r.f.n||r.c.name)} · ${kmTxt(r.f.k)} ממך</a>${wazeA(navLinks(r.c,r.f))}</span>`:nearLink(r.c,d.city||'');
-    return `<li class="${isLo(r)?'lo':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${where}</span>
+    return `<li class="${isLo(r)?'lo':''}"><span class="cdot" style="background:${r.c.color}"></span><span class="nm">${esc(r.c.name)}${isLo(r)?' <span class="badge k2">הכי זול</span>':''}${v[2]===0?'<span class="sub" style="display:block;font-size:12px;color:var(--red)">חסר במלאי</span>':''}${srcTag(r.c,1)}${where}</span>
     <span class="pr">${nis(r.u)}${kg?'<small>לק"ג</small>':''}${deal?`<small><s>${v[0].toFixed(2)}</s> מבצע</small>`:''}${dt?`<small>${esc(dt)}</small>`:''}</span></li>`}).join('')}</ul>
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
 }
@@ -1257,6 +1257,9 @@ function branchList(c){
   return `<details class="brs"><summary>הסניפים ב${esc(city)} (${s.length})</summary><ul>${s.map(x=>{const addr=String(x[2]||'').trim(),q=(addr&&!addr.includes(city)?addr+', '+city:addr||x[1]+', '+city)+', '+c.name.split(/[\s\/-]/)[0];
     return `<li><div><b>${esc(x[1])}</b>${addr?`<span>${esc(addr)}</span>`:''}</div>${(()=>{const b=storeBranch(c,x);return b?navBtns(c,b):navBtns(c,{n:x[1],a:addr,t:city})})()}</li>`}).join('')}</ul></details>`;
 }
+// SC-02: where a chain's prices come from and the date of its official price file (c.date from the price server);
+// a file 2+ days older than the data update is marked as old, never shown as if it were today's
+const srcTag=(c,short)=>{if(!c||!c.date||!D)return '';const d=new Date(c.date+'T12:00:00'),g=new Date(D.generated_at||Date.now());if(isNaN(d))return '';const old=(isNaN(g)?Date.now():g)-d>=2*864e5,dt=d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});const what=short?'מחירון':(st.mode==='online'?'מחירון רשמי של האתר':'מחירון רשמי של הסניף');return `<span class="psrc${old?' old':''}">${old?'⚠️ מחירון ישן מ-'+dt+(short?'':', ייתכן שהמחיר השתנה'):what+' מ-'+dt}</span>`};
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
@@ -1282,7 +1285,7 @@ function renderCmp(){
     const miss=r.miss.length?`<div class="stock" style="margin-top:6px"><span style="color:var(--orange);font-weight:500">לא נמכרים ברשת${online?'':' בעיר'} (${r.miss.length}):</span>${r.miss.map(m=>`<span class="badge warn">${esc(m)}</span>`).join('')}</div>`:'';
     return `<article class="ch${isB?' best':''}"><div class="chtop"><div class="rank">${i+1}</div>
     <div><div class="cname"><span class="cdot" style="background:${r.c.color}"></span>${esc(r.c.name)}${isB?'<span class="badge k2">הכי משתלם</span>':''}${r.c.kosher_focus?'<span class="badge k1">רשת מהדרין</span>':''}${r.save>0.005?`<span class="badge warn">מבצעים: חיסכון ${nis(r.save)}</span>`:''}</div>
-    <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div></div>
+    <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div>${srcTag(r.c)}</div>
     <div class="ctot">${nis(r.sum)}${r.fee?'<small>'+feeLabel(r)+'</small>':''}${r.fee&&r.feeMin>r.tot?'<small>מינימום הזמנה '+nis(r.feeMin)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}

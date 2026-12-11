@@ -234,6 +234,9 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual((meh[0], meh[2]), (7.28, 1))           # price, real stock
             shuf = [r[names.index("שופרסל")] for r in city["prices"] if r[names.index("שופרסל")]]
             self.assertTrue(shuf and all(r[2] is None for r in shuf))  # no stock data in chain files
+            # SC-02: each chain carries the date of its reference branch's official price file
+            shufc = city["chains"][names.index("שופרסל")]
+            self.assertEqual(shufc["date"], "2026-12-01")           # from PriceFull...-20261201-...
         finally:
             shutil.rmtree(tmp)
 
