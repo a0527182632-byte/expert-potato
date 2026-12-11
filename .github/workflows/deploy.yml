@@ -30,6 +30,27 @@ jobs:
           touch _site/.nojekyll
       - name: Split the price files (the app downloads only the products in the list)
         run: python3 .github/scripts/split_prices.py _site/data || echo "split skipped, the app uses the whole files"
+      - name: Keep the site under the GitHub Pages limit (1 GB)
+        # Since 11.12.2026 the server collects every chain (90 cities, ~2,000 branches) and the site
+        # came to 1.47 GB, so Pages refused it. The app reads a split city only from its parts
+        # (head/p-K/cat), so the whole city-N.json of a split city is not needed on the site.
+        # The per-branch files stay on the data branch until the app uses them.
+        run: |
+          python3 - <<'PY'
+          import json, os
+          root = '_site/data'
+          idx = json.load(open(os.path.join(root, 'index.json'), encoding='utf-8'))
+          n = 0
+          for e in idx['cities']:
+              f = os.path.join(root, e['file'])
+              if e.get('split') and os.path.isdir(f[:-5]) and os.path.exists(f):
+                  os.remove(f); n += 1
+          print('removed', n, 'whole city files (the app uses their parts)')
+          PY
+          rm -rf _site/data/branches
+          du -sh _site _site/data
+          size=$(du -sm _site | cut -f1)
+          [ "$size" -lt 1000 ] || echo "::warning::site is ${size} MB, over the 1 GB Pages limit"
       - name: Signals for the system map (status.json)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/status.sh _site/status.json deploy || echo "status skipped"
