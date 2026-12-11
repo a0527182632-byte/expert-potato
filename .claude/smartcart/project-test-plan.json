@@ -1,7 +1,15 @@
 {
   "schema_version": 1,
-  "setup_required": true,
-  "verified": false,
-  "commands": [],
-  "notes": "Claude must inspect the actual repository and populate only test/build commands that already exist. Do not invent commands or install dependencies without approval."
+  "setup_required": false,
+  "verified": true,
+  "verified_at": "2026-12-11",
+  "commands": [
+    {"name": "python-syntax", "cmd": ["python3", "-m", "compileall", "-q", "server", ".github/scripts", "design/tools", ".claude/skills/smartcart-manager/scripts"], "cwd": ".", "timeout_seconds": 120},
+    {"name": "cart-js-syntax-site", "cmd": ["node", "--check", "site/cart.js"], "cwd": ".", "timeout_seconds": 30},
+    {"name": "cart-js-syntax-android", "cmd": ["node", "--check", "android/app/src/main/assets/cart.js"], "cwd": ".", "timeout_seconds": 30},
+    {"name": "parser-unit-tests", "cmd": ["python3", "-m", "pytest", "-q", "server/tests"], "cwd": ".", "timeout_seconds": 300},
+    {"name": "web-smoke-demo-data", "cmd": ["sh", "design/tools/run_smoke.sh"], "cwd": ".", "timeout_seconds": 300}
+  ],
+  "not_runnable_here": ["Android APK build (needs Android SDK; runs in .github/workflows/build-apk.yml)"],
+  "notes": "Baseline 2026-12-11: all 5 commands pass. Map: .claude/smartcart/REPO_MAP.md"
 }

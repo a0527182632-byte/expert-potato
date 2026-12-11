@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?><Chain><ChainID>7290027600007</ChainID><ChainName>שופרסל</ChainName><LastUpdateDate>2026-12-01</LastUpdateDate><LastUpdateTime>02:01:00</LastUpdateTime><SubChains><SubChain><SubChainID>1</SubChainID><SubChainName>שופרסל שלי</SubChainName><Stores>
+<Store><StoreID>756</StoreID><BikoretNo>7</BikoretNo><StoreType>1</StoreType><StoreName>שלי באר יעקב</StoreName><Address>17 יצחק שמיר</Address><City>2530</City><ZIPCode>7030336</ZIPCode></Store>
+<Store><StoreID>374</StoreID><BikoretNo>7</BikoretNo><StoreType>1</StoreType><StoreName>שלי הרצליה- הבנים</StoreName><Address>הבנים 46</Address><City>6400</City><ZIPCode>4637948</ZIPCode></Store>
+<Store><StoreID>2</StoreID><BikoretNo>7</BikoretNo><StoreType>1</StoreType><StoreName>שלי ירושלים- אגרון</StoreName><Address>אגרון 1</Address><City>3000</City><ZIPCode>942650</ZIPCode></Store>
+</Stores></SubChain><SubChain><SubChainID>6</SubChainID><SubChainName>יש חסד</SubChainName><Stores/></SubChain><SubChain><SubChainID>32</SubChainID><SubChainName>Cash&amp;Carry</SubChainName><Stores/></SubChain></SubChains></Chain>

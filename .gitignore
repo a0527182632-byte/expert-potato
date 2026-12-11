@@ -5,3 +5,6 @@ android/build/
 android/app/build/
 _site/
 _data/
+__pycache__/
+.pytest_cache/
+.claude/smartcart/logs/

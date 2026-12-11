@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Root>
+  <ChainId>7290058140886</ChainId>
+  <SubChainId>001</SubChainId>
+  <StoreId>039</StoreId>
+  <BikoretNo>7</BikoretNo>
+  <Promotions Count="2">
+    <Promotion>
+      <PromotionId>90001</PromotionId>
+      <PromotionDescription>במבה 3 ב-10</PromotionDescription>
+      <PromotionUpdateDate>2026-11-28 10:00</PromotionUpdateDate>
+      <PromotionStartDate>2026-11-28</PromotionStartDate>
+      <PromotionStartHour>00:00:00</PromotionStartHour>
+      <PromotionEndDate>2026-12-20</PromotionEndDate>
+      <PromotionEndHour>23:59:00</PromotionEndHour>
+      <RewardType>1</RewardType>
+      <AllowMultipleDiscounts>1</AllowMultipleDiscounts>
+      <MinQty>3.00</MinQty>
+      <DiscountedPrice>10.00</DiscountedPrice>
+      <DiscountedPricePerMida>3.33</DiscountedPricePerMida>
+      <MinNoOfItemOfered>1</MinNoOfItemOfered>
+      <PromotionItems Count="1">
+        <Item>
+          <ItemCode>7290000066318</ItemCode>
+          <ItemType>1</ItemType>
+          <IsGiftItem>0</IsGiftItem>
+        </Item>
+      </PromotionItems>
+      <Clubs>
+        <ClubId>0</ClubId>
+      </Clubs>
+    </Promotion>
+    <Promotion>
+      <PromotionId>90002</PromotionId>
+      <PromotionDescription>חלב 6.50 לחברי מועדון</PromotionDescription>
+      <PromotionUpdateDate>2026-11-28 10:00</PromotionUpdateDate>
+      <PromotionStartDate>2026-11-28</PromotionStartDate>
+      <PromotionStartHour>00:00:00</PromotionStartHour>
+      <PromotionEndDate>2026-12-20</PromotionEndDate>
+      <PromotionEndHour>23:59:00</PromotionEndHour>
+      <RewardType>1</RewardType>
+      <MinQty>1.00</MinQty>
+      <DiscountedPrice>6.50</DiscountedPrice>
+      <PromotionItems Count="1">
+        <Item>
+          <ItemCode>7290004131074</ItemCode>
+          <ItemType>1</ItemType>
+          <IsGiftItem>0</IsGiftItem>
+        </Item>
+      </PromotionItems>
+      <Clubs>
+        <ClubId>3</ClubId>
+      </Clubs>
+    </Promotion>
+  </Promotions>
+</Root>
