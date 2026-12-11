@@ -6,8 +6,12 @@ R="${1:-a0527182632-byte/expert-potato}"
 now=$(date -u +%s)
 age_h(){ [ -z "$1" ] || [ "$1" = null ] && { echo 999; return; }; echo $(( (now - $(date -u -d "$1" +%s)) / 3600 )); }
 line(){ jq -cn --arg n "$1" --arg l "$2" --arg t "$3" '{name:$n,level:$l,text:$t}'; }
-# prices: pushed every morning from the PC
-d=$(gh api "repos/$R/commits/data" --jq '.commit.committer.date' 2>/dev/null); h=$(age_h "$d")
+# prices: judged by when the prices were made (index.json generated_at, Israel time), not by when they were pushed,
+# so a push that re-sends yesterday's prices still shows as old
+g=$(gh api "repos/$R/contents/index.json?ref=data" --jq .content 2>/dev/null | base64 -d 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin).get("generated_at",""))' 2>/dev/null)
+if [ -n "$g" ]; then d=$(date -u -d "TZ=\"Asia/Jerusalem\" $g" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null); fi
+[ -n "$d" ] || d=$(gh api "repos/$R/commits/data" --jq '.commit.committer.date' 2>/dev/null)
+h=$(age_h "$d")
 if [ "$h" -lt 30 ]; then line prices ok "המחירים עודכנו לפני $h שעות"; elif [ "$h" -lt 54 ]; then line prices warn "המחירים לא עודכנו $h שעות (המחשב לא שלח הבוקר?)"; else line prices bad "המחירים ישנים: $h שעות בלי עדכון"; fi
 # workflows
 for w in deploy.yml:פרסום-האתר build-apk.yml:בניית-האפליקציה; do f=${w%%:*}; n=${w#*:}; n=${n//-/ }
