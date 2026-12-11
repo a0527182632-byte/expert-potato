@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>SmartCart</title>
+<script>
+// Saves the prices a store's own website showed (sent by the SmartCart cart panel there as #shopprices=...)
+// into SmartCart's storage, then tells the store page whether the main SmartCart app can see them.
+(function(){var ok=false,n=0;try{var m=location.hash.match(/shopprices=([\w-]+)/);if(m){
+  var o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+  var all={};try{all=JSON.parse(localStorage.getItem('sc-shopprices')||'{}')}catch(e){}
+  all[o.s]={t:o.t,p:o.p};localStorage.setItem('sc-shopprices',JSON.stringify(all));n=Object.keys(o.p||{}).length;
+  // only count it as saved if this frame sees the app's own data (some browsers give a frame its own separate storage)
+  ok=!!(localStorage.getItem('smartcart-real')||localStorage.getItem('sc-uid')||localStorage.getItem('sc-list-bak'));
+  history.replaceState(null,'',location.pathname)}}catch(e){}
+  try{parent.postMessage({sc:'shopprices',ok:ok,n:n},'*')}catch(e){}})();
+</script>
