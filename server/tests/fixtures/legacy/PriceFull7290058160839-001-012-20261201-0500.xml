@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="ISO-8859-8"?>
+<Prices><ChainID>7290058160839</ChainID><SubChainID>1</SubChainID><StoreID>12</StoreID><BikoretNo>3</BikoretNo>
+<Products><Product><PriceUpdateDate>2026/11/30 05:00</PriceUpdateDate><ItemCode>7290004131074</ItemCode><ItemType>1</ItemType><ItemName>חלב טרי 3% מהדרין</ItemName><ManufactureName>תנובה</ManufactureName><ManufactureCountry>IL</ManufactureCountry><UnitQty>ליטר</UnitQty><Quantity>1</Quantity><blsWeighted>0</blsWeighted><UnitOfMeasure>ליטר</UnitOfMeasure><QtyInPackage>1</QtyInPackage><ItemPrice>6.90</ItemPrice><UnitOfMeasurePrice>6.90</UnitOfMeasurePrice><AllowDiscount>1</AllowDiscount><itemStatus>1</itemStatus></Product></Products></Prices>

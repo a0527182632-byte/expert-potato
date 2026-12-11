@@ -1,0 +1,11 @@
+<Root>
+  <ChainID>7290055700007</ChainID>
+  <SubChainID>001</SubChainID>
+  <StoreID>219</StoreID>
+  <BikoretNo>3</BikoretNo>
+  <Items>
+    <Item><PriceUpdateTime>2025-10-19T13:59:05.000</PriceUpdateTime><ItemCode>7290000480486</ItemCode><LastSaleDateTime>2026-11-30T07:45:42.000</LastSaleDateTime><ItemType>1</ItemType><ItemName>גבינת ברי צרפתי מחלב</ItemName><ManufactureName>,</ManufactureName><ManufactureCountry>צרפת</ManufactureCountry><ManufactureItemDescription>גבינת ברי צרפתי מחלב</ManufactureItemDescription><UnitQty>קילוגרם</UnitQty><Quantity>1.00</Quantity><UnitOfMeasure>קילוגרם</UnitOfMeasure><bIsWeighted>1</bIsWeighted><QtyInPackage>לא ידוע</QtyInPackage><ItemPrice>122.00</ItemPrice><UnitOfMeasurePrice>122.00</UnitOfMeasurePrice><AllowDiscount>1</AllowDiscount><ItemStatus/></Item>
+    <Item><PriceUpdateTime>2026-02-20T04:30:28.000</PriceUpdateTime><ItemCode>7290109407098</ItemCode><LastSaleDateTime>2026-11-06T11:55:16.000</LastSaleDateTime><ItemType>1</ItemType><ItemName>סיר 26 EVERYDAY - PY</ItemName><ManufactureName>מרלוג GSD</ManufactureName><ManufactureCountry>לא ידוע</ManufactureCountry><ManufactureItemDescription>סיר 26 EVERYDAY - PY</ManufactureItemDescription><UnitQty>יחידות</UnitQty><Quantity>1.00</Quantity><UnitOfMeasure>יחידות</UnitOfMeasure><bIsWeighted>0</bIsWeighted><QtyInPackage>לא ידוע</QtyInPackage><ItemPrice>169.00</ItemPrice><UnitOfMeasurePrice>169.00</UnitOfMeasurePrice><AllowDiscount>1</AllowDiscount><ItemStatus/></Item>
+    <Item><PriceUpdateTime>2026-06-21T13:15:25.000</PriceUpdateTime><ItemCode>7290000554532</ItemCode><LastSaleDateTime>2026-12-01T12:33:56.000</LastSaleDateTime><ItemType>1</ItemType><ItemName>גד צפתית מעודנת במלח</ItemName><ManufactureName>מחלבות גד בע"מ</ManufactureName><ManufactureCountry>ישראל</ManufactureCountry><ManufactureItemDescription>גד צפתית מעודנת במלח</ManufactureItemDescription><UnitQty>גרם</UnitQty><Quantity>200.00</Quantity><UnitOfMeasure>100 גרם</UnitOfMeasure><bIsWeighted>0</bIsWeighted><QtyInPackage>לא ידוע</QtyInPackage><ItemPrice>20.90</ItemPrice><UnitOfMeasurePrice>10.45</UnitOfMeasurePrice><AllowDiscount>1</AllowDiscount><ItemStatus/></Item>
+  </Items>
+</Root>
