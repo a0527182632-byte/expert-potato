@@ -10,3 +10,5 @@
 {"at": "2026-12-11T09:33:16+00:00", "type": "task_blocked", "task_id": "UX-03", "reason": "ממתין לאישור אבי על עיצוב מסך הרשימה שלי (עבודה בשרשור העיצוב)"}
 {"at": "2026-12-11T09:33:16+00:00", "type": "task_started", "task_id": "SC-00"}
 {"at": "2026-12-11T09:34:30+00:00", "type": "task_completed", "task_id": "SC-00", "checks_passed": true, "acceptance_checked": true, "note": "מפה ב-REPO_MAP.md; 5 בדיקות קיימות אומתו ועוברות (תחביר, 16 בדיקות parser, 20 smoke). בדיקות parser הועתקו למאגר. בלי שינוי התנהגות."}
+{"at": "2026-12-11T09:35:15+00:00", "type": "task_started", "task_id": "SC-04"}
+{"at": "2026-12-11T09:37:00+00:00", "type": "task_completed", "task_id": "SC-04", "checks_passed": true, "acceptance_checked": true, "note": "tests/web/basket.test.js: 13 תרחישים (רגיל, מבצע ליחידה, X ב-Y, 2+1, מגבלה, משקל, עיגול, חסר/אזל לא כאפס, דמי משלוח ידועים/משוערים, מחיר מהאתר). נכשל כשמשנים את costOf (נבדק). רץ ב-CI על כל PR (tests.yml) וב-verify."}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "SmartCart",
   "created_at": "2026-12-09T22:29:47+00:00",
-  "updated_at": "2026-12-11T09:34:30+00:00",
+  "updated_at": "2026-12-11T09:37:00+00:00",
   "plan_start_date": "2026-12-09",
   "active_task": null,
   "auto_tasks_per_run": 2,
@@ -223,11 +223,16 @@
       "dependencies": [],
       "dependencies_raw": "הבנת מנוע החישוב הקיים.",
       "size": "L",
-      "status": "pending",
-      "progress": 0,
-      "started_at": null,
-      "completed_at": null,
-      "notes": [],
+      "status": "done",
+      "progress": 100,
+      "started_at": "2026-12-11T09:35:15+00:00",
+      "completed_at": "2026-12-11T09:37:00+00:00",
+      "notes": [
+        {
+          "at": "2026-12-11T09:37:00+00:00",
+          "text": "tests/web/basket.test.js: 13 תרחישים (רגיל, מבצע ליחידה, X ב-Y, 2+1, מגבלה, משקל, עיגול, חסר/אזל לא כאפס, דמי משלוח ידועים/משוערים, מחיר מהאתר). נכשל כשמשנים את costOf (נבדק). רץ ב-CI על כל PR (tests.yml) וב-verify."
+        }
+      ],
       "risk": "לא לשנות את כללי החישוב לפני שממפים את ההתנהגות הנוכחית."
     },
     {
@@ -818,6 +823,19 @@
       "checks_passed": true,
       "acceptance_checked": true,
       "note": "מפה ב-REPO_MAP.md; 5 בדיקות קיימות אומתו ועוברות (תחביר, 16 בדיקות parser, 20 smoke). בדיקות parser הועתקו למאגר. בלי שינוי התנהגות."
+    },
+    {
+      "at": "2026-12-11T09:35:15+00:00",
+      "type": "task_started",
+      "task_id": "SC-04"
+    },
+    {
+      "at": "2026-12-11T09:37:00+00:00",
+      "type": "task_completed",
+      "task_id": "SC-04",
+      "checks_passed": true,
+      "acceptance_checked": true,
+      "note": "tests/web/basket.test.js: 13 תרחישים (רגיל, מבצע ליחידה, X ב-Y, 2+1, מגבלה, משקל, עיגול, חסר/אזל לא כאפס, דמי משלוח ידועים/משוערים, מחיר מהאתר). נכשל כשמשנים את costOf (נבדק). רץ ב-CI על כל PR (tests.yml) וב-verify."
     }
   ],
   "notes": [
