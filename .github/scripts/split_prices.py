@@ -14,7 +14,7 @@ product of every city is in exactly one shard and in the catalog, with the same 
 """
 import json, os, sys, zlib
 
-SHARDS = 128
+SHARDS = 256
 root = sys.argv[1] if len(sys.argv) > 1 else '_site/data'
 idx_path = os.path.join(root, 'index.json')
 idx = json.load(open(idx_path, encoding='utf-8'))
