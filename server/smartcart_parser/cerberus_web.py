@@ -30,15 +30,29 @@ BASE = "https://url.publishedprices.co.il"
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
 
-# public accounts published by the chains (no password)
+# public accounts published by the chains for the law. A value is a user name (no password) or a
+# list of (user, password) pairs tried in order (the same accounts il-supermarket-scraper uses for
+# FTP). Every Cerberus chain must be here: their FTP path downloads nothing since Dec 2026.
 ACCOUNTS = {
     "RAMI_LEVY": "RamiLevi",
     "YOHANANOF": "yohananof",
     "OSHER_AD": "osherad",
     "TIV_TAAM": "TivTaam",
     "KESHET": "Keshet",
-    "SUPER_YUDA": "SuperYuda",
+    "SUPER_YUDA": [("SuperYuda", ""), ("yuda_ho", "Yud@147")],
+    # added 10.12.2026 with `fetch --chains all`
+    "DOR_ALON": "doralon",
+    "STOP_MARKET": "Stop_Market",
+    "POLIZER": "politzer",
+    "FRESH_MARKET_AND_SUPER_DOSH": "freshmarket",
+    "YELLOW": [("Paz_bo", "paz468")],
+    "SALACH_DABACH": [("SalachD", "12345")],
 }
+
+
+def _logins(scraper_name):
+    acc = ACCOUNTS[scraper_name]
+    return [(acc, "")] if isinstance(acc, str) else list(acc)
 
 _CSRF_RE = re.compile(r'name="csrftoken"\s+content="([^"]+)"')
 
@@ -129,9 +143,16 @@ def pick_latest(names, day=None):
 
 
 def fetch_chain(scraper_name, dumps_dir, day=None, delay=0.3, limit=None, log=print):
-    username = ACCOUNTS[scraper_name]
-    s = Session(username)
-    s.login()
+    err = None
+    for username, password in _logins(scraper_name):
+        s = Session(username, password)
+        try:
+            s.login()
+            break
+        except CerberusError as exc:
+            err = exc
+    else:
+        raise err
     names = s.list_files()
     wanted = pick_latest(names, day)
     if limit:

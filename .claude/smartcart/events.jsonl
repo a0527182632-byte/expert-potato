@@ -6,3 +6,4 @@
 {"at": "2026-12-10T14:31:28+00:00", "type": "task_completed", "task_id": "UX-02", "checks_passed": true, "acceptance_checked": true, "note": "השוואת מחירים לפי התמונה: כרטיס סל ירוק בהיר עם גביע, כפתורי סניף/אונליין, כרטיסי רשתות עם סיכה, ניווט תחתון. smoke עבר. ממתין לאישור אבי למיזוג."}
 {"at": "2026-12-10T14:31:28+00:00", "type": "task_started", "task_id": "UX-03"}
 {"at": "2026-12-10T14:31:28+00:00", "type": "progress", "task_id": "UX-03", "progress": 90, "note": "הרשימה שלי לפי התמונה: שורות עם תמונה משמאל, מחיר בולט, פלוס ירוק/מינוס אפור, פס 'הכי משתלם' וכפתור ירוק. smoke עבר. ממתין לאישור אבי."}
+{"at": "2026-12-10T13:31:29+00:00", "type": "note", "task_id": "SC-01", "note": "Review of PR 110-113 (10.12): fixed disk filling (dumps kept 12h, cleanup before download), 6 Cerberus chains (Dor Alon, Stop Market, Polizer, Fresh Market, Yellow, Salach Dabach) now via web portal, Pages size guard for branch files"}

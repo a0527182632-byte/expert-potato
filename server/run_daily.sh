@@ -49,8 +49,12 @@ print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
     || echo "city codes: download failed, using the built-in list"
     rm -f $DATA/cbs.tmp
   fi
-  # every chain, every branch (10.12.2026)
-  $DATA/venv/bin/python -m smartcart_parser fetch --chains all --keep-days 3 --processes $procs
+  # every chain, every branch (10.12.2026). Downloaded files are in the DB once ingested, so keep
+  # only this run's (older than 12 hours are deleted before the download): the disk filled up by
+  # about 7 GB a day with 3 days kept, and was 88% full on 10.12.2026.
+  echo "disk before: $(df -h / | tail -1)"
+  $DATA/venv/bin/python -m smartcart_parser fetch --chains all --keep-days 0.5 --processes $procs
+  echo "disk after download: $(df -h / | tail -1); $(du -sh $DATA/dumps $DATA/data 2>/dev/null | tr '\n' ' ')"
   rm -rf $DATA/web.new
   if $DATA/venv/bin/python -m smartcart_parser export-web --out $DATA/web.new \
      && [ -s $DATA/web.new/index.json ] && [ "$(ls $DATA/web.new/city-*.json | wc -l)" -ge 10 ]; then
