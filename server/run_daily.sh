@@ -71,6 +71,18 @@ print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
       > $DATA/web/branches-report.txt 2>&1 && head -n 30 $DATA/web/branches-report.txt
     cp $DATA/kashrut/kashrut.json $DATA/web/ 2>/dev/null   # keep yesterday's kashrut until tonight's is built
     echo "===== $(date '+%F %T') OK, $(ls $DATA/web/city-*.json | wc -l) city files"
+    # Tell GitHub right away that new prices are ready (GitHub's own hourly schedule skips runs,
+    # e.g. all of 12.12.2026). Needs a token in $DATA/github_token (fine-grained, this repo only,
+    # Actions: read and write). Without it, the hourly "Server probe" starts the copy instead.
+    if [ -s $DATA/github_token ]; then
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST \
+        -H "Authorization: Bearer $(tr -d ' \r\n' < $DATA/github_token)" -H "Accept: application/vnd.github+json" \
+        https://api.github.com/repos/a0527182632-byte/expert-potato/actions/workflows/pull-prices.yml/dispatches \
+        -d '{"ref":"main"}')
+      echo "told GitHub to copy the prices: HTTP $code (204 = OK)"
+    else
+      echo "no $DATA/github_token: the hourly probe will start the copy"
+    fi
   else
     echo "===== $(date '+%F %T') FAILED, yesterday's files stay"
   fi

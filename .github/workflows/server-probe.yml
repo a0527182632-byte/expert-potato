@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -38,3 +39,19 @@ jobs:
             echo; echo "kashrut.json: $(curl -fsS --max-time 60 "$URL/kashrut.json" | python3 -c "import json,sys;d=json.load(sys.stdin);print(len(d['p']),'products,',len(d['labels']),'names,',d['date'])" 2>/dev/null || echo none)"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Copy new prices to the site if they are waiting on the server
+        # GitHub's schedule for pull-prices sometimes skips a whole day (12.12.2026), so this
+        # hourly probe starts the copy itself when the server has newer prices than the site.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(tr -d ' \r\n' < server/server_url.txt)
+          SRV=$(curl -fsS --max-time 30 "$URL/index.json" | jq -r '.generated_at' 2>/dev/null || true)
+          OLD=$(curl -fsS --max-time 30 "https://raw.githubusercontent.com/${{ github.repository }}/data/index.json" | jq -r '.generated_at' 2>/dev/null || true)
+          echo "server: $SRV  site: $OLD"
+          if [ -z "$SRV" ] || [ "$SRV" = null ] || [ "$SRV" = "$OLD" ] || [[ "$SRV" < "$OLD" ]]; then echo "nothing new"; exit 0; fi
+          RUNNING=$(gh api "repos/${{ github.repository }}/actions/workflows/pull-prices.yml/runs?per_page=5" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$RUNNING" != 0 ]; then echo "a copy is already running"; exit 0; fi
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/pull-prices.yml/dispatches" -f ref=main
+          echo "- started the copy of the new prices ($SRV) to the site" | tee -a "$GITHUB_STEP_SUMMARY"
