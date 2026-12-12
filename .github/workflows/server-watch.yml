@@ -1,14 +1,19 @@
 name: Price server watch
-# Every morning at about 10:00 Israel time (not on Shabbat): if today's prices are not on
-# the site, open an issue (GitHub emails / notifies the repo owner's phone).
-# When prices are fresh again, the open alert is closed by itself.
+# Every day at about 12:45 Israel time (the server starts at 06:30 and has finished by about 10:00,
+# so the old 09:47 check always came too early): if today's prices are not on the site, open an issue
+# (GitHub emails / notifies the repo owner's phone). If the server already has today's prices and
+# only the copy to the site did not run (GitHub skips scheduled runs, e.g. 11.12 and 12.12.2026),
+# start the copy here instead of only warning. When prices are fresh again, the alert closes itself.
+# Runs on Shabbat too: the server collects prices every day, and an alert opened on Friday
+# should not stay open until Sunday.
 on:
   schedule:
-    - cron: '47 7 * * 0-5'
+    - cron: '47 10 * * *'
   workflow_dispatch:
 permissions:
   contents: read
   issues: write
+  actions: write
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -28,6 +33,15 @@ jobs:
           if [[ "$GEN" == "$TODAY"* ]]; then
             for n in $OPEN; do gh issue close "$n" --repo "$REPO" --comment "המחירים של היום ($GEN) באתר. הכל תקין."; done
             exit 0
+          fi
+          # Before noon the server may simply not have finished yet (a run started by hand at night
+          # opened #109 and #118 at 00:45 Israel time): never open or update an alert that early.
+          if [ "$(TZ=Asia/Jerusalem date +%-H)" -lt 12 ]; then echo "too early to say prices are missing"; exit 0; fi
+          # The server has today's prices but the site does not: the copy did not run. Start it now.
+          SRV=$(curl -fsS --max-time 30 "$URL/index.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" 2>/dev/null || echo "?")
+          if [[ "$SRV" == "$TODAY"* ]]; then
+            gh workflow run pull-prices.yml --repo "$REPO" --ref main
+            SERVER="השרת עונה ויש בו מחירים של היום ($SRV), אבל ההעתקה לאתר לא רצה. הפעלתי אותה עכשיו"
           fi
           [ -n "$OPEN" ] && { gh issue comment "$OPEN" --repo "$REPO" --body "עדיין אין מחירים של היום ($TODAY). $SERVER."; exit 0; }
           gh label create server-down --repo "$REPO" --color d73a4a --force >/dev/null
