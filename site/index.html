@@ -488,6 +488,8 @@ main{padding-bottom:150px}
 .cname{font-size:18px;font-weight:700}
 .cname .badge.k2{background:var(--green);color:#fff}
 .ctot{font-size:24px;font-weight:800}
+.brpick{display:block;margin-top:6px;font-size:13px;color:var(--mut)}
+.brpick select{max-width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 6px;margin-inline-start:4px}
 .csub{display:flex;align-items:center;gap:4px}
 .csub::before{content:"";flex:none;width:16px;height:16px;background:var(--green);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .bar{display:none}
@@ -676,7 +678,7 @@ const priced=bc=>!D||!D._split||!!D._shards[shardOf(D,bc)]||(!!D._cat&&D._bc[bc]
 async function need(d,bcs){
   const ks=[...new Set(bcs.map(bc=>shardOf(d,bc)))].filter(k=>!d._shards[k]);
   await Promise.all(ks.map(async k=>{const t0=Date.now();const sh=await getJSON(d._base+'p-'+k+'.json'+vq());
-    for(const bc in sh){const [pr,px]=sh[bc];const i=d._bc[bc];if(i==null){d._bc[bc]=d.products.length;d.products.push(pr);d.prices.push(px)}else d.prices[i]=px}
+    for(const bc in sh){const [pr,px]=sh[bc];const i=d._bc[bc];if(i==null){d._bc[bc]=d.products.length;d.products.push(pr);d.prices.push(brRow(px,d._pk,bc))}else d.prices[i]=brRow(px,d._pk,bc)}
     d._shards[k]=1;scLog('prices-part',{k,ms:Date.now()-t0})}));
   if(d===D)BC=d._bc;
 }
@@ -721,16 +723,60 @@ async function loadCity(name){
     if(!cache[e.file]){const base='data/'+e.file.replace(/\.json$/,'')+'/';const t0=Date.now();
       const h=await getJSON(base+'head.json'+vq()).catch(err=>{scLog('prices-fail',{city:e.city,err:String(err)});throw err});
       cache[e.file]={...h,products:[],prices:[],_split:e.split,_base:base,_shards:{},_bc:{}};scLog('prices',{city:e.city,split:1,ms:Date.now()-t0})}
-    D=cache[e.file];BC=D._bc;D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
+    D=cache[e.file];D._file=e.file;BC=D._bc;D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
+    await loadPicks(D);if(!BIX)loadBIX().then(()=>{if(D&&Array.isArray(st.list))all()});
     // without signal a missing part must not stop the list from opening: the products whose part isn't saved show no price until the signal is back
     await need(D,(Array.isArray(st.list)?st.list:[]).map(x=>x.bc)).catch(err=>{if(navigator.onLine)throw err;scLog('prices-offline',{city:e.city})});
     const d=D;setTimeout(()=>loadCat(d).catch(()=>{}),50);setTimeout(()=>keepCityOffline(d),8000);
     return;
   }
   if(!cache[e.file]){const t0=Date.now();const u='data/'+e.file+(IDX.generated_at?'?v='+encodeURIComponent(IDX.generated_at):'');const viaSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);const r=await fetch(u);if(!viaSW)keepOffline(u,r);if(!r.ok){scLog('prices-fail',{city:e.city,err:r.status});throw new Error(r.status)}const tx=await r.text();cache[e.file]=JSON.parse(tx);scLog('prices',{city:e.city,kb:Math.round(tx.length/1024),ms:Date.now()-t0})}
-  D=cache[e.file];BC={};D.products.forEach((r,i)=>{BC[r[0]]=i});
+  D=cache[e.file];D._file=e.file;BC={};D.products.forEach((r,i)=>{BC[r[0]]=i});
   D.chains.forEach((c,i)=>{c.color=COLORS[c.name]||PAL[i%PAL.length]});
+  await loadPicks(D);if(!BIX)loadBIX().then(()=>{if(D&&Array.isArray(st.list))all()});
 }
+// ---- SC-01: prices of the branch the user picked ----
+// st.br = {"city-N.json": {chainId: storeId}}. That branch's own price file (data/b/<name>.json.gz, packed from the
+// server's per-branch files when the site is published, see .github/scripts/pack_branches.py) replaces the chain's
+// column in this city: every price shown for the chain is then that branch's, and a product the branch doesn't sell
+// shows as not sold there, never another branch's price. Without a pick the chain shows its reference branch as before.
+let BIX=null;const BRP={};
+// a branch file cell [price, unit1, deal_qty, deal_total, deal_limit, stock] (empty values at the end left out)
+// as a city cell [price, promo, in_stock, n_branches, deal_qty, deal_total, deal_limit, varies]; no cell = not sold there
+const brCell=b=>b?[b[0],b[1]??null,b[5]??null,1].concat(b[2]!=null?[b[2],b[3],b[4]??null,0]:[]):null;
+// a city price row with the picked branches' cells in their chains' columns (pk = {chain index: branch prices});
+// the row as published is kept in ._o, so picking again or going back to no pick starts from it
+function brRow(row,pk,bc){if(!row)return row;const o=row._o||row;const cis=Object.keys(pk||{});if(!cis.length)return o;const out=o.slice();out._o=o;for(const ci of cis)out[ci]=brCell(pk[ci][bc]);return out}
+async function loadBIX(){if(BIX)return BIX;try{const r=await fetch('data/b/index.json'+vq());BIX=r.ok?await r.json():{}}catch(e){BIX={}}if(!BIX.k)BIX.k={};return BIX}
+const brName=(c,s)=>BIX&&BIX.k[String(c.id)+'|'+String(s)];
+async function brFile(name){
+  if(name in BRP)return BRP[name];
+  try{const r=await fetch('data/b/'+name+'.json.gz'+vq());if(!r.ok)throw new Error(r.status);const buf=new Uint8Array(await r.arrayBuffer());
+    let j;if(buf[0]===0x1f&&buf[1]===0x8b){if(typeof DecompressionStream==='undefined')throw new Error('no gzip');j=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
+    else j=JSON.parse(new TextDecoder().decode(buf)); // a server that already unpacked it
+    BRP[name]=j;scLog('branch',{name,n:Object.keys(j.p||{}).length});return j}
+  catch(e){scLog('branch-fail',{name,err:String(e)});return null}
+}
+async function loadPicks(d){
+  const want=(st.br||{})[d._file]||{};const pk={};
+  d.chains.forEach(c=>{c._pick=null});
+  if(Object.keys(want).length)await loadBIX();
+  for(const id in want){const ci=d.chains.findIndex(c=>String(c.id)===id);if(ci<0)continue;const c=d.chains[ci];
+    const s=c.stores.find(x=>String(x[0])===String(want[id]));const name=s&&brName(c,s[0]);if(!name)continue;
+    const f=await brFile(name);if(!f||!f.p)continue;pk[ci]=f.p;c._pick={s,date:f.date||c.date}}
+  d._pk=pk;for(let i=0;i<d.prices.length;i++)d.prices[i]=brRow(d.prices[i],pk,d.products[i][0]);
+}
+const refOf=c=>c._pick?c._pick.s:c.ref;
+// "my branch" picker on a chain's card: the chain's branches in this city that have their own price file
+function pickSel(c){
+  if(!BIX||!D||typeof DecompressionStream==='undefined')return '';
+  const ok=c.stores.filter(s=>brName(c,s[0]));if(!ok.length)return '';
+  const cur=c._pick?String(c._pick.s[0]):'';
+  return `<label class="brpick">הסניף שלי:<select data-pick="${esc(String(c.id))}" aria-label="בחירת סניף של ${esc(c.name)}"><option value="">לא נבחר${c.ref?' (מחירי '+esc(c.ref[1])+')':''}</option>${ok.map(s=>`<option value="${esc(String(s[0]))}"${String(s[0])===cur?' selected':''}>${esc(s[1]||s[0])}${s[2]?' · '+esc(s[2]):''}</option>`).join('')}</select></label>`;
+}
+document.addEventListener('change',async e=>{const el=e.target;if(!el.matches||!el.matches('select[data-pick]')||!D)return;
+  const d=D,f=d._file,id=el.dataset.pick;st.br=st.br||{};const m=st.br[f]=st.br[f]||{};if(el.value)m[id]=el.value;else delete m[id];if(!Object.keys(m).length)delete st.br[f];save();
+  el.disabled=true;await loadPicks(d);scLog('pick',{f,id,s:el.value});if(d===D)all()});
 function carried(i){const r=D.prices[i];return r?r.filter(Boolean).length:(D.stats&&D.stats[i]?D.stats[i][0]:0)}
 function defaultList(){
   return DEFQ.map(([w,q,re])=>{let best=-1,bn=-1;
@@ -1259,8 +1305,8 @@ function branchList(c){
 }
 // SC-02: where a chain's prices come from and the date of its official price file (c.date from the price server);
 // a file 2+ days older than the data update is marked as old, never shown as if it were today's
-const srcTag=(c,short)=>{if(!c||!c.date||!D)return '';const d=new Date(c.date+'T12:00:00'),g=new Date(D.generated_at||Date.now());if(isNaN(d))return '';const old=(isNaN(g)?Date.now():g)-d>=2*864e5,dt=d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});const what=short?'מחירון':(st.mode==='online'?'מחירון רשמי של האתר':'מחירון רשמי של הסניף');return `<span class="psrc${old?' old':''}">${old?'⚠️ מחירון ישן מ-'+dt+(short?'':', ייתכן שהמחיר השתנה'):what+' מ-'+dt}</span>`};
-function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
+const srcTag=(c,short)=>{const cd=c&&(c._pick?c._pick.date:c.date);if(!cd||!D)return '';const d=new Date(cd+'T12:00:00'),g=new Date(D.generated_at||Date.now());if(isNaN(d))return '';const old=(isNaN(g)?Date.now():g)-d>=2*864e5,dt=d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});const what=short?'מחירון':(st.mode==='online'?'מחירון רשמי של האתר':'מחירון רשמי של הסניף');return `<span class="psrc${old?' old':''}">${old?'⚠️ מחירון ישן מ-'+dt+(short?'':', ייתכן שהמחיר השתנה'):what+' מ-'+dt}</span>`};
+function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';if(c._pick)return `המחירים של הסניף שבחרת: ${esc(c._pick.s[1]||c._pick.s[0])}`;const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
   if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
@@ -1277,15 +1323,15 @@ function renderCmp(){
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
-  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&best.c.ref?` · <span class="nw">מחיר מדויק בסניף ${esc(best.c.ref[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${online&&SHOPS[best.c.name]?`<button class="btn hero-order" data-order="${best.ci}">הזמן אונליין ב${esc(best.c.name)}</button>`:''}</div>`;
+  $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&refOf(best.c)?` · <span class="nw">מחיר מדויק בסניף ${esc(refOf(best.c)[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${online&&SHOPS[best.c.name]?`<button class="btn hero-order" data-order="${best.ci}">הזמן אונליין ב${esc(best.c.name)}</button>`:''}</div>`;
   $('chains').innerHTML=R.map((r,i)=>{const isB=r===best;
     const stock=r.hasStock
       ?(r.out.length?`<span style="color:var(--red);font-weight:500">חסרים במלאי (${r.out.length}):</span>${r.out.map(m=>`<span class="miss">${esc(m)}</span>`).join('')}`:'<span class="ok">✓ כל המוצרים במלאי באתר</span>')
       :`<span class="badge kn">נמכר בסניף · אין מידע על מלאי</span>`;
-    const miss=r.miss.length?`<div class="stock" style="margin-top:6px"><span style="color:var(--orange);font-weight:500">לא נמכרים ברשת${online?'':' בעיר'} (${r.miss.length}):</span>${r.miss.map(m=>`<span class="badge warn">${esc(m)}</span>`).join('')}</div>`:'';
+    const miss=r.miss.length?`<div class="stock" style="margin-top:6px"><span style="color:var(--orange);font-weight:500">לא נמכרים ${online?'ברשת':r.c._pick?'בסניף שבחרת':'ברשת בעיר'} (${r.miss.length}):</span>${r.miss.map(m=>`<span class="badge warn">${esc(m)}</span>`).join('')}</div>`:'';
     return `<article class="ch${isB?' best':''}"><div class="chtop"><div class="rank">${i+1}</div>
     <div><div class="cname"><span class="cdot" style="background:${r.c.color}"></span>${esc(r.c.name)}${isB?'<span class="badge k2">הכי משתלם</span>':''}${r.c.kosher_focus?'<span class="badge k1">רשת מהדרין</span>':''}${r.save>0.005?`<span class="badge warn">מבצעים: חיסכון ${nis(r.save)}</span>`:''}</div>
-    <div class="csub">${branchTxt(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div>${srcTag(r.c)}</div>
+    <div class="csub">${branchTxt(r.c)}${online?'':pickSel(r.c)}${r.site?`<div style="color:var(--green);font-weight:500">${siteNote(r)}</div>`:''}</div>${srcTag(r.c)}</div>
     <div class="ctot">${nis(r.sum)}${r.fee?'<small>'+feeLabel(r)+'</small>':''}${r.fee&&r.feeMin>r.tot?'<small>מינימום הזמנה '+nis(r.feeMin)+'</small>':''}<small>${r.gone?'ללא החסרים':'סה"כ לסל'}</small></div></div>
     <div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div>
     <div class="stock">${stock}</div>${miss}
