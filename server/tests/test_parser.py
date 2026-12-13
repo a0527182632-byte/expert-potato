@@ -178,6 +178,11 @@ class EndToEndTest(unittest.TestCase):
             dbp = os.path.join(tmp, "t.db")
             self.assertEqual(main(["--db", dbp, "ingest", FX]), 0)
             con = dbm.connect(dbp)
+            # v_offers only counts promotions running now, and the real flour promotion in the
+            # fixture ended on 2026-12-13, so keep it running here to stay independent of today's date.
+            con.execute("UPDATE promotions SET end_at='2099-12-31T02:59:00' "
+                        "WHERE chain_id='7290027600007' AND promotion_id='4700329'")
+            con.commit()
             # Shufersal flour: list 13.90, '2 for 18' -> 9.00
             r = con.execute("SELECT price, promo_unit_price, store_name, city FROM v_offers "
                             "WHERE chain_id='7290027600007' AND item_code='8033020444501'").fetchone()
