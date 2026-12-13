@@ -25,8 +25,8 @@ self.addEventListener('fetch', e => {
   const path = url.pathname;
   if (path.endsWith('.apk') || path.endsWith('/status.json')) return;
 
-  // a price file of a given day: from the cache, or once from the network
-  if (/\/data\/city-\d+(\.json|\/[\w-]+\.json)$/.test(path) && url.searchParams.has('v')) {
+  // a price file of a given day (a city, its parts, or the branch the user picked): from the cache, or once from the network
+  if (/\/data\/(city-\d+(\.json|\/[\w-]+\.json)|b\/[\w-]+\.json(\.gz)?)$/.test(path) && url.searchParams.has('v')) {
     e.respondWith(priceFile(req, url));
     return;
   }
