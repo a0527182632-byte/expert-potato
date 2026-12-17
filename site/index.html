@@ -73,6 +73,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .ac .nm{flex:1}
 .ac .sub{display:block;font-size:13px;color:var(--mut)}
 .ac .empty{padding:12px;color:var(--mut);font-size:14px}
+.catc .acfix{color:var(--mut);font-size:14px;margin-bottom:6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:4px 11px;font-size:13px;cursor:pointer}
 .chip:hover{border-color:var(--blue)}
@@ -825,6 +826,70 @@ function renderList(){
 }
 function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
+// free search that forgives spelling mistakes, shared by the suggestions under the box and the full results page.
+// Words can come in any order and can be cut short. When few products have every word exactly, a word is also matched
+// to the closest real words in the catalog: one wrong, missing, extra or swapped letter (two in long words), letters
+// that sound alike (ט/ת, ק/כ, ח/כ, ס/ש, ע/א, ה/א at the end) and a missing or extra ו/י. Text typed while the keyboard
+// was on English ("jkc") is read as Hebrew ("חלב"), and when no product has every word, those with the most of them show
+const SRCH=(()=>{
+  const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'},UNF={'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'};
+  const SYN={'אחוז':'%','אחוזים':'%','קילו':'קג','בלי':'ללא'},STOP=new Set(['של','עם','את','גם','או','עבור','בטעם']);
+  const PH={'ט':'ת','ק':'כ','ח':'כ','ס':'ש','ע':'א'};
+  const KB={q:'/',w:"'",e:'ק',r:'ר',t:'א',y:'ט',u:'ו',i:'ן',o:'ם',p:'פ',a:'ש',s:'ד',d:'ג',f:'כ',g:'ע',h:'י',j:'ח',k:'ל',l:'ך',';':'ף',z:'ז',x:'ס',c:'ב',v:'ה',b:'נ',n:'מ',m:'צ',',':'ת','.':'ץ'};
+  const nz=s=>String(s||'').toLowerCase().replace(/["'׳״`]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]);
+  const sp=s=>s.split(/[^0-9a-z%א-ת]+/).filter(Boolean);
+  const ph=w=>w.replace(/[טקחסע]/g,c=>PH[c]).replace(/[וי]/g,'').replace(/[הא]$/,'א');
+  const show=w=>/[א-ת]$/.test(w)?w.replace(/[כמנפצ]$/,c=>UNF[c]):w;
+  let IX=null;
+  function index(){if(IX&&IX.p===D.products&&IX.n===D.products.length)return IX;
+    const T=D.products.map(r=>nz(r[1]+' '+r[2]+' '+r[0])),W=new Map();
+    T.forEach((t,i)=>{for(const w of new Set(sp(t)))if(w.length>1&&!/^\d+$/.test(w)){let a=W.get(w);if(!a)W.set(w,a=[]);a.push(i)}});
+    return IX={p:D.products,n:D.products.length,T,W,V:[...W.keys()].map(w=>[w,ph(w)]),F:new Map()}}
+  // fewest edits (change, add, drop, swap two letters) that turn a into b, or into the start of b when pre; more than k gives k+1
+  function ed(a,b,k,pre){const n=a.length,m=pre?Math.min(b.length,n+k):b.length;if(Math.abs(m-n)>k&&!(pre&&m>=n))return k+1;
+    let pp=null,prev=[];for(let j=0;j<=m;j++)prev[j]=j;
+    for(let i=1;i<=n;i++){const cur=[i];let lo=i;
+      for(let j=1;j<=m;j++){let c=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+        if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c=Math.min(c,pp[j-2]+1);cur[j]=c;if(c<lo)lo=c}
+      if(lo>k)return k+1;pp=prev;prev=cur}
+    return pre?Math.min(...prev.slice(Math.max(0,n-k))):prev[m]}
+  // the catalog words closest to w; only the best kind is kept: sounds the same (fewest letters apart first), then one or two
+  // letters off, then (for long words that may be cut short) the start of a word
+  function near(w){let r=IX.F.get(w);if(r)return r;r=new Map();
+    if(w.length>=3&&!/^\d+$/.test(w)){const k=w.length>=7?2:1,pw=ph(w);let lo=9;
+      for(const [v,pv] of IX.V){if(v===w||v.startsWith(w)||Math.abs(v.length-w.length)>4&&!(w.length>=5&&v.length>w.length))continue;let c=9;
+        if(pw.length>=2&&pv===pw)c=0.3+0.1*ed(w,v,3);
+        else{const e=ed(w,v,k);if(e<=k)c=1+0.1*e;
+          else if(w.length>=5){if(pw.length>=3&&pv.startsWith(pw))c=1.4;else if(ed(w,v,1,true)<=1)c=1.6}}
+        if(c<9){r.set(v,c);if(c<lo)lo=c}}
+      for(const [v,c] of r)if(c>lo+0.05)r.delete(v)}
+    IX.F.set(w,r);return r}
+  function run(q,keep){const ix=IX;
+    const all=[...new Set(sp(nz(q)).map(w=>SYN[w]||w))];const need=all.filter(w=>!STOP.has(w)),ws=need.length?need:all;
+    const out={hits:[],words:ws,fix:[],part:false,kb:null};if(!ws.length)return out;
+    const N=ix.T.length,ok=new Uint8Array(N);let exact=0;
+    for(let i=0;i<N;i++){if(keep&&!keep(i))continue;ok[i]=1;const t=ix.T[i];if(ws.every(w=>t.includes(w))){exact++;out.hits.push({i,lv:0})}}
+    out.exact=exact;if(exact>=5)return out;
+    const fz=ws.map(w=>{const m=new Map();for(const [v,c] of near(w))for(const i of ix.W.get(v)){const o=m.get(i);if(o==null||c<o)m.set(i,c)}return m});
+    const got=new Uint8Array(N),cost=new Float32Array(N);let best=0;out.hits=[];
+    for(let i=0;i<N;i++){if(!ok[i])continue;const t=ix.T[i];let g=0,c=0;
+      ws.forEach((w,j)=>{if(t.includes(w))g++;else{const x=fz[j].get(i);if(x!=null){g++;c+=x}}});got[i]=g;cost[i]=c;if(g>best)best=g}
+    if(!best)return out;
+    out.part=best<ws.length;const inHit=new Uint8Array(N);
+    for(let i=0;i<N;i++)if(ok[i]&&got[i]===best){out.hits.push({i,lv:cost[i]+(out.part?10:0)});inHit[i]=1}
+    // what each misspelt word was read as: the close catalog word found in most of the results
+    if(!out.part)ws.forEach(w=>{let b=null,bn=0,bc=9;for(let i=0;i<N;i++)if(inHit[i]&&ix.T[i].includes(w))bn++;for(const [v,c] of near(w)){let n=0;for(const i of ix.W.get(v))if(inHit[i]&&!ix.T[i].includes(w))n++;
+      if(n>bn||(n===bn&&b&&c<bc)){b=v;bn=n;bc=c}}if(b)out.fix.push([show(w),show(b)])});
+    return out}
+  function find(q,keep){index();let r=run(q,keep);
+    if(!r.exact&&/[a-z]/i.test(q)&&/^[a-z ;,.'\/]+$/i.test(q.trim())){const h=q.trim().toLowerCase().replace(/[a-z;,.'\/]/g,c=>KB[c]||c);const r2=run(h,keep);if(r2.exact||r2.hits.length>r.hits.length){r2.kb=h;r=r2}}
+    return r}
+  // one line that says how the words were read, or '' when every word was found as typed
+  function note(r){const a=[];if(r.kb)a.push(`חיפשתי "${esc(r.kb)}" (המקלדת הייתה באנגלית)`);
+    if(r.fix.length)a.push('הכוונה כנראה ל: '+r.fix.map(([w,v])=>`<b>${esc(v)}</b>`).join(', '));
+    if(r.part)a.push('אין מוצר עם כל המילים, מוצגים מוצרים עם רובן');return a.join(' · ')}
+  return {find,note,nz}})();
+
 // autocomplete
 let hl=-1,res=[],acN=0,acNav=false;
 function ac(){
@@ -832,13 +897,12 @@ function ac(){
   if(!v){box.hidden=true;return}
   if(!D){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;return}
   if(D._split&&!D._cat){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;loadCat(D).catch(()=>{});return}
-  const nq=s=>s.replace(/["'׳״`]/g,'');const words=nq(v).split(/\s+/).filter(Boolean);const hits=[];let hiddenCnt=0;
-  const T=D._s||(D._s=D.products.map(r=>nq(r[1]+' '+r[2]+' '+r[0])));
-  for(let i=0;i<D.products.length;i++){const r=D.products[i];const t=T[i];
-    if(!words.every(w=>t.includes(w)))continue;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(t.startsWith(words[0])?0:50)-r[1].length/10,i])}
+  const R=SRCH.find(v),hits=[];let hiddenCnt=0;const w0=R.words[0]||'',T=D.products;
+  for(const h of R.hits){const i=h.i;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(SRCH.nz(T[i][1]).startsWith(w0)?0:50)-T[i][1].length/10-h.lv*1000,i])}
+  const fixNote=SRCH.note(R);
   acN=hits.length;res=hits.sort((a,b)=>b[0]-a[0]).slice(0,8).map(h=>prod(h[1]));
   hl=res.length?0:-1;
-  box.innerHTML=(acN>1?`<button type="button" class="acall" data-acall="1">🔎 כל המוצרים עם מחירים, מהזול ליקר</button>`:'')+(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${kb(p)}${dealSlot(p)}</span></button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
+  box.innerHTML=(fixNote?`<div class="empty acfix">🔎 ${fixNote}</div>`:'')+(acN>1?`<button type="button" class="acall" data-acall="1">🔎 כל המוצרים עם מחירים, מהזול ליקר</button>`:'')+(res.length?res.map((p,i)=>`<div class="acrow">${pim(p.bc)}<button type="button" data-ac="${esc(p.bc)}" class="${i===hl?'hl':''}"><span class="nm">${esc(p.n)}<span class="sub">${meta(p)}${meta(p)?' · ':''}ב-${carried(p.i)} רשתות ${avgTxt(p)}</span>${kb(p)}${dealSlot(p)}</span></button>${qctl(p)}</div>`).join(''):'<div class="empty">לא נמצא מוצר מתאים</div>')+(hiddenCnt?`<div class="empty">${hiddenCnt} תוצאות הוסתרו בגלל סינון הכשרות</div>`:'');
   box.hidden=false;
   // the deals need the products' price parts: get them now and fill in only the deal buttons (the search box is not redrawn)
   fillDeals(box);
@@ -950,17 +1014,16 @@ function drawCatalog(){
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי בכל הקטלוג" value="${esc(CAT.q)}">
       <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}">${CATIMG[k]?`<img src="cat/${CATIMG[k]}.jpg" alt="" loading="lazy">`:`<b>${x[1]}</b>`}${esc(x[0])}<br><small>${cnt[k]} מוצרים</small></button>`:'').join('')}</div></div>`;
   }else{
-    const words=CAT.q.replace(/["'׳״`]/g,'').split(/\s+/).filter(Boolean);const all_=CAT.dep==='all';const hits=[];
-    for(let i=0;i<D.products.length;i++){
-      if(!all_){const k=deptOf(i);if((k<0?DEPTS.length:k)!==CAT.dep)continue}
-      const r=D.products[i];if(words.length){const t=(r[1]+' '+r[2]+' '+r[0]).replace(/["'׳״`]/g,'');if(!words.every(w=>t.includes(w)))continue}
-      const p=prod(i);if(!pass(p)||!carried(i))continue;hits.push([carried(i)*100-r[1].length/10,i])}
+    const all_=CAT.dep==='all';const hits=[];const inDep=i=>{if(all_)return true;const k=deptOf(i);return (k<0?DEPTS.length:k)===CAT.dep};
+    const R=CAT.q?SRCH.find(CAT.q,i=>inDep(i)&&!!carried(i)&&pass(prod(i))):null;const words=R?R.words:[];const fixNote=R?SRCH.note(R):'';
+    if(R)R.hits.forEach(h=>hits.push([carried(h.i)*100-D.products[h.i][1].length/10-h.lv*1000,h.i]));
+    else for(let i=0;i<D.products.length;i++){if(!inDep(i))continue;const p=prod(i);if(!pass(p)||!carried(i))continue;hits.push([carried(i)*100-D.products[i][1].length/10,i])}
     // a search ("חלב") first shows the products that ARE that thing: names that start with the word ("חלב טרי 3%"), then
     // names with it as a whole word, then at the start of a word; never only because of the maker ("מחלבת"). The rest are one tap away
     let more=0;if(CAT.src==='search'&&words.length&&!CAT.wide){
       const es=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),B='(^|[^א-תa-z0-9])[הובלמש]?',E='(?![א-תa-z0-9])';
       const t1=new RegExp('^[הובלמש]?'+es(words[0])+E,'i'),t2=words.map(w=>new RegExp(B+es(w)+E,'i')),t3=words.map(w=>new RegExp(B+es(w),'i'));
-      const tier=h=>{const n=D.products[h[1]][1].replace(/["'׳״`]/g,'').trim();const all2=t2.every(x=>x.test(n));
+      const tier=h=>{const n=SRCH.nz(D.products[h[1]][1]).trim();const all2=t2.every(x=>x.test(n));
         return t1.test(n)&&all2?1:all2?2:t3.every(x=>x.test(n))?3:4};
       hits.forEach(h=>h[2]=tier(h));let k=1;while(k<3&&hits.filter(h=>h[2]<=k).length<3)k++;
       const near=hits.filter(h=>h[2]<=k);
@@ -972,6 +1035,7 @@ function drawCatalog(){
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
+      ${fixNote?`<div class="acfix">🔎 ${fixNote}</div>`:''}
       ${hits.length>1?`<div class="srt" role="group" aria-label="סדר התוצאות"><button type="button" data-cat="sc" class="${cheap?'on':''}" aria-pressed="${cheap}">💰 הכי זול קודם</button><button type="button" data-cat="sr" class="${cheap?'':'on'}" aria-pressed="${!cheap}">הכי מתאים</button></div>`:''}
       <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=pr.get(i),on=inList.has(p.bc),isLo=lo!=null&&a===lo;return `<li${isLo?' class="lo"':''}>${pim(p.bc)}<span class="nm">${isLo?'<span class="lob">הכי זול</span><br>':''}${esc(p.n)}<span class="sub">${meta(p)}</span>${ksub(p)}${dealSlot(p)}</span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
       ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}
