@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797535175">
+<meta name="smartcart-build" content="1797536955">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -518,6 +518,15 @@ details.mx{background:var(--card);border-radius:var(--r-card);box-shadow:var(--s
 .it .qty button:first-child{background:var(--card)}
 .it .qty span{min-width:44px;font-size:15px;text-align:center}
 .it .del{position:absolute!important;top:8px;inset-inline-end:0;width:28px;height:28px;font-size:18px;opacity:.55}
+/* real products: long certifier lists, long maker names and deal buttons must stay on one line each (Avi's phone, 17.12) */
+.it .meta{white-space:nowrap;overflow:hidden}
+.it .meta .badge{max-width:100%;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r-pill);line-height:1.5}
+.it .meta .dls{flex-basis:auto;flex:none}
+.it .meta .dls:has(.acdeal:not([hidden])){flex-basis:100%;white-space:normal}
+.it .meta .dealw{margin:0}
+.it .meta .badge.open{white-space:normal;overflow:visible;flex-basis:100%}
+.it .meta .dealb{font-size:0;width:28px;height:28px;padding:0;min-height:0;border-width:1px;border-radius:50%;display:grid;place-items:center}
+.it .meta .dealb::before{content:"🏷️";font-size:14px}
 .catbtn{min-height:40px;border-radius:var(--r-pill);font-size:14.5px;width:auto;padding:0 16px;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px}
 .catbtn::before{content:"▦";font-size:15px}
 @media(max-width:860px){
@@ -2045,3 +2054,4 @@ window.SCLayout={begin,stop,isEditing:()=>editing};
 </script>
 <script>/* offline cache (sw.js): prices are downloaded once per day, and the app opens without internet */
 if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/localhost)/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>/* tap a shortened kashrut badge in the list to see all certifiers */document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#items .meta .badge');if(b)b.classList.toggle('open')});</script>
