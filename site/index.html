@@ -501,6 +501,32 @@ main{padding-bottom:150px}
 .brs summary::-webkit-details-marker{display:none}
 .brs summary::after{content:"›";margin-inline-start:auto;color:var(--mut);font-size:20px;transform:scaleX(-1)}
 details.mx{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);padding:6px 14px}
+
+/* ---------- 17.12 · my list, compact (Avi chose from the design review): photo | name + price | qty pill; one slim bottom bar ---------- */
+.items{padding:0 12px}
+.it{grid-template-columns:52px minmax(0,1fr) auto!important;grid-template-areas:"pim nm nm" "pim meta qty"!important;column-gap:12px!important;row-gap:2px!important;padding:10px 0!important}
+.it>.pim,.it .pim{width:52px!important;height:52px!important;border-radius:12px;background-size:24px}
+.it .nm{padding-inline-end:70px!important;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .meta{font-size:13px;flex-wrap:wrap;gap:2px 6px;min-width:0}
+.it .meta .badge{order:0;font-size:12px;padding:1px 8px}
+.it .meta .badge.kn{display:none}
+.it .meta .avgp{order:2;font-size:16px;margin:0;white-space:nowrap}
+.it .meta .cmp1{position:absolute;top:6px;inset-inline-end:34px;margin:0;width:30px;height:30px}
+.it .meta .cmp1::before{font-size:14px}
+.it .qty{justify-self:end;margin:0;gap:0;background:var(--soft);border-radius:var(--r-pill);padding:3px}
+.it .qty button{width:38px;height:38px;font-size:20px;min-height:0}
+.it .qty button:first-child{background:var(--card)}
+.it .qty span{min-width:44px;font-size:15px;text-align:center}
+.it .del{position:absolute!important;top:8px;inset-inline-end:0;width:28px;height:28px;font-size:18px;opacity:.55}
+.catbtn{min-height:40px;border-radius:var(--r-pill);font-size:14.5px;width:auto;padding:0 16px;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px}
+.catbtn::before{content:"▦";font-size:15px}
+@media(max-width:860px){
+.sticky{padding:6px 16px;box-shadow:none;border-top:1px solid var(--line);background:var(--card)}
+.sticky>div{background:none;padding:2px 0}
+.sticky>div span{font-size:14px;color:var(--mut)}
+.sticky>div b{font-size:18px;color:var(--green-d)}
+main{padding-bottom:120px}
+}
 </style>
 <header class="top">
   <div class="toprow">
