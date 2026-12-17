@@ -1,7 +1,7 @@
 {
   "_note": "On the server this file is written by server/bot_secrets.sh. Never put it in git.",
   "anthropic_api_key": "sk-ant-... (Claude API key; without it the bot knows fixed commands only)",
-  "ai_model": "claude-opus-5-5",
+  "ai_model": "claude-haiku-5-5",
   "ai_effort": "low",
   "verify_token": "any-long-random-text-you-choose",
   "app_secret": "Meta app > App settings > Basic > App secret",

@@ -93,9 +93,13 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(items[0]["barcode"], "7290004131074")
         # the user's words and the reply are remembered for the next message
         self.assertEqual([h["role"] for h in self.store.recent("0501")], ["user", "assistant"])
-        # the model and effort are sent; Opus gets the refusal fallback
-        self.assertEqual(c.calls[0]["model"], "claude-opus-5-5")
-        self.assertEqual(c.calls[0]["fallbacks"], "default")
+        # the chosen model (Haiku) and effort are sent; Haiku has no server-side refusal fallback
+        self.assertEqual(c.calls[0]["model"], "claude-haiku-5-5")
+        self.assertEqual(c.calls[0]["output_config"], {"effort": "low"})
+        self.assertNotIn("fallbacks", c.calls[0])
+        b = Agent(self.bot, FakeClient([[text("x")]]), model="claude-opus-5-5")
+        b.handle("0599", "היי")
+        self.assertEqual(b.client.calls[0]["fallbacks"], "default")
 
     def test_history_is_sent_next_time(self):
         a, c = self.agent([[text("שלום")], [text("בטח")]])

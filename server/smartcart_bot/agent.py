@@ -21,7 +21,7 @@ from .prices import compare, offers, summary
 
 log = logging.getLogger("smartcart_bot")
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"   # Avi chose Haiku (cheapest), 2026-12-17
 # models that take the server-side refusal fallback (Haiku has none)
 FALLBACK_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5")
 MAX_STEPS = 8

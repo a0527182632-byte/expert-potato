@@ -49,7 +49,7 @@ python3 - "$CFG" <<'PY'
 import json, secrets, sys
 p = sys.argv[1]; d = json.load(open(p))
 d.setdefault("verify_token", "sc-" + secrets.token_hex(8))
-d.setdefault("ai_model", "claude-opus-5-5")
+d.setdefault("ai_model", "claude-haiku-5-5")
 d.setdefault("ai_effort", "low")
 d.setdefault("default_city", "ירושלים")
 json.dump(d, open(p, "w"), ensure_ascii=False, indent=1)
