@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536957">
+<meta name="smartcart-build" content="1797536958">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -558,9 +558,6 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 #scSplash .bub:nth-child(4){left:74%;width:22px;height:22px;animation-duration:6s;animation-delay:2s}
 #scSplash .bub:nth-child(5){left:88%;width:30px;height:30px;animation-duration:7.5s;animation-delay:.8s}
 #scSplash .bub:nth-child(6){left:40%;width:14px;height:14px;animation-duration:4.5s;animation-delay:2.6s}
-#scSplash .fl{position:absolute;font-size:28px;opacity:0;animation:scFloat 3.6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgb(0 0 0/.18))}
-#scSplash .fl:nth-of-type(1){top:16%;right:14%}#scSplash .fl:nth-of-type(2){top:24%;left:12%;animation-delay:.9s}
-#scSplash .fl:nth-of-type(3){bottom:22%;right:18%;animation-delay:1.8s}#scSplash .fl:nth-of-type(4){bottom:16%;left:16%;animation-delay:2.7s}
 #scSplash .core{position:relative;display:grid;place-items:center;width:200px;height:200px}
 #scSplash .ring{position:absolute;inset:44px;border-radius:36px;border:2px solid rgb(255 255 255/.6);animation:scRing 2s ease-out infinite}
 #scSplash .ring+.ring{animation-delay:1s}
@@ -577,7 +574,6 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 #scSplash small{font-size:13.5px;color:rgb(255 255 255/.88);min-height:1.4em}
 @keyframes scFlow{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
 @keyframes scRise{0%{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) scale(1.15);opacity:0}}
-@keyframes scFloat{0%,100%{opacity:0;transform:translateY(14px) rotate(-8deg) scale(.8)}30%,70%{opacity:.95;transform:translateY(-6px) rotate(6deg) scale(1)}}
 @keyframes scRing{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
 @keyframes scPop{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes scBreath{50%{transform:scale(1.06)}}
@@ -586,11 +582,9 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 @keyframes scUp{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 @keyframes scLetter{from{transform:translateY(22px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes scBar{0%{transform:translateX(260%)}100%{transform:translateX(-160%)}}
-@media(prefers-reduced-motion:reduce){#scSplash,#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}#scSplash .bub,#scSplash .fl,#scSplash .ring{display:none}}
-</style>
+@media(prefers-reduced-motion:reduce){#scSplash,#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}#scSplash .bub,</style>
 <div id="scSplash" role="status" aria-label="טוען את SmartCart">
   <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
-  <span class="fl" aria-hidden="true">🥛</span><span class="fl" aria-hidden="true">🍎</span><span class="fl" aria-hidden="true">🥖</span><span class="fl" aria-hidden="true">🧀</span>
   <div class="core"><i class="ring"></i><i class="ring"></i><div class="lg"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="scSpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#scSpG)"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path class="ck" d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/></svg></div></div>
   <h2><b style="animation-delay:0.35s">S</b><b style="animation-delay:0.40s">m</b><b style="animation-delay:0.45s">a</b><b style="animation-delay:0.50s">r</b><b style="animation-delay:0.55s">t</b><span><b style="animation-delay:0.60s">C</b><b style="animation-delay:0.65s">a</b><b style="animation-delay:0.70s">r</b><b style="animation-delay:0.75s">t</b></span></h2>
   <p>קונים חכם, חוסכים יותר</p>
