@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536956">
+<meta name="smartcart-build" content="1797536957">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -541,44 +541,65 @@ main{padding-bottom:120px}
 <style id="sc-bg-splash">
 body{background:var(--page)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-background:radial-gradient(120% 70% at 100% 0%,light-dark(rgb(10 143 85/.16),rgb(10 143 85/.16)),transparent 60%),
-radial-gradient(110% 70% at 0% 100%,light-dark(rgb(29 95 209/.14),rgb(29 95 209/.16)),transparent 62%),
-linear-gradient(160deg,light-dark(#F1F8F4,#0b130f) 0%,light-dark(#F6F8F7,#0b120f) 45%,light-dark(#F0F4FB,#0b1016) 100%)}
-.add{background:light-dark(rgb(246 248 247/.5),rgb(11 18 15/.5));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#scSplash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;direction:rtl;
-background:radial-gradient(90% 55% at 85% 10%,light-dark(rgb(10 143 85/.20),rgb(10 143 85/.22)),transparent 65%),
-radial-gradient(90% 55% at 15% 92%,light-dark(rgb(29 95 209/.18),rgb(29 95 209/.22)),transparent 65%),
-light-dark(#F7FAF8,#0b120f);transition:opacity .4s ease,visibility .4s;font-family:Rubik,"Segoe UI",Arial,sans-serif}
-#scSplash.out{opacity:0;visibility:hidden}
-#scSplash .lg{width:112px;height:112px;border-radius:28px;box-shadow:0 14px 34px rgb(10 143 85/.28),0 4px 10px rgb(29 95 209/.18);animation:scPop .7s cubic-bezier(.2,.9,.3,1.25) both,scBreath 2.4s ease-in-out .8s infinite;position:relative;overflow:hidden}
+background:radial-gradient(110% 60% at 100% 0%,light-dark(rgb(10 143 85/.30),rgb(10 143 85/.26)),transparent 62%),
+radial-gradient(80% 45% at 0% 45%,light-dark(rgb(20 160 150/.16),rgb(20 160 150/.14)),transparent 65%),
+radial-gradient(110% 60% at 0% 100%,light-dark(rgb(29 95 209/.26),rgb(29 95 209/.26)),transparent 64%),
+linear-gradient(160deg,light-dark(#E6F4EC,#0b150f) 0%,light-dark(#F1F6F4,#0b120f) 45%,light-dark(#E4ECFA,#0a0f18) 100%)}
+.top{box-shadow:0 1px 0 var(--line),0 4px 14px rgb(23 41 35/.05)!important;border-image:linear-gradient(90deg,#0a8f55,#1d5fd1) 1;border-bottom:3px solid}
+.add{background:light-dark(rgb(240 246 243/.55),rgb(11 18 15/.55));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#scSplash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;direction:rtl;overflow:hidden;color:#fff;
+background:linear-gradient(135deg,#067a48,#0a8f55 25%,#139a8c 50%,#1d5fd1 75%,#2d4fc0);background-size:300% 300%;animation:scFlow 6s ease-in-out infinite;
+transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,"Segoe UI",Arial,sans-serif}
+#scSplash.out{opacity:0;visibility:hidden;transform:scale(1.08)}
+#scSplash .bub{position:absolute;bottom:-60px;border-radius:50%;background:rgb(255 255 255/.14);animation:scRise linear infinite}
+#scSplash .bub:nth-child(1){left:8%;width:34px;height:34px;animation-duration:7s}
+#scSplash .bub:nth-child(2){left:28%;width:18px;height:18px;animation-duration:5s;animation-delay:1s}
+#scSplash .bub:nth-child(3){left:52%;width:46px;height:46px;animation-duration:8s;animation-delay:.4s}
+#scSplash .bub:nth-child(4){left:74%;width:22px;height:22px;animation-duration:6s;animation-delay:2s}
+#scSplash .bub:nth-child(5){left:88%;width:30px;height:30px;animation-duration:7.5s;animation-delay:.8s}
+#scSplash .bub:nth-child(6){left:40%;width:14px;height:14px;animation-duration:4.5s;animation-delay:2.6s}
+#scSplash .fl{position:absolute;font-size:28px;opacity:0;animation:scFloat 3.6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgb(0 0 0/.18))}
+#scSplash .fl:nth-of-type(1){top:16%;right:14%}#scSplash .fl:nth-of-type(2){top:24%;left:12%;animation-delay:.9s}
+#scSplash .fl:nth-of-type(3){bottom:22%;right:18%;animation-delay:1.8s}#scSplash .fl:nth-of-type(4){bottom:16%;left:16%;animation-delay:2.7s}
+#scSplash .core{position:relative;display:grid;place-items:center;width:200px;height:200px}
+#scSplash .ring{position:absolute;inset:44px;border-radius:36px;border:2px solid rgb(255 255 255/.6);animation:scRing 2s ease-out infinite}
+#scSplash .ring+.ring{animation-delay:1s}
+#scSplash .lg{width:112px;height:112px;border-radius:28px;background:#fff;padding:6px;box-shadow:0 18px 40px rgb(0 0 0/.28),0 0 0 6px rgb(255 255 255/.18);animation:scPop .8s cubic-bezier(.2,.9,.3,1.3) both,scBreath 2.4s ease-in-out 1s infinite;position:relative;overflow:hidden}
 #scSplash .lg svg{width:100%;height:100%;display:block}
-#scSplash .lg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgb(255 255 255/.45) 50%,transparent 65%);transform:translateX(-120%);animation:scShine 2.4s ease-in-out .9s infinite}
-#scSplash .ck{stroke-dasharray:40;stroke-dashoffset:40;animation:scDraw .5s ease-out .55s forwards}
-#scSplash h2{margin:6px 0 0;font-size:30px;font-weight:800;letter-spacing:-.02em;color:light-dark(#172923,#e8f1ec);direction:ltr;animation:scUp .6s ease-out .25s both}
-#scSplash h2 span{color:#0a8f55}
-#scSplash p{margin:0;font-size:15px;color:light-dark(#687771,#97a8a0);animation:scUp .6s ease-out .4s both}
-#scSplash .dots{display:flex;gap:7px;margin-top:18px}
-#scSplash .dots i{width:9px;height:9px;border-radius:50%;background:#0a8f55;animation:scDot 1.1s ease-in-out infinite}
-#scSplash .dots i:nth-child(2){background:#148a8f;animation-delay:.15s}#scSplash .dots i:nth-child(3){background:#1d5fd1;animation-delay:.3s}
-#scSplash small{font-size:13px;color:light-dark(#687771,#97a8a0);min-height:1.4em}
-@keyframes scPop{from{transform:scale(.55) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes scBreath{50%{transform:scale(1.045)}}
+#scSplash .lg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgb(255 255 255/.6) 50%,transparent 65%);transform:translateX(-120%);animation:scShine 2.4s ease-in-out 1s infinite}
+#scSplash .ck{stroke-dasharray:40;stroke-dashoffset:40;animation:scDraw .5s ease-out .7s forwards}
+#scSplash h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em;color:#fff;direction:ltr;text-shadow:0 3px 12px rgb(0 0 0/.2)}
+#scSplash h2 b{display:inline-block;animation:scLetter .5s cubic-bezier(.2,.9,.3,1.4) both}
+#scSplash h2 span b{color:#b8ffd9}
+#scSplash p{margin:0;font-size:16px;color:rgb(255 255 255/.92);animation:scUp .6s ease-out .9s both}
+#scSplash .spbar{display:block;width:190px;height:6px;border-radius:9px;background:rgb(255 255 255/.25);overflow:hidden;margin-top:22px}
+#scSplash .spbar i{display:block;height:100%;width:40%;border-radius:9px;background:linear-gradient(90deg,#b8ffd9,#fff,#bcd3ff);animation:scBar 1.3s ease-in-out infinite}
+#scSplash small{font-size:13.5px;color:rgb(255 255 255/.88);min-height:1.4em}
+@keyframes scFlow{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
+@keyframes scRise{0%{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) scale(1.15);opacity:0}}
+@keyframes scFloat{0%,100%{opacity:0;transform:translateY(14px) rotate(-8deg) scale(.8)}30%,70%{opacity:.95;transform:translateY(-6px) rotate(6deg) scale(1)}}
+@keyframes scRing{from{transform:scale(1);opacity:.9}to{transform:scale(1.9);opacity:0}}
+@keyframes scPop{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes scBreath{50%{transform:scale(1.06)}}
 @keyframes scShine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
 @keyframes scDraw{to{stroke-dashoffset:0}}
-@keyframes scUp{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-@keyframes scDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-8px);opacity:1}}
-@media(prefers-reduced-motion:reduce){#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}}
+@keyframes scUp{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes scLetter{from{transform:translateY(22px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes scBar{0%{transform:translateX(260%)}100%{transform:translateX(-160%)}}
+@media(prefers-reduced-motion:reduce){#scSplash,#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}#scSplash .bub,#scSplash .fl,#scSplash .ring{display:none}}
 </style>
 <div id="scSplash" role="status" aria-label="טוען את SmartCart">
-  <div class="lg"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="scSpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#scSpG)"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path class="ck" d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/></svg></div>
-  <h2>Smart<span>Cart</span></h2>
+  <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
+  <span class="fl" aria-hidden="true">🥛</span><span class="fl" aria-hidden="true">🍎</span><span class="fl" aria-hidden="true">🥖</span><span class="fl" aria-hidden="true">🧀</span>
+  <div class="core"><i class="ring"></i><i class="ring"></i><div class="lg"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="scSpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#scSpG)"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path class="ck" d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/></svg></div></div>
+  <h2><b style="animation-delay:0.35s">S</b><b style="animation-delay:0.40s">m</b><b style="animation-delay:0.45s">a</b><b style="animation-delay:0.50s">r</b><b style="animation-delay:0.55s">t</b><span><b style="animation-delay:0.60s">C</b><b style="animation-delay:0.65s">a</b><b style="animation-delay:0.70s">r</b><b style="animation-delay:0.75s">t</b></span></h2>
   <p>קונים חכם, חוסכים יותר</p>
-  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="spbar" aria-hidden="true"><i></i></div>
   <small id="scSplashMsg">טוענים את הרשימה והמחירים…</small>
 </div>
 <script>/* splash: stays until the list and prices are drawn (scSplashDone), at least 0.9 s so the animation is seen, at most 15 s */
 (function(){var t0=Date.now(),done=false,el=document.getElementById('scSplash');
-window.scSplashDone=function(){if(done||!el)return;done=true;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,900-(Date.now()-t0)))};
+window.scSplashDone=function(){if(done||!el)return;done=true;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,1400-(Date.now()-t0)))};
 setTimeout(function(){var m=document.getElementById('scSplashMsg');if(m&&!done)m.textContent='עוד רגע… הקו איטי'},6000);
 setTimeout(window.scSplashDone,15000)})()</script>
 <header class="top">
