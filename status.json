@@ -1,0 +1,98 @@
+{
+  "v": 1,
+  "at": "2026-12-19T10:18:14Z",
+  "by": "deploy",
+  "runs": {
+    "publish": {
+      "status": "completed",
+      "conclusion": "success",
+      "at": "2026-12-19T10:18:14Z",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/50475197974",
+      "event": "this run"
+    },
+    "apk": {
+      "at": "2026-12-08T14:56:28Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "push",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/48087247282"
+    },
+    "pages": {
+      "at": "2026-12-19T06:55:36Z",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/50456840637"
+    },
+    "status": {
+      "at": "2026-12-19T04:58:07Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/50446118417"
+    },
+    "pull": {
+      "at": "2026-12-19T10:16:10Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/50474915288"
+    },
+    "watch": {
+      "at": "2026-12-18T16:30:10Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/50338601679"
+    }
+  },
+  "branches": {
+    "data": {
+      "at": "2026-12-19T10:15:31Z",
+      "msg": "prices 2026-12-19T08:27:47 (Jerusalem server)",
+      "sha": "010f3b3"
+    },
+    "main": {
+      "at": "2026-12-18T14:27:57Z",
+      "msg": "רקע בצבעי הלוגו ומסך פתיחה עם הלוגו (#136)",
+      "sha": "581b251"
+    }
+  },
+  "apkfile": {
+    "at": "2026-12-06T19:32:50Z",
+    "msg": "אפליקציה חדשה עם סריקת ברקוד (build 14, חתום) (#65)"
+  },
+  "prs": [
+    {
+      "at": "2026-12-18T08:23:41Z",
+      "n": 135,
+      "t": "חיפוש: האות הראשונה לא מחכה לבניית האינדקס"
+    },
+    {
+      "at": "2026-12-17T12:03:27Z",
+      "n": 130,
+      "t": "בוט וואטסאפ עם AI: כתיבה חופשית, השוואת עגלה, ברקוד וחיבור לרשימה באפליקציה"
+    }
+  ],
+  "alerts": [],
+  "server": {
+    "at": "2026-12-19T10:18:14Z",
+    "ok": true,
+    "gen": "2026-12-19T08:27:47",
+    "cities": 90,
+    "runs": [
+      "===== 2026-12-19 08:36:29 OK, 90 city files"
+    ],
+    "tail": [
+      "tonight 378 pages, 18 with kashrut; all nights: 12771 products with kashrut, 134129 checked; 2026-12-19 08:56:47",
+      "kashrut.json: 14615 products, 149 certifier names",
+      "--- kashrut done 2026-12-19 08:56:47",
+      "/dev/sda1        48G   29G   20G  60% /",
+      "Mem:           11925         568        1617           4        9966       11356",
+      "Swap:           4095          48        4047"
+    ]
+  }
+}
