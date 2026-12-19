@@ -1,0 +1,41 @@
+name: diag-tmp
+on: pull_request
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, gzip, io, zipfile, re
+          def get(u):
+              r=urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}); return urllib.request.urlopen(r,timeout=60).read()
+          B="http://citymarketkiryatgat.binaprojects.com/"
+          for cid in ["7290058288526","7290058266241","7290058288090"]:
+              try:
+                  d=json.loads(get(B+"MainIO_Hok.aspx?_="+cid+"&wReshet=%D7%94%D7%9B%D7%9C&WFileType=1&WDate=&WStore="))
+                  print("BINA",cid,len(d),[e.get("FileNm") for e in d][:10])
+                  for e in d[:3]:
+                      try:
+                          raw=get(B+"Download.aspx?FileNm="+e["FileNm"])
+                          print("  dl",e["FileNm"],len(raw),raw[:120])
+                          if raw[:1]==b"[" or raw[:1]==b"{":
+                              j=json.loads(raw); u=j[0].get("SPath") if isinstance(j,list) else None; print("  spath",u)
+                              if u:
+                                  z=get(u); 
+                                  try: x=zipfile.ZipFile(io.BytesIO(z)).read(zipfile.ZipFile(io.BytesIO(z)).namelist()[0])
+                                  except Exception: x=gzip.decompress(z) if z[:2]==b"\x1f\x8b" else z
+                                  t=x.decode("utf-8","replace") if x[:2]!=b"\xff\xfe" else x.decode("utf-16")
+                                  print("  stores xml", len(t), re.findall(r"<(?:ChainId|CHAINID|ChainID)>[^<]*", t)[:2], re.findall(r"<(?:StoreId|STOREID|StoreID)>[^<]*", t)[:40])
+                                  print(t[:1500])
+                      except Exception as ex: print("  dl ERR",ex)
+              except Exception as ex: print("BINA ERR",cid,ex)
+          S="http://www.citymarket-shops.co.il/"
+          for q in ["?d=&s=&t=3&f=","?t=3","?d=&s=&t=&f="]:
+              try:
+                  h=get(S+q).decode("utf-8","replace")
+                  rows=re.findall(r"<tr.*?</tr>",h,re.S)
+                  print("SHOPS",q,len(h),len(rows))
+                  for r in rows[:6]: print("  ",re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",r))[:200], re.findall(r'href="([^"]+)"',r)[:2])
+              except Exception as ex: print("SHOPS ERR",q,ex)
+          PY
