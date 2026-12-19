@@ -26,6 +26,12 @@ CHAINS = {
     "7290058289400": {"name": "משנת יוסף", "scraper": "MESHMAT_YOSEF_2", "kosher_focus": True},
     "7290058198450": {"name": "סופר יודה", "scraper": "SUPER_YUDA"},
     "7290058177776": {"name": "סופר יודה", "scraper": "SUPER_YUDA"},
+    # City Market (19.12.2026): the Bina portal (CITY_MARKET_KIRYATGAT) publishes prices under three
+    # chain ids, but only 7290058266241 has a Stores file, and it lists the branches of all three
+    # (their branch numbers don't overlap). They are folded into one chain (CHAIN_ALIASES).
+    "7290058266241": {"name": "סיטי מרקט", "scraper": "CITY_MARKET_KIRYATGAT"},
+    # franchise shops on citymarket-shops.co.il (its own label "סיטי מרקט - חנויות כללי")
+    "7290000000003": {"name": "סיטי מרקט - חנויות", "scraper": "CITY_MARKET_SHOPS"},
     # Other chains the scraper supports
     "7290875100001": {"name": "ברקת", "scraper": "BAREKET"},
     "7290785400000": {"name": "קשת טעמים", "scraper": "KESHET"},
@@ -67,6 +73,19 @@ ALL_SCRAPERS = DEFAULT_SCRAPERS + [
     "POLIZER", "SALACH_DABACH", "SHUK_AHIR", "STOP_MARKET", "SUPER_PHARM", "SUPER_YUDA",
     "FRESH_MARKET_AND_SUPER_DOSH", "TIV_TAAM", "YELLOW", "ZOL_VEBEGADOL", "WOLT",
 ]
+
+
+# one chain published under several ids -> the id whose Stores file names the branches
+CHAIN_ALIASES = {"7290058288090": "7290058266241", "7290058288526": "7290058266241"}
+
+
+def canon_chain(chain_id):
+    """The chain id to store under; None for a blank / all-zero id (junk files such as
+    PriceFull0000000000000-029-... on citymarket-shops.co.il)."""
+    c = (str(chain_id).strip() if chain_id is not None else "")
+    if not c or set(c) == {"0"}:
+        return None
+    return CHAIN_ALIASES.get(c, c)
 
 
 def chain_name(chain_id, fallback=None):
@@ -124,6 +143,11 @@ _load_extra_city_codes()
 # branch name and address in the official file (Yochananof, checked 1.12.2026).
 # Branches whose town could not be told from the file are left out.
 STORE_CITIES = {
+    "7290058266241": {  # סיטי מרקט: branches whose Stores record has city 0 / "unknown" (19.12.2026)
+        "2": "תל אביב - יפו", "18": "תל אביב - יפו", "56": "תל אביב - יפו", "57": "כפר סבא",
+        "58": "בת ים", "59": "קריית גת", "71": "מודיעין-מכבים-רעות", "78": "מודיעין-מכבים-רעות",
+        "11": "ראשון לציון", "13": "ראשון לציון", "14": "ראשון לציון",
+    },
     "7290803800003": {  # יוחננוף
         "5": "אשדוד", "7": "קריית עקרון", "9": "נתיבות", "55": "נתיבות",
         "12": "רמלה", "13": "חיפה", "15": "אור יהודה", "19": "אור יהודה",

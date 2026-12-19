@@ -19,7 +19,7 @@ import re
 from datetime import datetime
 
 from .xmlio import read_bytes, to_utf8, iter_records, element_to_dict, local
-from .chains import chain_name, CITY_CODES, store_city
+from .chains import canon_chain, chain_name, CITY_CODES, store_city
 
 FILE_RE = re.compile(
     r"(?P<kind>PriceFull|PromoFull|Price|Promo|StoresFull|Stores|Store)"
@@ -135,7 +135,7 @@ PRICE_RECORD_TAGS = {"item", "product", "detail"}
 
 
 def _price_from(rec, header, info):
-    chain_id = first(header, "chainid") or info.get("chain_id")
+    chain_id = canon_chain(first(header, "chainid") or info.get("chain_id"))
     item_code = first(rec, "itemcode")
     item_type = first(rec, "itemtype")
     weighted = flag(first(rec, "bisweighted", "blsweighted", "isweighted"))
@@ -176,7 +176,7 @@ def parse_prices(path_or_bytes, file_name=None):
     xml = to_utf8(read_bytes(path_or_bytes))
     for header, el in iter_records(xml, PRICE_RECORD_TAGS, accept=lambda e: _has_child(e, "itemcode")):
         row = _price_from(element_to_dict(el), header, info)
-        if row["item_code"] and row["price"] is not None:
+        if row["chain_id"] and row["item_code"] and row["price"] is not None:
             yield row
 
 
@@ -238,7 +238,7 @@ def _promo_items_legacy(rec_children):
 def _promo_from(el, header, info):
     rec = element_to_dict(el)
     children = rec.pop("_children", [])
-    chain_id = first(header, "chainid") or info.get("chain_id")
+    chain_id = canon_chain(first(header, "chainid") or info.get("chain_id"))
     store_id = info.get("store_id") or norm_id(first(header, "storeid"))
 
     unified = _promo_items_unified(children)
@@ -323,7 +323,7 @@ def parse_promos(path_or_bytes, file_name=None):
     xml = to_utf8(read_bytes(path_or_bytes))
     for header, el in iter_records(xml, PROMO_RECORD_TAGS, accept=lambda e: _has_child(e, "promotionid")):
         promo = _promo_from(el, header, info)
-        if promo["promotion_id"]:
+        if promo["chain_id"] and promo["promotion_id"]:
             yield promo
 
 
@@ -332,21 +332,35 @@ def parse_promos(path_or_bytes, file_name=None):
 STORE_RECORD_TAGS = {"store", "branch"}
 
 
+def _store_score(r):
+    """How useful a store record is: some Stores files list one branch several times, some
+    copies with address "unknown" / city 0 or a bookkeeping name (City Market, Dec 2026)."""
+    city, addr, name = r.get("city") or "", (r.get("address") or "").lower(), r.get("name") or ""
+    return (bool(city) and not str(city).isdigit() and city.lower() != "unknown",
+            bool(addr) and addr != "unknown", "ספירות מלאי" not in name, bool(name))
+
+
 def parse_stores(path_or_bytes, file_name=None, city_codes=None):
     info = file_info(file_name or path_or_bytes) if (file_name or isinstance(path_or_bytes, str)) else {}
     cities = dict(CITY_CODES)
     if city_codes:
         cities.update(city_codes)
     xml = to_utf8(read_bytes(path_or_bytes))
+    best = {}
     for header, el in iter_records(xml, STORE_RECORD_TAGS, accept=lambda e: _has_child(e, "storeid")):
         rec = element_to_dict(el)
-        chain_id = first(rec, "chainid") or first(header, "chainid") or info.get("chain_id")
+        raw_chain = first(rec, "chainid") or first(header, "chainid") or info.get("chain_id")
+        chain_id = canon_chain(raw_chain)
+        if chain_id is None:
+            continue
         city_raw = first(rec, "city")
-        city_code = city_raw if (city_raw and city_raw.isdigit()) else None
+        city_code = city_raw if (city_raw and city_raw.isdigit() and city_raw.strip("0")) else None
+        if city_raw and city_raw.isdigit() and not city_code:
+            city_raw = None   # "0" = no city
         store_id = norm_id(first(rec, "storeid"))
         city = cities.get(city_code, city_raw) if city_code else city_raw
         city = store_city(chain_id, store_id, city)
-        yield {
+        row = {
             "chain_id": chain_id,
             "chain_name": chain_name(chain_id, first(rec, "chainname") or first(header, "chainname")),
             "sub_chain_id": norm_id(first(rec, "subchainid") or first(header, "subchainid")),
@@ -359,6 +373,10 @@ def parse_stores(path_or_bytes, file_name=None, city_codes=None):
             "zip_code": first(rec, "zipcode"),
             "store_type": first(rec, "storetype"),  # 1 physical, 2 online, 3 both
         }
+        key = (chain_id, store_id)
+        if key not in best or _store_score(row) > _store_score(best[key]):
+            best[key] = row
+    yield from best.values()
 
 
 # ---------- dispatcher ----------
