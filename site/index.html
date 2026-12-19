@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797552101">
+<meta name="smartcart-build" content="1797552201">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -795,7 +795,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 @keyframes rdSpin{to{transform:rotate(360deg)}}
 @keyframes rdRing{0%{opacity:0;transform:scale(.2)}15%{opacity:.95}100%{opacity:0;transform:scale(1)}}
 /* 19.12 military lock-on radar for "my location" */
-.mlk{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 10px}
+.mlk{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,rgb(10 143 85/.55),rgb(29 95 209/.55));-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);animation:mlIn .35s ease-out}.mlk .mr{width:min(72vw,290px)!important;height:min(72vw,290px)!important}.mlk .st{background:rgb(255 255 255/.92);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgb(7 60 80/.25)}.mlk.out{animation:mlOut .3s ease-in forwards}@keyframes mlIn{from{opacity:0}to{opacity:1}}@keyframes mlOut{to{opacity:0}}
 .mlk .mr{position:relative;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#0a7a55 0,#075B43 45%,#0d3f86 100%);box-shadow:0 0 0 3px #fff,0 0 0 6px #0a8f55,0 0 0 8px #1d5fd1,0 10px 26px rgb(7 60 80/.35),inset 0 0 34px rgb(150 230 255/.18);overflow:hidden}
 .mlk .mr>svg{position:absolute;inset:0;width:100%;height:100%}
 .mlk .gd{fill:none;stroke:rgb(201 255 230/.22);stroke-width:.7}
@@ -1651,7 +1651,7 @@ function nearestLocality(me){
   (BR||[]).forEach(b=>{if(!b.g||b.lat==null)return;const k=km(me,['',b.lat,b.lon]);if(k<nd){nd=k;near=placeByName(b.t)||b.t}});
   return [near,nd];
 }
-async function locateMe(m){m.insertAdjacentHTML('beforebegin',scLock());try{return await locateMe0(m)}finally{const r=m.previousElementSibling;if(r&&r.classList.contains('mlk'))r.remove()}}
+async function locateMe(m){document.querySelectorAll('.mlk').forEach(x=>x.remove());document.body.insertAdjacentHTML('beforeend',scLock());{const ov=document.querySelector('.mlk');if(ov)ov.onclick=()=>{ov.classList.add('out');setTimeout(()=>ov.remove(),320)}}try{return await locateMe0(m)}finally{document.querySelectorAll('.mlk').forEach(r=>{r.classList.add('out');setTimeout(()=>r.remove(),320)})}}
 async function locateMe0(m){
   if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
   m.textContent='מחפש את המיקום המדויק שלך... (עד 20 שניות, עדיף ליד חלון או בחוץ)';
