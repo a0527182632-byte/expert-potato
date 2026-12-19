@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536959">
+<meta name="smartcart-build" content="1797536962">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -583,33 +583,37 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 @keyframes scLetter{from{transform:translateY(22px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes scBar{0%{transform:translateX(260%)}100%{transform:translateX(-160%)}}
 
-/* 19.12 intro: the cart drives across and the letters come out behind it, then it jumps to the logo screen */
+/* 19.12 intro v2 (WAAPI, transform/opacity only so it stays smooth while the app loads): the cart rolls in, pulls back, drives across
+   revealing the letters behind it, brakes with a lean and settles, hops, then everything lifts away and the logo screen jumps in */
 #scSplash .intro{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-#scSplash .iw{position:relative;direction:ltr}
+#scSplash .iw{position:relative;left:-38px;direction:ltr;will-change:transform,opacity}
 #scSplash .word{font-size:46px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 4px 18px rgb(0 0 0/.22);white-space:nowrap}
-#scSplash .word b{display:inline-block;opacity:0;animation:scOut .45s cubic-bezier(.2,.9,.3,1.4) both}
+#scSplash .word b{display:inline-block;opacity:0;will-change:transform,opacity}
 #scSplash .word b.c{color:#b8ffd9}
-#scSplash .icart{position:absolute;top:50%;left:0;width:64px;height:54px;margin-top:-34px;filter:drop-shadow(0 6px 10px rgb(0 0 0/.25));animation:scDrive 1.75s cubic-bezier(.45,.05,.55,.95) .25s both}
-#scSplash .icart path{animation:scBump .22s ease-in-out .25s 8 alternate}
-#scSplash .wh{transform-box:fill-box;transform-origin:center;animation:scSpin .3s linear infinite}
-#scSplash .spd{position:absolute;top:50%;left:0;height:4px;width:70px;margin-top:-2px;border-radius:4px;background:linear-gradient(90deg,transparent,rgb(255 255 255/.75));animation:scTrail 1.75s cubic-bezier(.45,.05,.55,.95) .25s both}
-#scSplash .intro{animation:scIntroOut .45s cubic-bezier(.5,0,.75,0) 1.75s both}
+#scSplash .cg{position:absolute;left:0;top:50%;width:70px;height:60px;margin-top:-40px;will-change:transform;transform:translateX(-80vw)}
+#scSplash .ct{position:absolute;inset:0;transform-origin:50% 100%;will-change:transform}
+#scSplash .icart{width:70px;height:58px;display:block}
+#scSplash .wh{position:absolute;top:44px;width:14px;height:14px;border-radius:50%;background:#fff;will-change:transform;box-shadow:inset 0 0 0 3.5px #fff}
+#scSplash .wh::before{content:"";position:absolute;inset:3.5px;border-radius:50%;background:conic-gradient(#0f8f6f 0 25%,#7fd6b6 0 50%,#0f8f6f 0 75%,#7fd6b6 0)}
+#scSplash .gsh{position:absolute;left:6px;right:2px;bottom:-6px;height:8px;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.28),transparent)}
+#scSplash .sl{position:absolute;right:100%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,rgb(255 255 255/.85));opacity:0;will-change:opacity,transform}
+#scSplash .sl:nth-of-type(2){top:16px;width:34px}#scSplash .sl:nth-of-type(3){top:28px;width:52px;margin-right:2px}#scSplash .sl:nth-of-type(4){top:40px;width:26px}
 #scSplash .main2{display:flex;flex-direction:column;align-items:center;gap:12px}
 #scSplash:not(.go) .main2{visibility:hidden}
 #scSplash:not(.go) .main2 *,#scSplash:not(.go) .main2 *::after{animation-play-state:paused!important}
 #scSplash.go .main2{animation:scJump .6s cubic-bezier(.2,.9,.3,1.3) both}
-@keyframes scOut{from{opacity:0;transform:translateX(26px) scale(.2) rotate(12deg)}to{opacity:1;transform:none}}
-@keyframes scDrive{0%{transform:translateX(-62vw)}14%{transform:translateX(-50px)}80%{transform:translateX(calc(var(--ww,260px) + 6px))}100%{transform:translateX(75vw)}}
-@keyframes scTrail{0%{transform:translateX(-62vw);opacity:0}14%{transform:translateX(-120px);opacity:1}80%{transform:translateX(calc(var(--ww,260px) - 64px));opacity:1}100%{transform:translateX(75vw);opacity:0}}
-@keyframes scBump{to{transform:translateY(-2px)}}
-@keyframes scSpin{to{transform:rotate(360deg)}}
-@keyframes scIntroOut{to{opacity:0;transform:translateY(-40px) scale(.55);filter:blur(4px)}}
+#scSplash.morph .main2{animation:none}
+#scSplash.morph h2 b{animation:none}
+#scSplash.morph .lg{animation:scLand .7s cubic-bezier(.3,1.5,.5,1) both,scBreath 2.4s ease-in-out 1.2s infinite}
+#scSplash.morph .ck{animation-delay:.25s}
+#scSplash.morph p{animation-delay:.15s}
+@keyframes scLand{0%{transform:scale(.78) translateY(6px);opacity:.2}35%{transform:scale(1.14,.9);opacity:1}60%{transform:scale(.95,1.05)}100%{transform:none;opacity:1}}
 @keyframes scJump{from{opacity:0;transform:translateY(60px) scale(.7)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#scSplash .intro{display:none}}
 @media(prefers-reduced-motion:reduce){#scSplash,#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}#scSplash .bub,</style>
 <div id="scSplash" role="status" aria-label="טוען את SmartCart">
   <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
-  <div class="intro" aria-hidden="true"><div class="iw"><div class="word"><b style="animation-delay:0.62s">S</b><b style="animation-delay:0.72s">m</b><b style="animation-delay:0.83s">a</b><b style="animation-delay:0.94s">r</b><b style="animation-delay:1.04s">t</b><b class=c style="animation-delay:1.15s">C</b><b class=c style="animation-delay:1.25s">a</b><b class=c style="animation-delay:1.35s">r</b><b class=c style="animation-delay:1.46s">t</b></div><svg class="icart" viewBox="0 0 120 100"><g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h14l5 12"/><path d="M27 30h80l-11 38H38z"/><path d="M50 47l9 9 17-17"/></g><g class="wh"><circle cx="45" cy="86" r="9" fill="#fff"/><circle cx="45" cy="86" r="3.5" fill="#0f8f6f"/></g><g class="wh"><circle cx="88" cy="86" r="9" fill="#fff"/><circle cx="88" cy="86" r="3.5" fill="#0f8f6f"/></g></svg><i class="spd"></i></div></div>
+  <div class="intro" aria-hidden="true"><div class="iw"><div class="word"><b>S</b><b>m</b><b>a</b><b>r</b><b>t</b><b class=c>C</b><b class=c>a</b><b class=c>r</b><b class=c>t</b></div><div class="cg"><i class="gsh"></i><i class="sl"></i><i class="sl"></i><i class="sl"></i><div class="ct"><svg class="icart" viewBox="0 0 120 100"><g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h14l5 12"/><path d="M27 30h80l-11 38H38z"/><path class="ick" d="M50 47l9 9 17-17"/></g></svg><i class="wh" style="left:20px"></i><i class="wh" style="left:44px"></i></div></div></div></div>
   <div class="main2">
   <div class="core"><i class="ring"></i><i class="ring"></i><div class="lg"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="scSpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#scSpG)"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path class="ck" d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/></svg></div></div>
   <h2><b style="animation-delay:0.35s">S</b><b style="animation-delay:0.40s">m</b><b style="animation-delay:0.45s">a</b><b style="animation-delay:0.50s">r</b><b style="animation-delay:0.55s">t</b><span><b style="animation-delay:0.60s">C</b><b style="animation-delay:0.65s">a</b><b style="animation-delay:0.70s">r</b><b style="animation-delay:0.75s">t</b></span></h2>
@@ -620,10 +624,52 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 </div>
 <script>/* splash: stays until the list and prices are drawn (scSplashDone), at least 0.9 s so the animation is seen, at most 15 s */
 (function(){var t0=Date.now(),done=false,el=document.getElementById('scSplash');
-try{var w=el.querySelector('.word');el.querySelector('.iw').style.setProperty('--ww',w.offsetWidth+'px')}catch(e){}var rm=matchMedia('(prefers-reduced-motion:reduce)').matches,GO=rm?0:2050;setTimeout(function(){el&&el.classList.add('go')},GO);
-window.scSplashDone=function(){if(done||!el)return;done=true;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,GO+1100-(Date.now()-t0)))};
+var rm=matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate,GO=rm?0:2650;
+if(!rm){var start=function(){if(start.d)return;start.d=1;try{intro()}catch(e){GO=0;el.classList.add('go');el.scGo=Date.now()}};
+ (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,150)})]):Promise.resolve()).then(start)}
+if(rm){el.classList.add('go');el.scGo=Date.now()}
+function intro(){var q=function(x){return el.querySelector(x)},iw=q('.iw'),word=q('.word'),cg=q('.cg'),ct=q('.ct'),L=[].slice.call(word.children),W=word.offsetWidth,CW=70,
+ x0=-CW-14,x1=W+6,T0=0,TA=420,TB=200,TC=1000,TD=380,TE=120,tA=T0+TA,tB=tA+TB,tC=tB+TC,tD=tC+TD,tE=tD+TE,END=tE+40,
+ ez=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}; /* easeInOutCubic for the main drive: the letters are timed from it */
+ var o={duration:END,fill:'both',easing:'linear'},f=function(t){return t/END};
+ /* cart position: roll in (ease-out), pull back (anticipation), drive (in-out), brake overshoot and settle, small hop */
+ var P=[[0,'translateX(-80vw)'],[f(tA),'translateX('+x0+'px)'],[f(tA+TB*.55),'translateX('+(x0-12)+'px)'],[f(tB),'translateX('+x0+'px)']];
+ for(var i=1;i<=12;i++){var t=i/12;P.push([f(tB+TC*t),'translateX('+(x0+(x1-x0)*ez(t)).toFixed(1)+'px)'])}
+ P.push([f(tC+TD*.35),'translateX('+(x1+9)+'px)'],[f(tD),'translateX('+x1+'px)'],[f(tE),'translateX('+x1+'px)'],[1,'translateX('+x1+'px)']);
+ cg.animate(P.map(function(k){return{offset:k[0],transform:k[1]}}),o);
+ /* body lean: back while launching, forward while braking, squash on landing (follow-through) */
+ ct.animate([{offset:0,transform:'rotate(0)'},{offset:f(tA-60),transform:'rotate(4deg)'},{offset:f(tA+60),transform:'rotate(-2deg)'},{offset:f(tA+TB*.55),transform:'rotate(-8deg)'},{offset:f(tB+120),transform:'rotate(-5deg)'},
+  {offset:f(tB+TC*.5),transform:'rotate(0)'},{offset:f(tC),transform:'rotate(3deg)'},{offset:f(tC+TD*.35),transform:'rotate(9deg)'},{offset:f(tC+TD*.7),transform:'rotate(-3deg)'},{offset:f(tD),transform:'rotate(0)'},
+  {offset:1,transform:'scale(1)'}],o);
+ /* wheels turn with the distance travelled */
+ var deg=function(dx){return dx/7*57.3},rot=0,R=[{offset:0,transform:'rotate(-'+deg(400).toFixed(0)+'deg)'},{offset:f(tA),transform:'rotate(0deg)'},{offset:f(tA+TB*.55),transform:'rotate(-'+deg(12).toFixed(0)+'deg)'},{offset:f(tB),transform:'rotate(0deg)'}];
+ for(i=1;i<=12;i++){t=i/12;R.push({offset:f(tB+TC*t),transform:'rotate('+deg((x1-x0)*ez(t)).toFixed(0)+'deg)'})}
+ R.push({offset:f(tC+TD*.35),transform:'rotate('+deg(x1-x0+9).toFixed(0)+'deg)'},{offset:f(tD),transform:'rotate('+deg(x1-x0).toFixed(0)+'deg)'},{offset:1,transform:'rotate('+deg(x1-x0).toFixed(0)+'deg)'});
+ el.querySelectorAll('.wh').forEach(function(w){w.animate(R,o)});
+ /* speed lines only while driving fast */
+ el.querySelectorAll('.sl').forEach(function(s,k){s.animate([{offset:0,opacity:0},{offset:f(tB+TC*.2),opacity:0,transform:'translateX(10px)'},{offset:f(tB+TC*.45),opacity:.9,transform:'translateX(0)'},{offset:f(tC-80),opacity:.7},{offset:f(tC+60),opacity:0,transform:'translateX(-14px)'},{offset:1,opacity:0}],o)});
+ /* each letter comes out from behind the cart exactly when the cart's back passes it */
+ var inv=function(p){var lo=0,hi=1;for(var n=0;n<24;n++){var m=(lo+hi)/2;if(ez(m)<p)lo=m;else hi=m}return lo};
+ L.forEach(function(b){var cx=b.offsetLeft+b.offsetWidth*.5,p=(cx-x0)/(x1-x0),at=tB+TC*inv(Math.min(1,Math.max(0,p)));
+  b.animate([{opacity:0,transform:'translate(14px,14px) scale(.3) rotate(10deg)'},{opacity:1,transform:'translate(-2px,-6px) scale(1.12) rotate(-3deg)',offset:.6},{opacity:1,transform:'none'}],{duration:480,delay:T0+at,fill:'both',easing:'cubic-bezier(.2,.8,.3,1)'})});
+ /* the check mark pops when the cart lands */
+ var ck=q('.ick');if(ck){ck.style.transformBox='fill-box';ck.style.transformOrigin='center';ck.animate([{transform:'scale(1)'},{transform:'scale(1.5)'},{transform:'scale(1)'}],{duration:320,delay:tE-60,easing:'ease-out'})}
+ /* the cart jumps in place where it stopped (crouch, leap, stretch, soft landing, small rebound), then the word glides to its title place */
+ var TJ=900,h2=q('h2'),hr=h2.getBoundingClientRect(),wr=word.getBoundingClientRect(),X='translateX('+x1+'px)';
+ cg.animate([{transform:X},{offset:.18,transform:X+' translateY(3px)',easing:'cubic-bezier(.15,.6,.35,1)'},{offset:.48,transform:X+' translateY(-78px)',easing:'cubic-bezier(.6,0,.85,.4)'},
+  {offset:.72,transform:X,easing:'cubic-bezier(.2,.6,.4,1)'},{offset:.84,transform:X+' translateY(-12px)',easing:'cubic-bezier(.6,0,.8,.4)'},{offset:.94,transform:X},{transform:X}],{duration:TJ,delay:END,fill:'forwards'});
+ ct.animate([{transform:'none'},{offset:.18,transform:'scale(1.16,.8)'},{offset:.28,transform:'scale(.88,1.14)'},{offset:.48,transform:'rotate(-10deg)'},{offset:.66,transform:'scale(.95,1.06)'},
+  {offset:.74,transform:'scale(1.18,.82)'},{offset:.84,transform:'scale(.97,1.03)'},{offset:.94,transform:'scale(1.04,.96)'},{transform:'none'}],{duration:TJ,delay:END,fill:'forwards',easing:'ease-in-out'});
+ q('.gsh').animate([{transform:'scale(1)',opacity:1},{offset:.18,transform:'scale(1.1)',opacity:1},{offset:.48,transform:'scale(.45)',opacity:.35},{offset:.72,transform:'scale(1.15)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:TJ,delay:END,fill:'forwards'});
+ var ck=q('.ick');if(ck)ck.animate([{transform:'scale(1)'},{transform:'scale(1.5)'},{transform:'scale(1)'}],{duration:340,delay:END+TJ*.72,easing:'ease-out'});
+ word.style.transformOrigin='0 0';
+ word.animate([{transform:'none'},{transform:'translate('+(hr.left-wr.left+(hr.width-wr.width*hr.height/wr.height)/2)+'px,'+(hr.top-wr.top)+'px) scale('+(hr.height/wr.height)+')'}],{duration:520,delay:END+TJ,fill:'forwards',easing:'cubic-bezier(.65,0,.25,1)'});
+ cg.animate([{opacity:1,transform:X},{opacity:0,transform:X+' scale(.4)'}],{duration:300,delay:END+TJ,fill:'forwards',easing:'ease-in'});
+ TJ+=240;
+GO=END+TJ;setTimeout(function(){el.classList.add('go','morph');el.scGo=Date.now();q('.intro').animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})},GO)}
+window.scSplashDone=function(){if(done||!el)return;done=true;(function wait(){var g=el.scGo;if(!g)return setTimeout(wait,100);setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,g+(rm?400:1300)-Date.now()))})()};
 setTimeout(function(){var m=document.getElementById('scSplashMsg');if(m&&!done)m.textContent='עוד רגע… הקו איטי'},6000);
-setTimeout(window.scSplashDone,15000)})()</script>
+setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()},15000)})()</script>
 <header class="top">
   <div class="toprow">
     <div class="brand">
