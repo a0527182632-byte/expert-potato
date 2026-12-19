@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536958">
+<meta name="smartcart-build" content="1797536959">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -582,18 +582,46 @@ transition:opacity .5s ease,visibility .5s,transform .5s ease;font-family:Rubik,
 @keyframes scUp{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 @keyframes scLetter{from{transform:translateY(22px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes scBar{0%{transform:translateX(260%)}100%{transform:translateX(-160%)}}
+
+/* 19.12 intro: the cart drives across and the letters come out behind it, then it jumps to the logo screen */
+#scSplash .intro{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#scSplash .iw{position:relative;direction:ltr}
+#scSplash .word{font-size:46px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 4px 18px rgb(0 0 0/.22);white-space:nowrap}
+#scSplash .word b{display:inline-block;opacity:0;animation:scOut .45s cubic-bezier(.2,.9,.3,1.4) both}
+#scSplash .word b.c{color:#b8ffd9}
+#scSplash .icart{position:absolute;top:50%;left:0;width:64px;height:54px;margin-top:-34px;filter:drop-shadow(0 6px 10px rgb(0 0 0/.25));animation:scDrive 1.75s cubic-bezier(.45,.05,.55,.95) .25s both}
+#scSplash .icart path{animation:scBump .22s ease-in-out .25s 8 alternate}
+#scSplash .wh{transform-box:fill-box;transform-origin:center;animation:scSpin .3s linear infinite}
+#scSplash .spd{position:absolute;top:50%;left:0;height:4px;width:70px;margin-top:-2px;border-radius:4px;background:linear-gradient(90deg,transparent,rgb(255 255 255/.75));animation:scTrail 1.75s cubic-bezier(.45,.05,.55,.95) .25s both}
+#scSplash .intro{animation:scIntroOut .45s cubic-bezier(.5,0,.75,0) 1.75s both}
+#scSplash .main2{display:flex;flex-direction:column;align-items:center;gap:12px}
+#scSplash:not(.go) .main2{visibility:hidden}
+#scSplash:not(.go) .main2 *,#scSplash:not(.go) .main2 *::after{animation-play-state:paused!important}
+#scSplash.go .main2{animation:scJump .6s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes scOut{from{opacity:0;transform:translateX(26px) scale(.2) rotate(12deg)}to{opacity:1;transform:none}}
+@keyframes scDrive{0%{transform:translateX(-62vw)}14%{transform:translateX(-50px)}80%{transform:translateX(calc(var(--ww,260px) + 6px))}100%{transform:translateX(75vw)}}
+@keyframes scTrail{0%{transform:translateX(-62vw);opacity:0}14%{transform:translateX(-120px);opacity:1}80%{transform:translateX(calc(var(--ww,260px) - 64px));opacity:1}100%{transform:translateX(75vw);opacity:0}}
+@keyframes scBump{to{transform:translateY(-2px)}}
+@keyframes scSpin{to{transform:rotate(360deg)}}
+@keyframes scIntroOut{to{opacity:0;transform:translateY(-40px) scale(.55);filter:blur(4px)}}
+@keyframes scJump{from{opacity:0;transform:translateY(60px) scale(.7)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#scSplash .intro{display:none}}
 @media(prefers-reduced-motion:reduce){#scSplash,#scSplash *,#scSplash .lg::after{animation:none!important}#scSplash .ck{stroke-dashoffset:0}#scSplash .bub,</style>
 <div id="scSplash" role="status" aria-label="טוען את SmartCart">
   <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
+  <div class="intro" aria-hidden="true"><div class="iw"><div class="word"><b style="animation-delay:0.62s">S</b><b style="animation-delay:0.72s">m</b><b style="animation-delay:0.83s">a</b><b style="animation-delay:0.94s">r</b><b style="animation-delay:1.04s">t</b><b class=c style="animation-delay:1.15s">C</b><b class=c style="animation-delay:1.25s">a</b><b class=c style="animation-delay:1.35s">r</b><b class=c style="animation-delay:1.46s">t</b></div><svg class="icart" viewBox="0 0 120 100"><g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h14l5 12"/><path d="M27 30h80l-11 38H38z"/><path d="M50 47l9 9 17-17"/></g><g class="wh"><circle cx="45" cy="86" r="9" fill="#fff"/><circle cx="45" cy="86" r="3.5" fill="#0f8f6f"/></g><g class="wh"><circle cx="88" cy="86" r="9" fill="#fff"/><circle cx="88" cy="86" r="3.5" fill="#0f8f6f"/></g></svg><i class="spd"></i></div></div>
+  <div class="main2">
   <div class="core"><i class="ring"></i><i class="ring"></i><div class="lg"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="scSpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#scSpG)"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path class="ck" d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/></svg></div></div>
   <h2><b style="animation-delay:0.35s">S</b><b style="animation-delay:0.40s">m</b><b style="animation-delay:0.45s">a</b><b style="animation-delay:0.50s">r</b><b style="animation-delay:0.55s">t</b><span><b style="animation-delay:0.60s">C</b><b style="animation-delay:0.65s">a</b><b style="animation-delay:0.70s">r</b><b style="animation-delay:0.75s">t</b></span></h2>
   <p>קונים חכם, חוסכים יותר</p>
   <div class="spbar" aria-hidden="true"><i></i></div>
   <small id="scSplashMsg">טוענים את הרשימה והמחירים…</small>
+  </div>
 </div>
 <script>/* splash: stays until the list and prices are drawn (scSplashDone), at least 0.9 s so the animation is seen, at most 15 s */
 (function(){var t0=Date.now(),done=false,el=document.getElementById('scSplash');
-window.scSplashDone=function(){if(done||!el)return;done=true;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,1400-(Date.now()-t0)))};
+try{var w=el.querySelector('.word');el.querySelector('.iw').style.setProperty('--ww',w.offsetWidth+'px')}catch(e){}var rm=matchMedia('(prefers-reduced-motion:reduce)').matches,GO=rm?0:2050;setTimeout(function(){el&&el.classList.add('go')},GO);
+window.scSplashDone=function(){if(done||!el)return;done=true;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,GO+1100-(Date.now()-t0)))};
 setTimeout(function(){var m=document.getElementById('scSplashMsg');if(m&&!done)m.textContent='עוד רגע… הקו איטי'},6000);
 setTimeout(window.scSplashDone,15000)})()</script>
 <header class="top">
@@ -655,6 +683,59 @@ setTimeout(window.scSplashDone,15000)})()</script>
 
 <div class="sticky" id="sticky"></div>
 <div class="dlg" id="dlg" hidden></div>
+<!-- 19.12 Avi: every window opens with a nice animation, back button to the list (also the phone's back key), tap ripple -->
+<style id="sc-fx">
+.dlg.scin{animation:fxFade .28s ease-out both}
+.dlg.scin .dlgc{animation:fxSheet .46s cubic-bezier(.18,.9,.25,1.12) both}
+.dlg.scgh{pointer-events:none;animation:fxFadeOut .3s ease-in both}
+.dlg.scgh .dlgc{animation:fxSheetOut .3s cubic-bezier(.5,0,.8,.3) both}
+.dlg .dlgc.scswap{animation:fxSwap .3s ease-out both}
+.dlgback{direction:rtl;position:fixed;z-index:52;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:9px 16px 9px 14px;font:700 15px Rubik,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);box-shadow:0 6px 18px rgb(0 0 0/.28);cursor:pointer;animation:fxBack .45s cubic-bezier(.2,.9,.3,1.3) .12s both}
+.dlgback:active{transform:scale(.94)}
+.dlg:has(.dlgback) .dlgc{margin-top:46px}
+.dlg:has(.dlgback) .catc,.dlg:has(.dlgback) .scanc{max-height:calc(100vh - 80px)}
+main[data-tab=list] #lst,main[data-tab=cmp] #cmp{animation:fxTab .42s cubic-bezier(.2,.8,.2,1) both}
+.acct-pop{animation:fxPop .32s cubic-bezier(.2,.9,.3,1.25) both;transform-origin:top left}
+[aria-expanded=true]+*:not([hidden]){animation:fxDrop .3s ease-out both}
+#ac:not([hidden]){animation:fxDrop .25s ease-out both}
+.scrip{position:fixed;z-index:9999;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgb(10 143 85/.35),rgb(29 95 209/.18) 60%,transparent 70%);animation:fxRip .5s ease-out forwards}
+button,.btn{transition:transform .12s ease}
+button:active,.btn:active{transform:scale(.96)}
+@keyframes fxFade{from{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@keyframes fxFadeOut{to{opacity:0}}
+@keyframes fxSheet{from{opacity:0;transform:translateY(70px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes fxSheetOut{to{opacity:0;transform:translateY(60px) scale(.94)}}
+@keyframes fxSwap{from{opacity:.4;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes fxBack{from{opacity:0;transform:translateX(30px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes fxTab{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fxPop{from{opacity:0;transform:scale(.85) translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes fxDrop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes fxRip{to{transform:scale(9);opacity:0}}
+@media(prefers-reduced-motion:reduce){.dlg.scin,.dlg.scin .dlgc,.dlg .dlgc.scswap,.dlgback,main #lst,main #cmp,.acct-pop,[aria-expanded=true]+*,#ac{animation:none!important}.scrip,.dlg.scgh{display:none}}
+</style>
+<script>/* windows (#dlg): open/close animation, "back to list" button, phone back key closes the window instead of leaving the app */
+(function(){var d=document.getElementById('dlg');if(!d)return;var open=false,pushed=false,skipPop=false;
+var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function closeBtn(){var c=d.querySelector('[data-cat="x"],[data-scan="x"],.dlgc .x');if(c)return c;var bs=d.querySelectorAll('.dlgc button');for(var i=0;i<bs.length;i++){if(/^\s*(סגירה|סגור|ביטול)\s*$/.test(bs[i].textContent))return bs[i]}return null}
+function closeDlg(){var c=closeBtn();if(c)c.click();if(!d.hidden)d.hidden=true}
+function addBack(){if(d.hidden||d.querySelector('.dlgback')||!d.querySelector('.dlgc'))return;var b=document.createElement('button');b.type='button';b.className='dlgback';b.innerHTML='<span aria-hidden="true" style="font-size:18px;line-height:1">→</span><span>חזרה לרשימה</span>';b.onclick=function(e){e.stopPropagation();closeDlg()};d.insertBefore(b,d.firstChild)}
+var last=null;
+new MutationObserver(function(){var vis=!d.hidden;
+ if(vis&&!open){open=true;d.classList.remove('scin');void d.offsetWidth;d.classList.add('scin');setTimeout(function(){d.classList.remove('scin')},500);addBack();last=d.querySelector('.dlgc');
+   if(!pushed){try{history.pushState({scDlg:1},'');pushed=true}catch(e){}}}
+ else if(!vis&&open){open=false;ghostSnap&&document.body.appendChild(ghostSnap);ghostSnap=null;
+   if(pushed){pushed=false;if(history.state&&history.state.scDlg){skipPop=true;history.back()}}}
+ else if(vis){addBack();var c=d.querySelector('.dlgc');if(c&&c!==last&&last&&!d.classList.contains('scin')){c.classList.add('scswap')}last=c}
+}).observe(d,{attributes:true,attributeFilter:['hidden'],childList:true});
+/* keep a picture of the open window so it can slide away after it is hidden */
+var ghostSnap=null,snapT=0;
+function snap(){if(rm||d.hidden)return;var g=d.cloneNode(true);g.removeAttribute('id');g.hidden=false;g.classList.remove('scin');g.classList.add('scgh');g.setAttribute('aria-hidden','true');var b=g.querySelector('.dlgback');if(b)b.remove();g.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id')});g.querySelectorAll('.dlgc').forEach(function(x){x.classList.remove('scswap')});g.addEventListener('animationend',function(){g.remove()});setTimeout(function(){g.remove()},400);ghostSnap=g}
+document.addEventListener('pointerdown',function(e){if(open&&d.contains(e.target))snap()},true);
+document.addEventListener('keydown',function(e){if(open&&e.key==='Escape'){snap();closeDlg()}});
+addEventListener('popstate',function(){if(skipPop){skipPop=false;return}if(open){pushed=false;snap();closeDlg()}});
+/* tap ripple in the logo colours */
+if(!rm)document.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.target.closest('button,.btn,a,[role=button],[data-cat]');if(!t)return;var r=document.createElement('i');r.className='scrip';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.appendChild(r);setTimeout(function(){r.remove()},550)},{passive:true});
+})()</script>
 
 <script>
 // SmartCart activity log: what the app does behind the scenes (no list contents, only counts),
