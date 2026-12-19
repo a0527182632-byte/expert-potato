@@ -140,6 +140,12 @@ class Session:
         if os.path.exists(path) and os.path.getsize(path) > 0:
             return path
         data = self._get("/file/d/" + urllib.parse.quote(name))
+        # only real price files (gzip / zip / XML): on 19.12.2026 the portal's files of most chains
+        # were replaced at ~05:00 by encrypted copies named *.locked (they start with "RNSMWARE")
+        if not data:
+            raise CerberusError("empty file")
+        if not (data[:2] == b"\x1f\x8b" or data[:2] == b"PK" or data.lstrip(b"\xef\xbb\xbf\xff\xfe\x00 \r\n\t")[:1] in (b"<",)):
+            raise CerberusError(f"not a price file (starts with {data[:8]!r})")
         with open(path, "wb") as fh:
             fh.write(data)
         return path
@@ -191,7 +197,10 @@ def fetch_chain(scraper_name, dumps_dir, day=None, delay=0.3, limit=None, log=pr
     wanted = pick_latest(names, day)
     if limit:
         wanted = wanted[:limit]
-    log(f"{scraper_name}: {len(names)} files listed, {len(wanted)} to download for today")
+    locked = sum(1 for n in names if n and n.endswith(".locked")
+                 and (day or datetime.now().strftime("%Y%m%d")) in n)
+    log(f"{scraper_name}: {len(names)} files listed, {len(wanted)} to download for today"
+        + (f", {locked} of today's files locked on the portal (unreadable, skipped)" if locked else ""))
     out = []
     dest = os.path.join(dumps_dir, scraper_name)
     for n in wanted:
