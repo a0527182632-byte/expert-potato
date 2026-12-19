@@ -3,24 +3,11 @@ on: pull_request
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
       - name: probe
         run: |
-          cd server && python3 -u - <<'PY'
-          from smartcart_parser import selfpoint as sp
-          import json
-          st=sp.STORES["mehadrin_online"]; f=sp.urllib_fetcher()
-          try:
-              pg=f(sp.products_url(st, sp.ACTIVE_FILTER, 0, 5))
-              print("total", pg.get("total")); p=pg["products"][0]
-              print("keys", sorted(p.keys()))
-              print("barcode", p.get("barcode"), p.get("localBarcode"), "id", p.get("id"), sp._name(p), p.get("branch",{}).get("regularPrice"))
-              d=f(sp.detail_url(st,p["id"])); print("detail barcode", d.get("barcode"), d.get("localBarcode"))
-              n=0
-              for q in sp.iter_catalog(st,f,delay=0.3,limit=300):
-                  n+= bool(q.get("barcode") or q.get("localBarcode"))
-              print("with barcode in list:", n, "/300")
-          except Exception as e: print("ERR", repr(e))
-          PY
+          U=http://151.145.91.32:8080
+          curl -fsS --max-time 30 $U/kashrut-sp-debug.txt | grep -v "^ " | tail -40 || echo none
+          echo ======; curl -fsS --max-time 30 $U/kashrut-status.txt | grep -i -A3 "sp-cache\|mehadrin\|self point" | head -40
+          echo ======; curl -fsS --max-time 30 $U/server-log.txt | grep -i -E "start|OK, |afternoon|already|OSHER|SUPER_YUDA|locked" | tail -20
