@@ -105,3 +105,4 @@
 - 19.12 radar: 20 dots spread over the map, each sends a small signal wave when it lights up (.pg, rdPing).
 - 19.12 radar: logo rings only from the centre logo again (regional .rgs removed); dots with signal waves kept.
 - 19.12 location lock: "מצא את המיקום שלי" shows a military-style radar (scLock: dark phosphor-green scope, grid, crosshair, sweep, green logo), then a yellow target reticle flies to the real GPS point and locks ("🎯 ננעל: <city>", LAT/LON readout); dialog stays 1.8s after lock (scLockOn).
+- 19.12 location lock v2: app colours (green→blue scope, white lines, gradient logo); target tracks every GPS reading live (scTrack, reticle size by accuracy, "קולט אזור… דיוק X") and locks at the end.
