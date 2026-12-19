@@ -1767,7 +1767,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
   const ICON_G='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   btn.innerHTML=ICON_USER;btn.hidden=false;
-  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='',actSeen='';
+  let A,F,auth,db,user=null,unsub=null,last=null,timer=null,pop=null,err='',actSeen='',waCode='';
   // send the activity log to the account every few seconds (last 120 events), for the companion map
   setInterval(async()=>{const Q=window.scLogQ;if(!user||!F||!Q||!Q.length)return;const add=Q.splice(0,Q.length);let a=[];try{a=JSON.parse(actSeen||'[]')}catch(e){}a=a.concat(add).slice(-120);const s=JSON.stringify(a);actSeen=s;try{await F.setDoc(ref(),{act:s},{merge:true})}catch(e){}},4000);
   // what is synced: the list and the settings, not this device's GPS position
@@ -1802,11 +1802,12 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
     if(!pop)return;
     const e=err?'<p class="err">'+esc(err)+'</p>':'';
     pop.innerHTML='<button class="x" aria-label="סגירה">×</button>'+(user
-      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p>'+(window.scIsOwner&&window.SCLayout?'<button class="gbtn" data-edit>✏️ <span>מצב עריכה: טקסטים, צבעים ומיקומים</span></button>':'')+'<button class="lnk" data-out>התנתקות</button>'
+      ?'<h3>'+esc(user.displayName||'מחובר')+'</h3><p>'+esc(user.email||'')+'<br>הרשימה וההגדרות נשמרות בחשבון ומסתנכרנות בין האפליקציה לאתר.</p>'+(waCode?'<p class="wa-code">שלח לבוט SmartCart בוואטסאפ את ההודעה:<br><b dir="ltr" style="font-size:1.3em">חבר '+esc(waCode)+'</b><br><small>הקוד בתוקף 15 דקות. אחרי החיבור, כל מה שתכתוב לבוט יופיע ברשימה כאן.</small></p>':'<button class="gbtn" data-wa>💬 <span>חיבור לבוט בוואטסאפ</span></button>')+(window.scIsOwner&&window.SCLayout?'<button class="gbtn" data-edit>✏️ <span>מצב עריכה: טקסטים, צבעים ומיקומים</span></button>':'')+'<button class="lnk" data-out>התנתקות</button>'
       :'<h3>כניסה לחשבון</h3><p>הרשימה נשמרת בחשבון Google שלך. התחבר כדי ליצור רשימה ולראות אותה בכל מכשיר: בטלפון ובמחשב.</p><button class="gbtn" data-in>'+ICON_G+'<span>כניסה עם Google</span></button>')+e;
     pop.querySelector('.x').onclick=close;
     const i=pop.querySelector('[data-in]'),o=pop.querySelector('[data-out]');
     if(i)i.onclick=signIn;
+    const wb=pop.querySelector('[data-wa]');if(wb)wb.onclick=async()=>{const c=String(100000+(crypto.getRandomValues(new Uint32Array(1))[0]%900000));try{await F.setDoc(ref(),{waLink:c,waLinkAt:F.serverTimestamp()},{merge:true});waCode=c;setTimeout(()=>{waCode='';if(pop)draw()},15*60*1000)}catch(e){err='לא הצלחתי ליצור קוד חיבור ('+(e.code||e.message)+')'}draw()};
     const ed=pop.querySelector('[data-edit]');if(ed)ed.onclick=()=>{close();window.SCLayout.begin()};
     if(o)o.onclick=async()=>{err='';await A.signOut(auth);if(APP&&APP.googleSignOut)APP.googleSignOut();close()};
   }
