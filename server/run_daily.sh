@@ -55,6 +55,9 @@ print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
   echo "disk before: $(df -h / | tail -1)"
   $DATA/venv/bin/python -m smartcart_parser fetch --chains all --keep-days 0.5 --processes $procs
   echo "disk after download: $(df -h / | tail -1); $(du -sh $DATA/dumps $DATA/data 2>/dev/null | tr '\n' ' ')"
+  # online kosher stores that block cloud servers (Mehadrin Online): pulled on Avi's home computer,
+  # uploaded to server/extra/ on GitHub, loaded here if at most 3 days old (19.12.2026)
+  ls $APP/server/extra/*.json >/dev/null 2>&1 && $DATA/venv/bin/python -m smartcart_parser online-load $APP/server/extra/*.json
   rm -rf $DATA/web.new
   if $DATA/venv/bin/python -m smartcart_parser export-web --out $DATA/web.new \
      && [ -s $DATA/web.new/index.json ] && [ "$(ls $DATA/web.new/city-*.json | wc -l)" -ge 10 ]; then

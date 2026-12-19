@@ -26,6 +26,7 @@ Notes (checked 2026-12-01 from an Israeli connection):
     Do not try to bypass the challenge.
 """
 import json
+import os
 import time
 import urllib.error
 import urllib.parse
@@ -33,6 +34,7 @@ import urllib.request
 
 STORES = {
     "mehadrin_online": {
+        "key": "mehadrin_online",
         "chain_id": "selfpoint:1520",
         "name": "מהדרין אונליין",
         "domain": "www.mehadrinonline.co.il",
@@ -43,6 +45,7 @@ STORES = {
         "verified": True,   # API checked 2026-12-01: 4,691 active products
     },
     "express_mehadrin": {
+        "key": "express_mehadrin",
         "chain_id": "selfpoint:30",
         "name": "אקספרס מהדרין",
         "domain": "www.expressmehadrin.co.il",
@@ -242,3 +245,45 @@ def load_into_db(con, store, products, db_module, replace=True):
         con.execute("DELETE FROM prices WHERE chain_id=? AND store_id=?", (store["chain_id"], str(store["branch_id"])))
     db_module.load_prices(con, rows, file_name=f"selfpoint:{store['domain']}", replace_store=False)
     return n
+
+
+# ---------- daily snapshot (run from a home connection, loaded on the server) ----------
+# 19.12.2026: Cloudflare answers 403 to cloud servers (the Jerusalem Oracle server and GitHub
+# both get blocked), so the daily pull runs on Avi's home computer, writes one JSON file, and the
+# server loads that file into its daily build (cli: online-load).
+
+def snapshot(store, fetch, cache_path=None, delay=1.0, max_details=None, log=print):
+    """Whole active catalog with real barcodes. The list has no barcode, so each new product id
+    costs one detail call; ids already resolved are kept in a cache file between days.
+    Returns the snapshot dict (raw products with "barcode" filled where known)."""
+    cache = {}
+    if cache_path and os.path.exists(cache_path):
+        with open(cache_path, encoding="utf-8") as fh:
+            cache = json.load(fh)
+    products = list(iter_catalog(store, fetch, delay=delay))
+    log(f"{store['name']}: {len(products)} products in the catalog")
+    looked = 0
+    try:
+        for p in products:
+            pid = str(p.get("id"))
+            bc = p.get("barcode") or p.get("localBarcode") or cache.get(pid)
+            if not bc and pid not in cache and (max_details is None or looked < max_details):
+                time.sleep(delay)
+                d = fetch(detail_url(store, p["id"]))
+                looked += 1
+                bc = d.get("barcode") or d.get("localBarcode") or ""
+                cache[pid] = str(bc)
+                if looked % 200 == 0:
+                    log(f"  {looked} barcodes looked up")
+            if bc:
+                p["barcode"] = str(bc)
+    finally:
+        if cache_path:
+            tmp = cache_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(cache, fh)
+            os.replace(tmp, cache_path)
+    with_bc = sum(1 for p in products if p.get("barcode"))
+    log(f"  {looked} new barcode lookups, {with_bc}/{len(products)} products with a barcode")
+    return {"v": 1, "store": store["key"], "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "count": len(products), "with_barcode": with_bc, "products": products}

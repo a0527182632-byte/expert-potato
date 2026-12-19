@@ -8,6 +8,7 @@
   compare  <barcode> [...]         print cheapest offers per chain for the given barcodes
 """
 import argparse
+import json
 import time
 from datetime import datetime
 import csv
@@ -157,6 +158,46 @@ def _cleanup_dumps(folder, keep_days):
     print(f"cleanup: removed {removed} dump files older than {keep_days} days, freed {freed / 1e9:.1f} GB")
 
 
+def cmd_online_snapshot(args):
+    store = selfpoint.STORES[args.store]
+    cache = args.cache or os.path.join(os.path.dirname(os.path.abspath(args.out)), f"{args.store}-barcodes.json")
+    try:
+        snap = selfpoint.snapshot(store, selfpoint.urllib_fetcher(), cache_path=cache, delay=args.delay,
+                                  max_details=args.max_details)
+    except selfpoint.Blocked as exc:
+        print(f"BLOCKED {store['name']}: {exc}. Yesterday's file stays.", file=sys.stderr)
+        return 3
+    if snap["count"] < 100:
+        print(f"only {snap['count']} products: not saved", file=sys.stderr)
+        return 4
+    tmp = args.out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(snap, fh, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, args.out)
+    print(f"OK   {store['name']}: {snap['count']} products, {snap['with_barcode']} with barcode -> {args.out}")
+    return 0
+
+
+def cmd_online_load(args):
+    con = dbm.connect(args.db)
+    rc = 0
+    for path in args.files:
+        if not os.path.exists(path):
+            print(f"skip {path}: no file")
+            continue
+        with open(path, encoding="utf-8") as fh:
+            snap = json.load(fh)
+        age = (datetime.now() - datetime.fromisoformat(snap["generated_at"])).total_seconds() / 86400
+        if age > args.max_age_days:
+            print(f"skip {path}: {age:.1f} days old")
+            continue
+        store = selfpoint.STORES[snap["store"]]
+        n = selfpoint.load_into_db(con, store, snap["products"], dbm, replace=True)
+        con.commit()
+        print(f"OK   {store['name']}: {n} products from {os.path.basename(path)} ({snap['generated_at']})")
+    return rc
+
+
 def cmd_online(args):
     con = dbm.connect(args.db)
     keys = args.store or ["mehadrin_online"]
@@ -277,6 +318,20 @@ def main(argv=None):
     p.add_argument("--playwright", action="store_true", help="fetch through a real browser session")
     p.add_argument("--show-browser", action="store_true")
     p.set_defaults(func=cmd_online)
+
+    p = sub.add_parser("online-snapshot", help="pull a Self Point store's whole catalog (with barcodes) "
+                       "into one JSON file; run from a home connection (cloud IPs are blocked)")
+    p.add_argument("--store", default="mehadrin_online", choices=sorted(selfpoint.STORES))
+    p.add_argument("--out", required=True)
+    p.add_argument("--cache", help="barcode cache file (default: next to --out)")
+    p.add_argument("--delay", type=float, default=1.0)
+    p.add_argument("--max-details", type=int, help="at most N new barcode lookups this run")
+    p.set_defaults(func=cmd_online_snapshot)
+
+    p = sub.add_parser("online-load", help="load snapshot files made by online-snapshot into the DB")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--max-age-days", type=float, default=3, help="skip older snapshots")
+    p.set_defaults(func=cmd_online_load)
 
     p = sub.add_parser("export")
     p.add_argument("--out", default="data/smartcart.json")
