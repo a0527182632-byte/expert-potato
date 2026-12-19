@@ -109,3 +109,4 @@
 - 19.12 location lock v3: floating full-screen overlay (fixed, translucent green→blue + blur) on body, fades in/out; tap it to hide.
 - 19.12 location lock v4: on lock the map zooms ×2.6 into the found point (logo fades) and the city name pops in big ("📍 <city>"); overlay stays ~2.6s after lock.
 - 19.12 location lock v5: the city name pops as a white speech bubble out of the locked point (.cty inside .mrw at the target).
+- 19.12 location lock v6: city bubble and status pill in the radar colours (green→blue gradient, mint border/glow).
