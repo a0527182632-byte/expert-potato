@@ -11,14 +11,9 @@ jobs:
           from smartcart_parser import cerberus_web as c
           import tempfile, os
           for n in ["SUPER_YUDA","OSHER_AD","FRESH_MARKET_AND_SUPER_DOSH"]:
-              for u,p in c._logins(n):
-                  s=c.Session(u,p)
-                  try: s.login()
-                  except Exception as e: print(n,u,"login ERR",e); continue
-                  names=s.list_files(); w=c.pick_latest(names)
-                  print(n,u,len(names),"listed",len(w),"wanted",w[:4])
-                  if w:
-                      d=tempfile.mkdtemp(); f=s.download([x for x in w if "Price" in x][0],d)
-                      b=open(f,'rb').read(); print("  dl",f,len(b),b[:4])
-                  break
+              d=tempfile.mkdtemp()
+              try:
+                  out=c.fetch_chain(n,d,limit=3)
+                  for f in out: b=open(f,'rb').read(); print("  dl",f,len(b),b[:4])
+              except Exception as e: print(n,"ERR",e)
           PY

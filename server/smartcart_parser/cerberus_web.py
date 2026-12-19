@@ -174,17 +174,20 @@ def pick_latest(names, day=None):
 
 
 def fetch_chain(scraper_name, dumps_dir, day=None, delay=0.3, limit=None, log=print):
+    # login AND list with each account in turn: "SuperYuda" logs in but its file list answers
+    # 401, which stopped Super Yuda altogether until 19.12.2026 (the second account works).
     err = None
     for username, password in _logins(scraper_name):
         s = Session(username, password)
         try:
             s.login()
+            names = s.list_files()
             break
-        except CerberusError as exc:
+        except Exception as exc:
             err = exc
+            log(f"{scraper_name}: account {username} failed: {exc}")
     else:
         raise err
-    names = s.list_files()
     wanted = pick_latest(names, day)
     if limit:
         wanted = wanted[:limit]
