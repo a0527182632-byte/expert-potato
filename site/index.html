@@ -1442,7 +1442,7 @@ async function scanLookup(code,by){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
   SCODE=code;SCAN_DONE=false;const byLoc=(by||st.scanBy)!=='chain';
-  scanDlg(scRadar('',120)+`<p class="csub" style="text-align:center">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
+  scanDlg(scRadar('',160)+`<p class="csub" style="text-align:center">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
   await READY;await loadBranches();
   let city=st.city,me=null,locNote='';
   if(byLoc){me=await quickPos();

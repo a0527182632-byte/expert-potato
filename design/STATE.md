@@ -98,3 +98,4 @@
 - מחובר ל: "טוען מחירים…" ו"טוען את המחירים בסניפים/של אתרי ההזמנות…" (#chains), "טוען את רשימת המוצרים…" (חיפוש), חיפוש ברקוד בכל הרשתות (חלון סריקה), חיפוש מיקום GPS (`locateMe` עוטף את `locateMe0`).
 - 19.12 radar: 6 logo rings instead of 3 (Avi: "קצת יותר עיגולים"), thinner 2px stroke.
 - 19.12 radar: second ring source in the south of the map (Avi: "עוד גם בחלק התחתון"), 4 rings + 3 southern blips.
+- 19.12 radar: bigger (160px) in the scan/compare-product window while searching the chains.
