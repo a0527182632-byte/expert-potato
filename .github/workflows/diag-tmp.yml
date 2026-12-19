@@ -9,7 +9,7 @@ jobs:
         run: |
           cd server && TZ=Asia/Jerusalem python3 - <<'PY'
           from smartcart_parser import cerberus_web as c
-          for n in c.ACCOUNTS:
+          for n in ['YOHANANOF','TIV_TAAM','YELLOW','DOR_ALON']:
               for u,p in c._logins(n):
                   s=c.Session(u,p)
                   try:
@@ -24,7 +24,7 @@ jobs:
                       pf=[r for r in rows if r[0].lower().startswith("pricefull")]
                       t19=[r for r in pf if "20261219" in r[0] and not r[0].endswith("locked")]
                       t18=[r for r in pf if "20261218" in r[0]]
-                      print(n,u,"pricefull",len(pf),"today",len(t19),"yesterday",len(t18),"ftimes today",sorted(set(r[1][:16] for r in t19 if r[1]))[:6], "ex", t19[:1], t18[:1])
+                      print(n,u,"pricefull",len(pf),"today",len(t19),"yesterday",len(t18),"ftimes today",sorted(set(r[1][:16] for r in t19 if r[1]))[:6], "ex", t19[:1], t18[:1], "newest", sorted(pf, key=lambda r:r[1] or "")[-2:])
                       break
                   except Exception as e: print(n,u,"ERR",e)
           PY
