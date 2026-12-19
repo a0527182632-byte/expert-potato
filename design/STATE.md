@@ -103,3 +103,4 @@
 - 19.12 radar: 9 rings centre, 6 south, 6 north (Avi: "יותר עיגולים").
 - 19.12 radar: ring sources along the whole map (Galilee, Tel Aviv, Jerusalem, Eilat) (Avi: "בכל חלקי המפה").
 - 19.12 radar: 20 dots spread over the map, each sends a small signal wave when it lights up (.pg, rdPing).
+- 19.12 radar: logo rings only from the centre logo again (regional .rgs removed); dots with signal waves kept.
