@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797541201">
+<meta name="smartcart-build" content="1797715019">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1427,7 +1427,22 @@ function scanRowsLoc(d,i,kg,me){
     ${miss.length?`<div class="csub" style="margin-top:6px">לא נמכר ב: ${miss.map(esc).join(', ')}</div>`:''}`;
 }
 // "by chain" = all of Israel: the product's price in every city file, per chain the cheapest city and the dearest
+// fast path (19.12.2026): one ready-made nationwide answer per barcode (data/nw/, made by split_prices.py),
+// instead of downloading all ~90 cities one by one (~180 downloads, which got slow once cities went 36 -> 90)
+let NWH=null;const NWS={};
+async function nationwideFast(vs){
+  if(!NWH)NWH=getJSON('data/nw/head.json'+vq()).catch(e=>{NWH=null;throw e});const h=await NWH;
+  for(const v of vs){const k=crc32(String(v))%IDX.nw;
+    if(!NWS[k])NWS[k]=getJSON('data/nw/p-'+k+'.json'+vq()).catch(e=>{delete NWS[k];throw e});const sh=await NWS[k];const e=sh[v];if(!e)continue;
+    const chains=[],row=[];e[1].forEach(([ci,cell,hi,city,n])=>{const c=h.chains[ci];if(!c)return;if(!c.color)c.color=COLORS[c.name]||PAL[ci%PAL.length];
+      chains.push({...c,_hi:hi,_lowCity:city,_n:n});row.push(cell)});
+    const got=new Set(chains.map(c=>String(c.id)));// the rest = "לא נמכר ב"
+    h.chains.forEach((c,ci)=>{if(got.has(String(c.id)))return;if(!c.color)c.color=COLORS[c.name]||PAL[ci%PAL.length];chains.push({...c,_hi:null,_lowCity:'',_n:0});row.push(null)});
+    return {d:{chains,prices:[row],products:[e[0]],city:''},i:0}}
+  return null;
+}
 async function nationwide(vs,onProg){
+  if(IDX.nw){try{return await nationwideFast(vs)}catch(e){scLog('nw-fail',{err:String(e)})}}
   const cs=IDX.cities.filter(c=>c.city!==ONLINE);const q=[...cs];const found=[];let n=0;
   const work=async()=>{while(q.length){const c=q.shift();try{const d=await cityData(c.city);const i=await findIn(d,vs);if(i!=null)found.push({d,i,city:c.city})}catch(e){}onProg&&onProg(++n,cs.length)}};
   await Promise.all([0,1,2,3,4,5].map(work));
