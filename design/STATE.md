@@ -97,3 +97,4 @@
 - `window.scRadar(text,size)` (סקריפט לפני `sc-fx`), CSS `.radar*` בבלוק `sc-fx`: קו מתאר של הארץ (SVG), זרוע מכ"ם מסתובבת (conic-gradient, מחלקה `rsw` כי `.sw` תפוס במתג הכשרות), שלוש "טבעות" בצורת ריבוע הלוגו בגרדיאנט ירוק-כחול שמתרחבות, לוגו פועם במרכז, נקודות ערים מהבהבות.
 - מחובר ל: "טוען מחירים…" ו"טוען את המחירים בסניפים/של אתרי ההזמנות…" (#chains), "טוען את רשימת המוצרים…" (חיפוש), חיפוש ברקוד בכל הרשתות (חלון סריקה), חיפוש מיקום GPS (`locateMe` עוטף את `locateMe0`).
 - 19.12 radar: 6 logo rings instead of 3 (Avi: "קצת יותר עיגולים"), thinner 2px stroke.
+- 19.12 radar: second ring source in the south of the map (Avi: "עוד גם בחלק התחתון"), 4 rings + 3 southern blips.
