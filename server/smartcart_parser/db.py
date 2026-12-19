@@ -17,7 +17,7 @@ import json
 import sqlite3
 from datetime import datetime
 
-from .chains import chain_name, is_kosher_focus
+from .chains import CHAIN_ALIASES, chain_name, is_kosher_focus
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -100,7 +100,23 @@ def connect(path):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    _drop_old_chain_ids(con)
     return con
+
+
+def _drop_old_chain_ids(con):
+    """Rows saved under a chain id that is now folded into another one (CHAIN_ALIASES) or is
+    junk (all zeros): the next files bring them back under the right id (19.12.2026)."""
+    old = list(CHAIN_ALIASES) + ["0000000000000"]
+    marks = ",".join("?" * len(old))
+    if not con.execute(f"SELECT 1 FROM prices WHERE chain_id IN ({marks}) LIMIT 1", old).fetchone() \
+            and not con.execute(f"SELECT 1 FROM stores WHERE chain_id IN ({marks}) LIMIT 1", old).fetchone():
+        return
+    for table in ("prices", "promotions", "promotion_items", "stores", "chains"):
+        con.execute(f"DELETE FROM {table} WHERE chain_id IN ({marks})", old)
+    # let today's files of those ids load again (now under the right id)
+    con.execute(f"DELETE FROM ingested_files WHERE chain_id IN ({marks})", old)
+    con.commit()
 
 
 def _now():
