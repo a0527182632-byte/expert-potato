@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536964">
+<meta name="smartcart-build" content="1797536965">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -565,13 +565,16 @@ main{padding-bottom:120px}
 .ch{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .ch>*{min-width:0}
 .ch .chtop{flex-basis:100%}
-.chact{order:2;margin:0;flex:none}
+.chact{order:2;margin:2px 0 0;flex:none;margin-inline-start:auto}
 .chact .btn{width:auto;min-height:32px!important;height:32px;padding:0 10px;font-size:0;border-radius:var(--r-pill);border:1px solid var(--line2)}
 .chact .btn::before{content:"🔄 מחירי הרשת";font-size:12.5px}
-.brs{order:1;flex:1 1 0;margin:0}
+.brs{order:1;flex:1 1 100%;margin:4px 0 0}
 .brs[open]{flex-basis:100%;order:3}
-.brs summary{font-size:13px;font-weight:500;color:var(--mut);min-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.brs summary{font-size:13px;font-weight:600;color:var(--blue);background:var(--bluebg);border-radius:var(--r-pill);padding:5px 12px;min-height:30px;max-width:100%;width:fit-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;cursor:pointer}
+.brs summary::before{content:"📍 "}
 .brs summary::after{display:none}
+.brs[open] summary{background:var(--blue);color:#fff}
+.brs summary:active{filter:brightness(.95)}
 </style>
 <!-- 18.12 Avi: soft background in the logo colours + logo splash while the list and prices load -->
 <style id="sc-bg-splash">
