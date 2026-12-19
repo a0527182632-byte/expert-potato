@@ -9,11 +9,22 @@ jobs:
         run: |
           cd server && TZ=Asia/Jerusalem python3 - <<'PY'
           from smartcart_parser import cerberus_web as c
-          import tempfile, os
-          for n in ["SUPER_YUDA","OSHER_AD","FRESH_MARKET_AND_SUPER_DOSH"]:
-              d=tempfile.mkdtemp()
-              try:
-                  out=c.fetch_chain(n,d,limit=3)
-                  for f in out: b=open(f,'rb').read(); print("  dl",f,len(b),b[:4])
-              except Exception as e: print(n,"ERR",e)
+          for n in c.ACCOUNTS:
+              for u,p in c._logins(n):
+                  s=c.Session(u,p)
+                  try:
+                      s.login(); rows=[]; todo=["/"]
+                      while todo:
+                          cd=todo.pop(); 
+                          for r in s.list_dir(cd):
+                              nm=r.get("fname") or r.get("name")
+                              if r.get("type")=="up" or not nm: continue
+                              if r.get("type")=="folder" or (not r.get("size") and "." not in nm): todo.append(cd.rstrip("/")+"/"+nm); continue
+                              rows.append((nm,r.get("ftime"),r.get("size")))
+                      pf=[r for r in rows if r[0].lower().startswith("pricefull")]
+                      t19=[r for r in pf if "20261219" in r[0] and not r[0].endswith("locked")]
+                      t18=[r for r in pf if "20261218" in r[0]]
+                      print(n,u,"pricefull",len(pf),"today",len(t19),"yesterday",len(t18),"ftimes today",sorted(set(r[1][:16] for r in t19 if r[1]))[:6], "ex", t19[:1], t18[:1])
+                      break
+                  except Exception as e: print(n,u,"ERR",e)
           PY

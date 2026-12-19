@@ -31,8 +31,21 @@ if changed probe-now.txt; then
   cp $DATA/kashrut/kashrut-probe-debug.txt $DATA/web/ 2>/dev/null
 fi
 
+# second price run every afternoon (from 15:00 Israel time), added 19.12.2026: some chains put
+# out their first files of the day only after the 06:30 run (Osher Ad at 07:00-08:00, so its
+# prices stayed on 8.12 for 11 days), and many chains publish fresher prices during the day.
+# Runs once a day; skips kashrut (that is done after the morning run).
+late_due(){
+  [ "$(TZ=Asia/Jerusalem date +%H)" -ge 15 ] || return 1
+  local today; today=$(TZ=Asia/Jerusalem date +%F)
+  [ "$(cat $DATA/late-run.seen 2>/dev/null)" = "$today" ] && return 1
+  echo "$today" > $DATA/late-run.seen
+}
+
 if changed run-now.txt; then
   /bin/bash /opt/smartcart/server/run_daily.sh
+elif late_due; then
+  SC_LATE=1 /bin/bash /opt/smartcart/server/run_daily.sh
 else
   # kashrut only; waits for its turn if the daily job is running (its change stays unread until then)
   exec 9>$DATA/run.lock; flock -n 9 || exit 0

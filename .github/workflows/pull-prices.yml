@@ -4,7 +4,7 @@ name: Prices from the Jerusalem server
 # The server address is in server/server_url.txt (empty = do nothing).
 on:
   schedule:
-    - cron: '25 4-14 * * *'
+    - cron: '25 4-18 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -51,12 +51,15 @@ jobs:
               json.load(open(f))
           print("server prices:", idx["generated_at"], len(files), "cities")
           PY
-          git fetch -q --depth 1 origin data && git show FETCH_HEAD:index.json > /tmp/old.json || echo '{"generated_at":""}' > /tmp/old.json
+          # compare with what the site has (in the checkout's git: /tmp/new is not a git folder, so
+          # until 19.12.2026 this always found "nothing" and published the same prices again every hour)
+          G="git -C $GITHUB_WORKSPACE"
+          $G fetch -q --depth 1 origin data && $G show FETCH_HEAD:index.json > /tmp/old.json || echo '{"generated_at":""}' > /tmp/old.json
           NEW=$(python3 -c "import json;print(json.load(open('index.json'))['generated_at'])")
           OLD=$(python3 -c "import json;print(json.load(open('/tmp/old.json'))['generated_at'])")
           echo "server $NEW, site $OLD"
           if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT
-          elif [[ "$NEW" == "$OLD" && -f kashrut.json ]] && ! git show FETCH_HEAD:kashrut.json 2>/dev/null | cmp -s - kashrut.json; then
+          elif [[ "$NEW" == "$OLD" && -f kashrut.json ]] && ! $G show FETCH_HEAD:kashrut.json 2>/dev/null | cmp -s - kashrut.json; then
             echo "same prices, newer kashrut"; echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
       - name: Put them on the data branch and publish
         if: steps.dl.outputs.newer
