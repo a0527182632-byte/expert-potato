@@ -808,7 +808,7 @@ function loadCat(d){
   if(!d._catP)d._catP=getJSON(d._base+'cat.json'+vq()).then(c=>{
     const bcx={},X=new Array(c.products.length);c.products.forEach((r,i)=>{bcx[r[0]]=i;const j=d._bc[r[0]];if(j!=null&&d.prices[j])X[i]=d.prices[j]});
     d.products=c.products;d.prices=X;d.stats=c.stats;d._bc=bcx;d._cat=true;delete d._s;
-    if(d===D){BC=bcx;DEPT=null;scLog('catalog',{n:c.products.length});if(Array.isArray(st.list))all()}
+    if(d===D){BC=bcx;DEPT=null;scLog('catalog',{n:c.products.length});if(Array.isArray(st.list))all();SRCH.warm()}
   }).catch(e=>{d._catP=null;throw e});
   return d._catP;
 }
@@ -982,7 +982,9 @@ const SRCH=(()=>{
   function note(r){const a=[];if(r.kb)a.push(`חיפשתי "${esc(r.kb)}" (המקלדת הייתה באנגלית)`);
     if(r.fix.length)a.push('הכוונה כנראה ל: '+r.fix.map(([w,v])=>`<b>${esc(v)}</b>`).join(', '));
     if(r.part)a.push('אין מוצר עם כל המילים, מוצגים מוצרים עם רובן');return a.join(' · ')}
-  return {find,note,nz}})();
+  // build the search index while the phone is idle after the catalog arrives, so the first letter typed doesn't wait for it
+  function warm(){const go=()=>{try{if(D&&D._cat)index()}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:4000});else setTimeout(go,1500)}
+  return {find,note,nz,warm}})();
 
 // autocomplete
 let hl=-1,res=[],acN=0,acNav=false;
