@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797536965">
+<meta name="smartcart-build" content="1797536967">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -778,6 +778,24 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .dlg .dlgc.scswap{animation:fxSwap .3s ease-out both}
 .dlgback{direction:rtl;position:fixed;z-index:52;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:9px 16px 9px 14px;font:700 15px Rubik,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);box-shadow:0 6px 18px rgb(0 0 0/.28);cursor:pointer;animation:fxBack .45s cubic-bezier(.2,.9,.3,1.3) .12s both}
 .dlgback:active{transform:scale(.94)}
+/* 19.12 Avi: every "loading prices" spot shows the map of Israel with a radar whose rings are the app logo */
+.radarw{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px;text-align:center}
+.radarw p{margin:0;color:var(--mut);font-size:14px;font-weight:600}
+.radar{position:relative;width:var(--rs,150px);height:var(--rs,150px);flex:none}
+.radar>svg{position:absolute;inset:0;width:100%;height:100%}
+.radar .il{fill:color-mix(in srgb,var(--green) 14%,transparent);stroke:var(--green);stroke-width:1.6;stroke-linejoin:round;opacity:.9}
+.radar .bl{fill:var(--green);opacity:0;transform-box:fill-box;transform-origin:center;animation:rdBlip 2.5s ease-out infinite}
+.radar .rsw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 280deg,rgb(10 143 85/.05) 300deg,rgb(29 95 209/.35) 358deg,transparent 360deg);animation:rdSpin 2.5s linear infinite;will-change:transform}
+.radar .rg{position:absolute;left:50%;top:50%;width:100%;height:100%;margin:-50% 0 0 -50%;border-radius:23%;border:2.5px solid transparent;background:linear-gradient(135deg,#0a8f55,#1d5fd1) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transform:scale(.2);animation:rdRing 2.5s cubic-bezier(.2,.6,.4,1) infinite;will-change:transform,opacity}
+.radar .rg:nth-of-type(3){animation-delay:.83s}.radar .rg:nth-of-type(4){animation-delay:1.66s}
+.radar .lgc{position:absolute;left:50%;top:50%;width:22%;height:22%;margin:-11% 0 0 -11%;filter:drop-shadow(0 3px 6px rgb(10 80 60/.35));animation:rdBeat 2.5s ease-in-out infinite}
+.radar .lgc svg{width:100%;height:100%;display:block}
+@keyframes rdSpin{to{transform:rotate(360deg)}}
+@keyframes rdRing{0%{opacity:0;transform:scale(.2)}15%{opacity:.95}100%{opacity:0;transform:scale(1)}}
+@keyframes rdBlip{0%,8%{opacity:0;transform:scale(.4)}14%{opacity:1;transform:scale(1.6)}40%{opacity:.8;transform:scale(1)}100%{opacity:0}}
+@keyframes rdBeat{0%,100%{transform:scale(1)}8%{transform:scale(1.12)}16%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.radar *{animation:none!important}.radar .rg:nth-of-type(2){opacity:.6;transform:scale(.7)}.radar .bl{opacity:1}}
+
 .tabback{direction:rtl;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 16px 8px 14px;margin:0 0 10px;font:700 15px Rubik,"Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);box-shadow:0 4px 12px rgb(10 80 60/.25);cursor:pointer}
 .tabback span:first-child{font-size:18px;line-height:1}
 @media(min-width:861px){.tabback{display:none}}
@@ -803,6 +821,8 @@ button:active,.btn:active{transform:scale(.96)}
 @keyframes fxRip{to{transform:scale(9);opacity:0}}
 @media(prefers-reduced-motion:reduce){.dlg.scin,.dlg.scin .dlgc,.dlg .dlgc.scswap,.dlgback,main #lst,main #cmp,.acct-pop,[aria-expanded=true]+*,#ac{animation:none!important}.scrip,.dlg.scgh{display:none}}
 </style>
+<script>window.scRadar=function(t,size){return '<div class="radarw" role="status">'+'<div class="radar" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><linearGradient id="RG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><path class="il" d="M102.2 15.5 L111.0 15.0 L122.9 6.0 L133.9 6.5 L126.8 36.0 L122.9 35.0 L122.0 47.5 L122.0 77.5 L122.0 82.5 L117.6 117.5 L111.0 145.0 L95.6 192.5 L93.4 195.0 L64.8 105.0 L74.9 90.0 L78.0 86.0 L87.2 66.0 L91.2 53.5 L95.6 28.5 L100.9 23.5Z"/><circle class="bl" cx="107.0" cy="81.5" r="2.6" style="animation-delay:0.00s"/><circle class="bl" cx="88.1" cy="66.0" r="2.6" style="animation-delay:0.42s"/><circle class="bl" cx="97.4" cy="30.0" r="2.6" style="animation-delay:0.84s"/><circle class="bl" cx="88.6" cy="107.5" r="2.6" style="animation-delay:1.26s"/><circle class="bl" cx="95.6" cy="192.0" r="2.6" style="animation-delay:1.68s"/><circle class="bl" cx="111.0" cy="35.0" r="2.6" style="animation-delay:2.10s"/></svg><i class="rsw"></i><i class="rg"></i><i class="rg"></i><i class="rg"></i><b class="lgc"><svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="url(#RG)"/><g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="7" fill="#fff"/><circle cx="84" cy="88" r="7" fill="#fff"/></svg></b></div>'.replace('class="radar"','class="radar" style="--rs:'+(size||150)+'px"')+(t?'<p>'+t+'</p>':'')+'</div>'};
+</script>
 <script>/* windows (#dlg): open/close animation, "back to list" button, phone back key closes the window instead of leaving the app */
 (function(){var d=document.getElementById('dlg');if(!d)return;var open=false,pushed=false,skipPop=false;
 var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1170,8 +1190,8 @@ let hl=-1,res=[],acN=0,acNav=false;
 function ac(){
   const v=$('q').value.trim();const box=$('ac');
   if(!v){box.hidden=true;return}
-  if(!D){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;return}
-  if(D._split&&!D._cat){box.innerHTML='<div class="empty">טוען את רשימת המוצרים…</div>';box.hidden=false;loadCat(D).catch(()=>{});return}
+  if(!D){box.innerHTML=scRadar('טוען את רשימת המוצרים…',110);box.hidden=false;return}
+  if(D._split&&!D._cat){box.innerHTML=scRadar('טוען את רשימת המוצרים…',110);box.hidden=false;loadCat(D).catch(()=>{});return}
   const R=SRCH.find(v),hits=[];let hiddenCnt=0;const w0=R.words[0]||'',T=D.products;
   for(const h of R.hits){const i=h.i;const p=prod(i);if(!pass(p)){hiddenCnt++;continue}hits.push([carried(i)*100-(SRCH.nz(T[i][1]).startsWith(w0)?0:50)-T[i][1].length/10-h.lv*1000,i])}
   const fixNote=SRCH.note(R);
@@ -1421,7 +1441,7 @@ async function scanLookup(code,by){
   stopCam();const vs=bcVariants(code);
   if(!vs.length){scanDlg('<p>לא קראתי ברקוד. נסו שוב.</p>'+manualBox());return}
   SCODE=code;SCAN_DONE=false;const byLoc=(by||st.scanBy)!=='chain';
-  scanDlg(`<p class="csub">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
+  scanDlg(scRadar('',120)+`<p class="csub" style="text-align:center">${SCNAME?`מחפש לפי רשתות: <b>${esc(SCNAME)}</b>…`:`${byLoc?'מזהה את המיקום שלך ו':''}מחפש את ברקוד ${esc(vs[0])} בכל הרשתות…`}</p>`);scLog('scan',{bc:vs[0],by:byLoc?'loc':'chain'});
   await READY;await loadBranches();
   let city=st.city,me=null,locNote='';
   if(byLoc){me=await quickPos();
@@ -1583,7 +1603,8 @@ function nearestLocality(me){
   (BR||[]).forEach(b=>{if(!b.g||b.lat==null)return;const k=km(me,['',b.lat,b.lon]);if(k<nd){nd=k;near=placeByName(b.t)||b.t}});
   return [near,nd];
 }
-async function locateMe(m){
+async function locateMe(m){m.insertAdjacentHTML('beforebegin',scRadar('',110));try{return await locateMe0(m)}finally{const r=m.previousElementSibling;if(r&&r.classList.contains('radarw'))r.remove()}}
+async function locateMe0(m){
   if(!navigator.geolocation){m.textContent='המכשיר לא מאפשר זיהוי מיקום. אפשר לחפש את העיר למטה.';return}
   m.textContent='מחפש את המיקום המדויק שלך... (עד 20 שניות, עדיף ליד חלון או בחוץ)';
   let pos;
@@ -1647,8 +1668,8 @@ function branchList(c){
 const srcTag=(c,short)=>{const cd=c&&(c._pick?c._pick.date:c.date);if(!cd||!D)return '';const d=new Date(cd+'T12:00:00'),g=new Date(D.generated_at||Date.now());if(isNaN(d))return '';const old=(isNaN(g)?Date.now():g)-d>=2*864e5,dt=d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});const what=short?'מחירון':(st.mode==='online'?'מחירון רשמי של האתר':'מחירון רשמי של הסניף');return `<span class="psrc${old?' old':''}">${old?'⚠️ מחירון ישן מ-'+dt+(short?'':', ייתכן שהמחיר השתנה'):what+' מ-'+dt}</span>`};
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';if(c._pick)return `המחירים של הסניף שבחרת: ${esc(c._pick.s[1]||c._pick.s[0])}`;const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
-  if(!D){$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
-  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML='<p class="csub" style="padding:16px">טוען מחירים…</p>';return}}
+  if(!D){$('chains').innerHTML=scRadar('טוען מחירים…');return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
+  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML=scRadar('טוען מחירים…');return}}
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
   $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות, לפי קבצי המחירים הרשמיים · הסכומים כוללים דמי משלוח לפי המחירון של כל רשת (סימון "משוער" כשאין מחיר רשמי). מבצע כמו "2 ב-15" נכלל רק כשיש ברשימה את הכמות שלו':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
@@ -1759,7 +1780,7 @@ let modeBusy=0;
 const setMode=async m=>{if(st.mode===m&&!modeBusy){$('cmp').scrollIntoView({block:'start'});return}
   const prev=st.mode,my=++modeBusy;st.mode=m;scLog('mode',{m});
   $('m-store').setAttribute('aria-pressed',m!=='online');$('m-online').setAttribute('aria-pressed',m==='online');
-  $('hero').innerHTML='';$('chains').innerHTML=`<p class="csub" style="padding:16px">${m==='online'?'טוען את המחירים של אתרי ההזמנות…':'טוען את המחירים בסניפים…'}</p>`;
+  $('hero').innerHTML='';$('chains').innerHTML=scRadar(m==='online'?'טוען את המחירים של אתרי ההזמנות…':'טוען את המחירים בסניפים…');
   try{if(!D)await READY;await loadCity(m==='online'?ONLINE:st.city);if(my!==modeBusy)return;all()}
   catch(e){if(my!==modeBusy)return;scLog('mode-fail',{m,err:String(e)});st.mode=prev;try{await loadCity(prev==='online'?ONLINE:st.city)}catch(x){}all();
     $('chains').insertAdjacentHTML('afterbegin',`<div class="emptylist" role="alert">לא הצלחתי לטעון את המחירים של ${m==='online'?'אתרי ההזמנות':'הסניפים'}. בדקו שיש קליטה ונסו שוב.</div>`)}
