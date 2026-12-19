@@ -104,3 +104,4 @@
 - 19.12 radar: ring sources along the whole map (Galilee, Tel Aviv, Jerusalem, Eilat) (Avi: "בכל חלקי המפה").
 - 19.12 radar: 20 dots spread over the map, each sends a small signal wave when it lights up (.pg, rdPing).
 - 19.12 radar: logo rings only from the centre logo again (regional .rgs removed); dots with signal waves kept.
+- 19.12 location lock: "מצא את המיקום שלי" shows a military-style radar (scLock: dark phosphor-green scope, grid, crosshair, sweep, green logo), then a yellow target reticle flies to the real GPS point and locks ("🎯 ננעל: <city>", LAT/LON readout); dialog stays 1.8s after lock (scLockOn).
