@@ -107,3 +107,4 @@
 - 19.12 location lock: "מצא את המיקום שלי" shows a military-style radar (scLock: dark phosphor-green scope, grid, crosshair, sweep, green logo), then a yellow target reticle flies to the real GPS point and locks ("🎯 ננעל: <city>", LAT/LON readout); dialog stays 1.8s after lock (scLockOn).
 - 19.12 location lock v2: app colours (green→blue scope, white lines, gradient logo); target tracks every GPS reading live (scTrack, reticle size by accuracy, "קולט אזור… דיוק X") and locks at the end.
 - 19.12 location lock v3: floating full-screen overlay (fixed, translucent green→blue + blur) on body, fades in/out; tap it to hide.
+- 19.12 location lock v4: on lock the map zooms ×2.6 into the found point (logo fades) and the city name pops in big ("📍 <city>"); overlay stays ~2.6s after lock.
