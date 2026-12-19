@@ -102,3 +102,5 @@
 - 19.12 radar v2 (PR after #142): rings also in the north of the map (.rgs.n); product-compare/scan window keeps the radar at least 1.4s; radar while a new city loads (chooseCity, GPS).
 - 19.12 radar: 9 rings centre, 6 south, 6 north (Avi: "יותר עיגולים").
 - 19.12 radar: ring sources along the whole map (Galilee, Tel Aviv, Jerusalem, Eilat) (Avi: "בכל חלקי המפה").
+- 19.12 radar: 20 dots spread over the map, each sends a small signal wave when it lights up (.pg, rdPing).
+- 19.12 radar: logo rings only from the centre logo again (regional .rgs removed); dots with signal waves kept.
