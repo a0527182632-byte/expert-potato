@@ -22,7 +22,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .parsers import file_info
 
@@ -99,11 +99,12 @@ class Session:
             raise CerberusError(f"login failed for {self.username}")
         self.csrf = self._csrf_from(page)
 
-    def list_files(self, search=""):
+    def list_dir(self, cd="/", search=""):
+        """Rows of one portal folder (dicts with fname/name/type)."""
         data = {
             "sEcho": "1", "iColumns": "5", "sColumns": ",,,,", "iDisplayStart": "0",
             "iDisplayLength": "100000", "sSearch": search, "bRegex": "false",
-            "iSortingCols": "0", "cd": "/", "csrftoken": self.csrf,
+            "iSortingCols": "0", "cd": cd, "csrftoken": self.csrf,
         }
         for i in range(5):
             data[f"mDataProp_{i}"] = str(i)
@@ -112,11 +113,30 @@ class Session:
             payload = json.loads(raw)
         except ValueError:
             raise CerberusError("file list is not JSON (session expired?)")
-        return [row.get("fname") or row.get("name") for row in payload.get("aaData", []) if isinstance(row, dict)]
+        return [row for row in payload.get("aaData", []) if isinstance(row, dict)]
+
+    def list_files(self, search=""):
+        """File names, also inside sub-folders (Super Yuda's account keeps its files in /Yuda,
+        found 19.12.2026: the root lists only that folder, so nothing was downloaded)."""
+        out, todo, seen = [], ["/"], set()
+        while todo and len(seen) < 20:
+            cd = todo.pop(0)
+            seen.add(cd)
+            for row in self.list_dir(cd, search):
+                name = row.get("fname") or row.get("name")
+                if row.get("type") == "up" or not name:
+                    continue
+                if row.get("type") == "folder" or (not row.get("size") and "." not in name):
+                    sub = cd.rstrip("/") + "/" + name
+                    if sub not in seen:
+                        todo.append(sub)
+                    continue
+                out.append(name if cd == "/" else cd.strip("/") + "/" + name)
+        return out
 
     def download(self, name, dest_dir):
         os.makedirs(dest_dir, exist_ok=True)
-        path = os.path.join(dest_dir, name)
+        path = os.path.join(dest_dir, os.path.basename(name))
         if os.path.exists(path) and os.path.getsize(path) > 0:
             return path
         data = self._get("/file/d/" + urllib.parse.quote(name))
@@ -126,20 +146,31 @@ class Session:
 
 
 def pick_latest(names, day=None):
-    """Keep today's Stores/PriceFull/PromoFull, latest file per (kind, store)."""
+    """Keep today's Stores/PriceFull/PromoFull, latest file per (kind, store).
+
+    A store with no file today (e.g. Osher Ad publishes its first files of the day only at
+    07:00-08:00, after the 06:30 run) gets its newest older file instead, so the prices on the
+    site are never older than the portal's own. Files marked ".locked" are skipped."""
     day = day or datetime.now().strftime("%Y%m%d")
-    best = {}
+    oldest = (datetime.strptime(day, "%Y%m%d") - timedelta(days=3)).strftime("%Y%m%d")
+    today, older = {}, {}
     for n in names:
-        if not n:
+        if not n or n.endswith(".locked"):
             continue
-        info = file_info(n)
+        info = file_info(os.path.basename(n))
         kind = info.get("kind")
-        if kind not in ("pricefull", "promofull", "stores") or not (info.get("file_ts") or "").startswith(day):
+        ts = info.get("file_ts") or ""
+        if kind not in ("pricefull", "promofull", "stores") or not ts:
             continue
         key = (kind, info.get("store_id"))
-        if key not in best or n > best[key]:
-            best[key] = n
-    return sorted(best.values())
+        best = today if ts.startswith(day) else older if oldest <= ts[:8] < day else None
+        if best is None:
+            continue
+        if key not in best or (ts, n) > best[key]:
+            best[key] = (ts, n)
+    for key, v in older.items():
+        today.setdefault(key, v)
+    return sorted(n for _, n in today.values())
 
 
 def fetch_chain(scraper_name, dumps_dir, day=None, delay=0.3, limit=None, log=print):
