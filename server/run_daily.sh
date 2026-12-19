@@ -20,7 +20,7 @@ fi
 export PYTHONIOENCODING=utf-8 PYTHONPATH=$APP/server
 cd $DATA
 {
-  echo "===== $(date '+%F %T') start"
+  echo "===== $(date '+%F %T') start${SC_LATE:+ (afternoon run)}"
   echo "code: $(git -C $APP log -1 --format='%h %cd %s' --date=format:'%F %T')"
   $DATA/venv/bin/pip install -q -r $APP/server/requirements.txt
   # once a week (Sunday) take the newest scraper: chains it learns are then fetched by themselves
@@ -86,7 +86,8 @@ print('city codes:',len(out))" $DATA/cbs.tmp $SMARTCART_CITY_CODES \
   else
     echo "===== $(date '+%F %T') FAILED, yesterday's files stay"
   fi
-  /bin/bash $APP/server/kashrut_all.sh
+  # the afternoon run (SC_LATE, from run_now_check.sh) only refreshes prices
+  [ -n "$SC_LATE" ] && echo "afternoon run: kashrut stays from the morning" || /bin/bash $APP/server/kashrut_all.sh
   df -h / | tail -1; free -m | sed -n 2,3p
 } >> $LOG 2>&1
 tail -n 400 $LOG > $DATA/web/server-log.txt
