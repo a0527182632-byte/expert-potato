@@ -1,7 +1,7 @@
 """Kashrut by barcode from Self Point stores that the server can reach (Fresh Market).
 
 Avi (11.12.2026): never use Tiv Taam as a source. 21.12.2026: Avi asked again for kashrut on every product,
-so this runs (Fresh Market only) beside Shufersal.
+so this runs (Fresh Market, Super Dosh) beside Shufersal.
 
 Found by kashrut_probe.py on 2026-12-11 from the Jerusalem server: these stores run the same
 Self Point platform as Carrefour and Mehadrin Online (whose Cloudflare blocks the server) and
@@ -22,6 +22,7 @@ import glob, json, os, shutil, subprocess, sys, threading, time, urllib.parse, u
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
 STORES = [  # domain, retailer id, branch id (from the probe)
     ("www.freshmarket.co.il", 1522, 2792),
+    ("www.superdosh.co.il", 1582, 3522),     # probe v3, 21.12.2026: open to the server, same answers
 ]
 PAUSE = 1.5
 

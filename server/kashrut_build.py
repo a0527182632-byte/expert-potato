@@ -3,14 +3,14 @@
     python kashrut_build.py KASHRUT_DIR OUT_FILE
 
 Reads kashrut-rl.json (Rami Levy), kashrut-sp.json (Carrefour, Mehadrin Online),
-kashrut-sh.json (Shufersal), kashrut-spb.json (Fresh Market), each {barcode: [certifier names]}, and writes
+kashrut-sh.json (Shufersal), kashrut-spb.json (Fresh Market, Super Dosh), each {barcode: [certifier names]}, and writes
 {"v":1, "date":..., "labels":[name], "srcs":[store], "p":{barcode: [[label idx], [src idx]]}}.
 Names are only tidied (spelling variants of the same body joined), never invented.
 """
 import json, os, re, sys, time
 
 SOURCES = [("kashrut-rl.json", "רמי לוי"), ("kashrut-sp.json", "קרפור / מהדרין אונליין"),
-           ("kashrut-sh.json", "שופרסל"), ("kashrut-spb.json", "פרש מרקט")]
+           ("kashrut-sh.json", "שופרסל"), ("kashrut-spb.json", "פרש מרקט / סופר דוש")]
 
 
 def tidy(name):
