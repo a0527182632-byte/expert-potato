@@ -57,6 +57,8 @@ jobs:
           du -sh _site _site/data
           size=$(du -sm _site | cut -f1)
           [ "$size" -lt 1000 ] || echo "::warning::site is ${size} MB, over the 1 GB Pages limit"
+      - name: Official fuel price for the split-shopping brain (gov.il, Ministry of Energy)
+        run: pip install -q pypdf && python3 .github/scripts/fuel_price.py _site || echo "fuel price skipped, keeping the last one"
       - name: Signals for the system map (status.json)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/status.sh _site/status.json deploy || echo "status skipped"
