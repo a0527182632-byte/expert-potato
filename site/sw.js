@@ -6,7 +6,7 @@
 const SHELL = 'sc-shell-v1', DATA = 'sc-data-v1';
 
 // on install, save the page itself right away, so the very next opening works without signal too
-const SHELL_FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon.svg', 'branches.json', 'kosher-extra.json', 'data/index.json'];
+const SHELL_FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon.svg', 'branches.json', 'kosher-extra.json', 'depts.js', 'data/index.json'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(SHELL_FILES.map(f =>

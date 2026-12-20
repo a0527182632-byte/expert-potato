@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797552501">
+<meta name="smartcart-build" content="1797751272">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -898,6 +898,24 @@ if(!rm)document.addEventListener('pointerdown',function(e){var t=e.target.closes
   window.addEventListener('unhandledrejection',function(e){scLog('error',{msg:String(e.reason&&(e.reason.message||e.reason)||'').slice(0,160)})});
   scLog('open',{})})();
 </script>
+<style id="sc-catalog">
+/* catalog like a supermarket (20.12): department tiles with the logo-coloured pictures, shelf chips, shelf + company headers */
+.catgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.catgrid button{display:flex;flex-direction:column;align-items:stretch;text-align:right;padding:0 0 10px;border-radius:18px;overflow:hidden}
+.catgrid img{aspect-ratio:5/3;margin-bottom:8px;background:linear-gradient(135deg,#0a8f55,#1d5fd1)}
+.catgrid .dn{display:block;padding:0 12px;font-weight:700;font-size:15px;line-height:1.25}
+.catgrid small{display:block;padding:2px 12px 0}
+.catgrid b{text-align:center}
+.aisles{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:2px;scrollbar-width:none;flex:none}
+.aisles::-webkit-scrollbar{display:none}
+.aisles button{flex:none;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.aisles button small{color:var(--mut);font-size:12px}
+.aisles button.on{background:linear-gradient(135deg,#0a8f55,#1d5fd1);border-color:transparent;color:#fff}.aisles button.on small{color:#e6fff3}
+.catl li.aisle{display:block;position:sticky;top:0;z-index:2;background:var(--card,#fff);padding:10px 2px 6px;border-bottom:2px solid #0a8f55;font-weight:800;font-size:16px;color:#075B43}
+.catl li.brnd{display:block;padding:8px 2px 2px;border-bottom:0;font-size:13px;font-weight:700;color:#1d5fd1;letter-spacing:.2px}
+.catl li.brnd::before{content:'';display:inline-block;width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,#0a8f55,#1d5fd1);margin-left:6px;vertical-align:1px}
+</style>
+<script src="depts.js"></script>
 <script>
 {
 const COLORS={'רמי לוי':'#1e56c8','חצי חינם':'#e0322b','אושר עד':'#f0a000','יוחננוף':'#0c8a4b','ויקטורי':'#7a2ea8','קרפור / יינות ביתן':'#0b4ea2','שופרסל':'#d71920','מהדרין אונליין':'#0a8f55'};
@@ -1262,72 +1280,17 @@ document.addEventListener('click',e=>{
   else if(t.dataset.shop)orderOnline(t.dataset.shop,st.list.filter(x=>pass(P(x))));
 });
 
-// catalog by department. Rules are checked in order and the first match wins: specific phrases first
-// (e.g. "מרכך כביסה", "טונה בשמן", "בננה צ'יפס"), then the department words. Words match only at the start
-// of a word, so "גיל" no longer catches "רגיל" and "חלב" no longer catches "חלבון".
-const DEPTS=[
-['פירות וירקות','🥕'],['חטיפים ומתוקים','🍫'],['משקאות','🥤'],['חלב, גבינות וביצים','🥛'],['לחם ומאפים','🍞'],
-['בשר, עוף ודגים','🍗'],['קפואים','🧊'],['שימורים, רטבים וממרחים','🥫'],['יבשים ובישול','🍚'],['ניקיון ובית','🧽'],
-['טיפוח ותינוקות','🧴'],['חיות מחמד','🐾'],['כלי מטבח וחד פעמי','🍽️'],
-];
-const OTHER=['שונות','🛒'];
-const CATIMG={0:'d0',1:'d1',2:'d2',3:'d3',4:'d4',5:'d5',6:'d6',7:'d7',8:'d8',9:'d9',10:'d10',13:'d11'};
-const DRULES=(()=>{const E='(?![א-ת])',W=s=>new RegExp('(?:^|[^א-תa-z])(?:'+s.replace(/~/g,E)+')','i');return [
-// 1. pets; things that are not groceries at all (toys, balloons, perfume, electrics) go to "שונות"
-[11,W("לכלב|לכלבים|לחתול|לחתולים|כלבים~|חתולים~|ויסקאס|פדיגרי|פריסקיז|בונזו|רויאל קנין|פרו פלאן|מיגליאור|דלידוג|חול לחתול|חול מתגבש|חול CAT|מזון יבש|מזון רטוב|מעדן חתול|לגורים|לגורי|לתוכי|לתוכים|לציפורים|לדגי נוי|שמפו לפרווה|לפרווה")],
-[-1,W("קישוט|קישוטי|בלון|בלונים|צעצוע|משחק~|משחקי|בובת|בובה~|מאוורר|מטען|כבל~|עציץ|פרחים~|זרעים~|יצירה~|ערכת יצירה|אדפ~|אדט~|בושם|גוון~|בגוון|גומי לאמבטיה|בר מים|מיחם|חשמלי~|חשמלית|מזוודה|מזוודת|גרביים|גרבי~|מכונת כביסה|מכשיר להכנת|מכונת קרח|בלנדר|מיקסר|טוסטר|מצנם")],
-// 2. phrases that contain a word of another department ("מרכך", "קרם", "חמאה", "שמן", "פירות", "טחון")
-[2,W("XL~|TEN~|מוגז|קפוצ'ינו|משקה אנרגיה|שייק~|בריזר")],
-[7,W("טחינה|מיונז|רטבי~|אסלי|צבר~|מרוקאי|סלטי~|מלפפונ מלח|שיפקה|במיונז|בטחינה|במלח~|בחומץ|חומץ~|פלפל קלוי|רצועות קלוי|פלפל רצועות|על האש|בטעם כבד|כבד קצוץ|מחית עגבניות|רוטב|רטבים|ממרח|ממרחים")],
-[10,W("קולגיט|גונסון|פטרוליום|וזלין|מב ש~|ק ידיים|שמן רחצה|שמן גוף|שמן לגוף|שמן עיסוי|ידיים~|פלמוליב|פלמול~|סכין גילוח|סכיני גילוח|מכשיר גילוח|מכונת גילוח|קצף גילוח|ג'ל גילוח|גל גילוח|אפטר שייב|משחת שיניים|משחות שיניים|מברשת שיניים|מברשות שיניים|מי פה|חוט דנטלי|אינטרדנטל|קיסמי אוזניים|מקלוני אוזניים|מגבונים לתינוק|מגבוני תינוק|מגבונים לחים|לשיער|לשער~|לשערות|שיער~|לפנים~|קרם ידיים|קרם רגליים|קרם פנים|קרם גוף|קרם יום|קרם לילה|קרם עיניים|קרם הגנה|קרם לחות|קרם לתינוק|קרם החתלה|קרם להסרת|תחליב|ג'ל רחצה|גל רחצה|סבון רחצה|סבון ידיים|סבון נוזלי|סבון מוצק|מרכך משקם|פנטן|דאו~|לגבר~|קולגן|מסיר איפור|מסכה~|מסכת|מסיכת|קוצץ ציפורניים|מספריים לציפורניים|פצירה|מוצץ|מוצצים|בקבוק לתינוק|בקבוק רחב|פטמות~|דאודורנט|דיאודורנט|רול און|מחית|מחיות|מטרנה|סימילאק|נוטרילון|חיתול|טיטול|פמפרס|האגיס|ויטמין~|ויטמינים|מולטי ויטמין|כמוסות|תוסף תזונה|אבקת חלבון|פלסטר|פלסטרים")],
-[12,W("חד פעמי|חד-פעמי|חדפ~|צלחת|צלחות|קערה|קערת|קערות|קעריות|קערית|כוסות|לפתני|מרקיות|תבנית|תבניות|קופסת אחסון|קופסאות אחסון|מקציף|סכין~|סכינים|מגש~|מגשים|שייקר")],
-[9,W("נייר ט~|טואלט|נייר טואלט|מגבות נייר|מגבת נייר|ממחטות|טישו|כלים~|פיירי|סבון כלים|נוזל כלים|נוזל לכלים|למדיח|מדיח~|כביסה|לכביסה|להסרת כתמים|מסיר כתמים|לניקוי|ניקוי|מנקה|לרצפה|לריצפה|רצפות|ריצפות|ריצפז|אקונומיקה|כלור|מטהר|מבשם|המבשם|לאוויר|אסלה|לאסלה|לאסל~|לשירותים|מברשת שירותים|שקיות אשפה|שקית אשפה|ש אשפה|שקי אשפה|לפח~|ספוג|ספוגים|ספוגית|כרית קרצוף|כריות יפניות|לקירצוף|לקרצוף|מגב~|מגבים|מטאטא|סמרטוט|מטלית|מטליות|כפפות|סוללות|סוללה|נר נשמה|נרות|נר~|נרונים|פתיל|פתילים|גפרורים|מצת|פחם|מדליק|קוטל|נגד יתושים|נגד נמלים|נגד ג'וקים|מרכך מרוכז|מרכך~|אבקה להסרת|סנו~|סנובון|אג'קס|פיניש|פרסיל|אריאל|טייד|בדין|מקסימה|וניש|קלינקס")],
-[0,W("תפו\"א גורמה|תפו\"א לאפיה|לציפס|לצ'יפס|שעועית ירוקה|אפונה ירוקה")],
-[5,W("שוק אווז|שוק עוף|שוק הודו|שוק טלה|חטיפי אנטריקוט")],
-[8,W("ברנפלקס|קרנצים|שמרית|קוקוס~|קוקוס טחון|סיני מיניס|מנה חמה|סודה לשתייה|שמן~|שמן זית|אבקה להכנת|תערובת להכנת|תערובת לאפיה|תערובת לאפייה|אבקת אפיה|אבקת אפייה|פירורי|פירורית|פתיתי תירס|קורנפלקס|דגני בוקר|דגני~|דגנים~|מוזלי|אטריות|איטריות|נודלס|פסטה|ספגטי|פתיתים|מוסקט~|אגוז מוסקט|פלפל שחור|פלפל לבן|פלפל אנגלי|פפריקה|כמון|כורכום|קינמון|זנגוויל|ג'ינג'ר טחון|תבלין|תבלינים|תיבול|אורגנו|עלי דפנה|בזיליקום יבש|ראס אל חנות|בהרט|זעתר|חוואיג|אבקת שום|אבקת בצל|אבקת מרק|מרק~|מרקים|שום כתוש|גינגר כתוש|גינגר טחון|תמצית"),],
-[8,/^קמח/],
-[1,W("בזוקה|קראנצ'וס|תפוחונים|פרילי|לקקנים|מאנצ~|פריכ~|בייגל בייגל|נשנושים|חטיף|חטיפי|כריות~|נוגט|לחמית|קצפיות|קיצפיות|קוקומן|בפלות|ופלות|פתי בר|פתיבר|חלוה|קראנץ' רולס")],
-[4,W("קדאיף|חליות|לחמ~|חלת~|לחם|לחמני|לחמניות|לחמנ~|פיתה|פיתות|פיתיות|חלה~|חלות|בגט|בגטים|טורטיה|טורטיות|טורטייה|לאפה|מאפה|מאפים|מאפינס|מאפין|עוגה|עוגת|עוגות|רוגלך|רוגעלך|קרואסון|קרואסונים|בורקס|בורקסים|ג'בטה|ציאבטה|פוקאצ'ה|פוקצ'ה|בייגל~|כעך|כעכים|פחזני|גריסיני|מצה|מצות|דונאט|סופגני|סופגניה|שטרודל|בראוניז")],
-[1,W("פ זמן|פוף~|לינדט|צ'יטוס|ציטוס|רצועת פירות|טעמי פירות|צ'יפס|ציפס|תפוצ'יפס|תפוציפס|שוקולד|שוקולדים|שוק~|שוקו מריר|פררו|קינדר|מילקה|טובלרון|כיף כף|טוויקס|סניקרס|באונטי|מקופלת|פרלין|פרלינים|פרלינו|בונבוני|בונבוניירה|טראפל|פריכיות|פריכית|פת פריכה|חטיף|חטיפי|חטיפים|קרקר|קרקרים|ביסקויט|ביסקוויט|עוגיות|עוגיה|עוגיית|עוג~|מרשמלו|מנטוס|סוכריות|סוכריה|סוכרי|סוכ~|ממתק|ממתקים|מסטיק|אורביט|ופל~|ופלים|וופל|וופלים|פופקורן|בייגלה|בייגלך|פרצל|במבה|ביסלי|דוריטוס|אפרופו|תפוצ|קרמבו|פסק זמן|קליק|גומי|דובוני|סקיטלס|מרס~|לקקן|ליקריץ|שלוקים|שטיח~|חלבה|חלווה|לוקום")],
-[7,W("טונה|סרדין|סרדינים|מקרל|עגבניות קצוצות|עגבניות מרוסקות|עגבניות שלמות|עגבניות מיובשות|עגבניות מבושלות|עגבניות מקולפות|עגבניות חתוכות|רסק|מלפפונים במלח|מלפפון במלח|מלפפונים בחומץ|מלפפון בחומץ|מלפפונים מלח|מלפפ חומץ|מלפפו בחומץ|מלפפון חמוץ|מלפפונים חמוצים|חמוצים|חמוצי~|כבוש|כבושים|כבושה|כבושות|תחמיץ|בתחמיץ|שימורי|שימורים|לבבות דקל|קרם קוקוס|חלב קוקוס|חלב מרוכז|חמאת בוטנים|חמאת שקדים|חמאת שקד|קונפיטורה|קונפי~|קונפיטור|קולסלאו|עגב' מרוסקות|מוחמץ|מוחמצים|בחומץ|עגבניות שלמ|ריבה|ריבת|תירס גמדי|גרעיני תירס|תירס מתוק|תירס בשימור|שעועית|זית~|זיתים|קפרי|פלפלים קלויים|פלפל קלוי|פלפל ממולא|חציל ממולא|ממולאים|סלט~|סלטים|סילאן")],
-[6,W("סולרו|מגנום|טורטליני|סיגרים|מן הצומח|צמחוני|צמחונית|שניצל תירס|שניצל צמחוני|בורגר צמחוני|המבורגר צמחוני|נקניקיות צמחוניות|טבעול|נאגטס|פיצה|פיצות|מלאווח|ג'חנון|גחנון|בצק~|בצק עלים|בצק פילו|רביולי|ניוקי|לביבות|כרוב ממולא|אגרול|דים סאם|מצופה~|מצופים~|בציפוי|גלידה|גלידת|גלידל|ארטיק|שלגון|קרטיב|קרח~|ירקות קפואים|ירקות מוקפאים|פירות קפואים")],
-// 3. departments by their main words
-[3,W("גב~|דנ~|פרוטאין|בוראטה|טבורוג|צוריאל|מרגרינה|בוואריה|טירמיסו|מולר|אקטימל|גמדים|דנונ~|פרופ~|ערגליות|גבי~|קצפת|נטורינה|חלב~|חלבי~|גבינ|גבינה|גבינות|קוטג|יוגורט|יופלה|לבנה~|לבניה|לאבנה|שמנת|חמאה|מעדן|מעדני|יוג~|ביצים|ביצה~|פודינג|צפתית|בולגרית|מוצרלה|פרמזן|ריקוטה|קממבר|ברי~|גאודה|צדר|צ'דר|אמנטל|רוקפור|פטה~|חלומי|קשקבל|קפיר|שוקו~|מילקשייק|דנונה|אקטיביה|מילקי|נעם~|גיל~|אשל~|עמק~|יטבתה|משקה חלב|משקה סויה|אלפרו|טופו")],
-[1,W("בונדוק|אגוזי|אגוז מלך|אגוזים|אגוז~|שקדים|שקד~|קשיו|פיסטוק|פיסטוקים|פקאן|בוטנים|בוטן|גרעינים|גרעיני|פיצוחים|צימוקים|תמרים|פירות יבשים|מיובש|מיובשים|מיובשת|חמוציות")],
-[5,W("בשר|בקר~|עגל~|טלה~|כבש~|עוף~|עופות|הודו~|אווז|ברווז|פרגית|פרגיות|חזה~|כרעיים|כרעי|ירכיים|שוקיים|כנפיים|כנפי|כבד~|כבדי|לבבות עוף|לבבות הודו|קורקבנים|גרון|צוואר|לשון~|שניצל|שניצלונים|המבורגר|קבב|קציצות|שווארמה|נקניק|נקניקיות|נקניקייה|פסטרמה|סלמי|פרושוטו|קרפצ'יו|קורנדביף|אנטריקוט|אנטרקוט|סינטה|פילה~|צלי~|צלעות|אסאדו|פיקניה|שייטל|פלאנקן|ריבס|אונטריב|כתף~|שפונדרה|שריר~|גולש|אצבעות אנטריקוט|אצבעות עוף|אצבעות דג|טחון בקר|בקר טחון|עוף טחון|טחון עוף|הודו טחון|טחון הודו|סטייק|נתחי|קובה|דג~|דגים|סלמון|אמנון|דניס|לברק|בורי|מושט|בקלה|הרינג|טילפיה|נסיכת הנילוס|שרימפס|קלמרי|פירות ים|לוקוס|ברמונדי|טרוטה|פורל|קרפיון|אנשובי")],
-[6,W("קפוא|קפואה|קפואים|קפואות|מוקפא|מוקפאת|מוקפאים|מוקפאות")],
-[2,W("מים~|מי עדן|נביעות|סודה~|קולה|קוקה|פפסי|ספרייט|פאנטה|שוופס|7אפ|סבן אפ|מיץ|מיצים|משקה|משקאות|נקטר~|תרכיז|רכז~|סירופ|פטל~|תה~|חליטה|חליטת|קפה|נס קפה|נסקפה|אספרסו|לוואצה|קפסולות|בירה|בירות|טובורג|גולדסטאר|קרלסברג|הייניקן|קורונה|יין~|יינות|קברנה|מרלו|שרדונה|סוביניון|סובניון|מוסקטו|למברוסקו|ריזלינג|גוורצטרמינר|שיראז|רוזה~|וודקה|ויסקי|וויסקי|ליקר|ערק~|טקילה|ג'ין~|רום~|קוניאק|ברנדי|שמפניה|קאווה|תירוש|פריגת|ספרינג|אייס~|גזוז|מונסטר|רד בול|רדבול|לימונענע|לימונדה|פיוז טי|מירינדה|סבנ אפ|קריסטל~")],
-[0,W("תפו\"א|תפוא~|תפוח אדמה|תפוחי אדמה|בננה|בננות|עגבני|מלפפו|בצל|שום~|תפוח|תפוחים|תפוז|תפוזים|לימון|לימונים|גזר|פלפל|גמבה|חסה|כרוב|כרובית|קישוא|חציל|אבוקדו|ענב|ענבים|אגס|אגסים|אפרסק|אפרסקים|נקטרינה|נקטרינות|שזיף|שזיפים|מנגו|אבטיח|מלון|תות|תותים|קלמנטינ|מנדרינ|אשכולית|פומלה|פומלית|פטרוזיליה|פטרוזליה|כוסברה|שמיר|נענע|סלק|צנון|צנונית|פטריות|פטריה|שמפיניון|ברוקולי|דלעת|בטטה|קולורבי|סלרי|רימון|רימונים|קיווי|אננס|מנגולד|תרד|עלי בייבי|רוקט|נבטים|שרי~|לוביה|ארטישוק|קייל|כרשה|בצלצל|ג'ינג'ר~|גינגר~|שורש|דובדבן|דובדבנים|אוכמניות|פיטאיה|פסיפלורה|ליצ'י|פפאיה|גויאבה|אפרסמון|תאנה|תאנים|משמש~|משמשים|פירות~|ירקות~|ירק~|תמר~|בזיליקום|בזיל~|רוקולה|כרישה|לוף~|טימין|רוזמרין|מרווה|עירית")],
-[7,W("קטשופ|מיונז|מיונית|חרדל|חזרת|טחינה|חומוס~|גרגרי חומוס|גרגירי חומוס|פול~|תירס|אפונה|מטבוחה|דבש|נוטלה|סחוג|ציזיקי|פסטו|חריסה|עמבה|חילבה|סויה~|חומץ")],
-[8,W("אורז|קמח|סוכר|מלח~|קוסקוס|בורגול|עדשים|גריסים|קורנפלור|עמילן|גרנולה|שיבולת|קוואקר|קווקר|סולת|קרוטונים|שמרים|ציפוי|קקאו|וניל|אצות|נורי|קינואה|כוסמת|דוחן|חיטה|שעורה|זרעי|צ'יה|פשתן|שומשום|ג'לי|ג'לטין|נמס~|פנקייק|פנה~|מקרוני|לזניה|פתיתי|דייסה|סוכרזית|ממתיק|סטיביה|קטניות|דפי אורז")],
-[12,W("כוס~|ספל~|ספלים|סכו\"ם|סכום~|מזלג|מזלגות|כפית|כפיות|כף~|כפות~|סיר~|סירים|מחבת|מחבתות|קומקום|מסננת|משטח חיתוך|קרש חיתוך|קרשי חיתוך|תרווד|קופסת אוכל|קופסאות|קנקן|רדיד|נייר אפיה|נייר אפייה|נייר כסף|ניילון נצמד|שקיות זיפר|שקיות הקפאה|שקיות סנדוויץ|גסטרונום|כותש|קולפן|פומפיה|מצקת|מרית|מערוך|מטרף|מפה~|מפות~|מפית|מפיות|קשים~|שיפודי|שיפודים|מנגל|נפנף|קיסמים|מלחייה|פורס~|מקלות אכילה|בקבוק~|בקבוקון|קופסה~|מיכל~|מכסים|מכסה~")],
-[10,W("שמפו|סבון|סבונים|משחת|קרם~|גילוח|צמר גפן|לחות~|מגבונים|מגבוני|טיפות~|משחה~|קולגייט|אורל בי|סנסודיין|ניוואה|דאב~|הד אנד שולדרס|רקסונה|ג'ונסון|בייבי~|לתינוק|לתינוקות|תינוקות")],
-];})();
-// products the name rules miss: guess from the maker
-const MRULES=[
-[5,/עוף טוב|עוף עוז|זוגלובק|טיב טירת צבי|מעדני מיקי|מחפוד|יחיעם|אדום אדום|שף הים|דגי |מאמא עוף|עוף ה|בקר |קצביה|אסאדו/],
-[0,/קטיף|ביכורי השקמה|תוצרת חקלאית|חקלאי|ירקות|פירות/],
-[3,/תנובה|מחלבות|מחלבת|שטראוס|יטבתה|גבינות|הגולן|טרה|יופלה|דנונה|משק צוריאל|גד /],
-[9,/סנו|רקיט|הנקל|זנלכל|פלסטו|כימיקלים|ניקיון/],
-[10,/קולגייט|פרוקטר|PROCTER|JOHNSON|BEIERSDORF|יוניליוור ישראל טיפוח|פישר|קימברלי/i],
-[8,/תבלין|תבלינים|סוגת|וילי פוד/],
-[2,/יקב|יקבי|החברה המרכזית|טמפו|קוקה|ג'פורה|פריגת|נביעות|מי עדן|בירה/],
-];
+// catalog by department, built like a supermarket: departments in walking order, shelves inside each department,
+// and on a shelf the products stand by company. The sorting rules live in depts.js (window.SCDEP).
+const SD=window.SCDEP||{D:[],OTHER:['שונות','🛒',['שונות']],of:()=>[-1,0],brand:()=>''};
+const DEPTS=SD.D.map(x=>[x[0],x[1]]),OTHER=[SD.OTHER[0],SD.OTHER[1]];
+const AISLES=k=>(SD.D[k]||SD.OTHER)[2];
+const DIMG=k=>'cat/dept-'+(k<DEPTS.length?k:'other')+'.webp';
 let DEPT=null;
-const TASTE=/(^|[^א-ת])(בטעם|בטעמי|טעם|בניחוח|ניחוח)(?![א-ת])/,FROZ=/(^|[^א-ת])(קפוא|קפואה|קפואים|קפואות|מוקפא|מוקפאת|מוקפאים|מוקפאות)(?![א-ת])/;
-// fruit names in a bottle are juices: "תפוזים 1.5 ל", "מנגו תפוח 1ל"
-const LIQ=/\d\s*(ל|ליטר|ליט|מל|מ"ל)(?![א-ת])/;
-function deptOfName(name,maker){
-  const n=String(name||'').replace(/[׳`’]/g,"'").replace(/[״“”]/g,'"').replace(/[.,()\[\]{}*+\/\\|!:;_–-]/g,' ');
-  for(const [k,re] of DRULES){if(!re.test(n))continue;
-    if((k===0||k===5)&&TASTE.test(n))continue; // "בטעם לימון" is a flavour, not a lemon
-    if(k===0&&LIQ.test(n))return 2;            // fruit in a bottle is juice
-    if((k===0||k===1||k===4)&&FROZ.test(n))return 6; // frozen mango, frozen chips, frozen burekas
-    return k}
-  const m=String(maker||'');if(m)for(const [k,re] of MRULES)if(re.test(m))return k;
-  return -1;
-}
-function deptOf(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const r=D.products[i];return d[i]=deptOfName(r[1],r[2])}
+// [department, shelf] of product i; department -1 = "שונות" (shown last), -2 = not shown in the catalog
+function deptAt(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const r=D.products[i];let v;try{v=SD.of(r[1],r[2])}catch(e){v=[-1,0]}return d[i]=v}
+function deptOf(i){const v=deptAt(i)[0];return v===-1?DEPTS.length:v}
+const BRAND={};function brandOf(i){if(BRAND[i]!==undefined)return BRAND[i];const r=D.products[i];return BRAND[i]=SD.brand(r[1],r[2])||''}
 // the cheapest exact price of one unit among the chains here (no averages)
 function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?(D.stats[i][2]??D.stats[i][1]):null;const v=D.prices[i].filter(c=>c&&c[2]!==0).map(unitPrice);return v.length?Math.min(...v):null}
 let CAT={dep:null,q:'',n:40};
@@ -1336,12 +1299,17 @@ function drawCatalog(){
   const d=$('dlg');const inList=new Set(st.list.map(x=>x.bc));
   if(CAT.dep==null){
     const cnt=new Array(DEPTS.length+1).fill(0);
-    for(let i=0;i<D.products.length;i++){if(carried(i)<1||!pass(prod(i)))continue;const k=deptOf(i);cnt[k<0?DEPTS.length:k]++}
+    for(let i=0;i<D.products.length;i++){if(carried(i)<1||!pass(prod(i)))continue;const k=deptOf(i);if(k>=0)cnt[k]++}
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><h3 id="cath">קטלוג לפי מחלקות</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי בכל הקטלוג" value="${esc(CAT.q)}">
-      <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}">${CATIMG[k]?`<img src="cat/${CATIMG[k]}.jpg" alt="" loading="lazy">`:`<b>${x[1]}</b>`}${esc(x[0])}<br><small>${cnt[k]} מוצרים</small></button>`:'').join('')}</div></div>`;
+      <div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}"><img src="${DIMG(k)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${x[1]}</b>'"><span class="dn">${esc(x[0])}</span><small>${cnt[k]===1?'מוצר אחד':cnt[k]+' מוצרים'}</small></button>`:'').join('')}</div></div>`;
   }else{
-    const all_=CAT.dep==='all';const hits=[];const inDep=i=>{if(all_)return true;const k=deptOf(i);return (k<0?DEPTS.length:k)===CAT.dep};
+    const all_=CAT.dep==='all';const hits=[];
+    // shelves of this department (with how many products each), and the one picked (CAT.aisle)
+    const ac=all_?null:new Array(AISLES(CAT.dep).length).fill(0);
+    if(ac)for(let i=0;i<D.products.length;i++){if(deptOf(i)!==CAT.dep||!carried(i)||!pass(prod(i)))continue;ac[deptAt(i)[1]]++}
+    if(ac&&CAT.aisle!=null&&!ac[CAT.aisle])CAT.aisle=null;
+    const inDep=i=>{if(all_)return deptOf(i)>=0;if(deptOf(i)!==CAT.dep)return false;return CAT.aisle==null||deptAt(i)[1]===CAT.aisle};
     const R=CAT.q?SRCH.find(CAT.q,i=>inDep(i)&&!!carried(i)&&pass(prod(i))):null;const words=R?R.words:[];const fixNote=R?SRCH.note(R):'';
     if(R)R.hits.forEach(h=>hits.push([carried(h.i)*100-D.products[h.i][1].length/10-h.lv*1000,h.i]));
     else for(let i=0;i<D.products.length;i++){if(!inDep(i))continue;const p=prod(i);if(!pass(p)||!carried(i))continue;hits.push([carried(i)*100-D.products[i][1].length/10,i])}
@@ -1356,19 +1324,32 @@ function drawCatalog(){
       const near=hits.filter(h=>h[2]<=k);
       if(near.length&&near.length<hits.length){more=hits.length-near.length;hits.length=0;hits.push(...near)}}
     const cheap=(CAT.sort||'rel')==='cheap';const pr=new Map();hits.forEach(h=>pr.set(h[1],avgPrice(h[1])));
-    hits.sort(cheap?(a,b)=>{const x=pr.get(a[1]),y=pr.get(b[1]);return x==null?(y==null?b[0]-a[0]:1):y==null?-1:x-y||b[0]-a[0]}:(a,b)=>b[0]-a[0]);
+    // "לפי מדפים": like walking the aisle, shelf after shelf, and on every shelf company after company
+    const shelf=!cheap&&!all_&&!CAT.q,cmpHe=new Intl.Collator('he').compare;
+    // on a shelf the big companies stand first (most products here), like the main brands in a store
+    const bn=new Map();if(shelf)hits.forEach(h=>{const k=deptAt(h[1])[1]+brandOf(h[1]);bn.set(k,(bn.get(k)||0)+1)});
+    hits.sort(cheap?(a,b)=>{const x=pr.get(a[1]),y=pr.get(b[1]);return x==null?(y==null?b[0]-a[0]:1):y==null?-1:x-y||b[0]-a[0]}
+      :shelf?(a,b)=>{const x=deptAt(a[1])[1],y=deptAt(b[1])[1];if(x!==y)return x-y;const p=brandOf(a[1]),q=brandOf(b[1]);
+        if(p!==q)return !p?1:!q?-1:(bn.get(x+p)>bn.get(y+q)?-1:bn.get(x+p)<bn.get(y+q)?1:cmpHe(p,q));return b[0]-a[0]||cmpHe(D.products[a[1]][1],D.products[b[1]][1])}  // then what most chains carry
+      :(a,b)=>b[0]-a[0]);
     const show=hits.slice(0,CAT.n);const lo=hits.length>1&&pr.get(hits[0][1])!=null?Math.min(...hits.map(h=>pr.get(h[1])).filter(x=>x!=null)):null;
     const title=CAT.src==='search'&&CAT.q?'חיפוש: '+CAT.q:all_?'כל הקטלוג':[...DEPTS,OTHER][CAT.dep][0];
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><button type="button" data-cat="b" aria-label="חזרה למחלקות">→ מחלקות</button><h3 id="cath">${esc(title)}</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
       ${fixNote?`<div class="acfix">🔎 ${fixNote}</div>`:''}
-      ${hits.length>1?`<div class="srt" role="group" aria-label="סדר התוצאות"><button type="button" data-cat="sc" class="${cheap?'on':''}" aria-pressed="${cheap}">💰 הכי זול קודם</button><button type="button" data-cat="sr" class="${cheap?'':'on'}" aria-pressed="${!cheap}">הכי מתאים</button></div>`:''}
-      <ul class="catl">${show.map(([,i])=>{const p=prod(i),a=pr.get(i),on=inList.has(p.bc),isLo=lo!=null&&a===lo;return `<li${isLo?' class="lo"':''}>${pim(p.bc)}<span class="nm">${isLo?'<span class="lob">הכי זול</span><br>':''}${esc(p.n)}<span class="sub">${meta(p)}</span>${ksub(p)}${dealSlot(p)}</span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
+      ${ac&&!CAT.q&&ac.filter(Boolean).length>1?`<div class="aisles" role="group" aria-label="מדפים"><button type="button" data-cat="aall" class="${CAT.aisle==null?'on':''}">הכל</button>${AISLES(CAT.dep).map((a,k)=>ac[k]?`<button type="button" data-cat="a${k}" class="${CAT.aisle===k?'on':''}">${esc(a)} <small>${ac[k]}</small></button>`:'').join('')}</div>`:''}
+      ${hits.length>1?`<div class="srt" role="group" aria-label="סדר התוצאות"><button type="button" data-cat="sc" class="${cheap?'on':''}" aria-pressed="${cheap}">💰 הכי זול קודם</button><button type="button" data-cat="sr" class="${cheap?'':'on'}" aria-pressed="${!cheap}">${!all_&&!CAT.q?'🛒 לפי מדפים':'הכי מתאים'}</button></div>`:''}
+      <ul class="catl">${show.map(([,i],x)=>{let hd='';
+        if(shelf){const a=deptAt(i)[1],b=brandOf(i),pa=x?deptAt(show[x-1][1])[1]:-1,pb=x?brandOf(show[x-1][1]):null;
+          if(a!==pa&&CAT.aisle==null)hd+=`<li class="aisle">${esc(AISLES(CAT.dep)[a]||'')}</li>`;
+          if(a!==pa||b!==pb)hd+=`<li class="brnd">${esc(b||'חברות נוספות')}</li>`}
+        return hd+(()=>{const p=prod(i),a=pr.get(i),on=inList.has(p.bc),isLo=lo!=null&&a===lo;return `<li${isLo?' class="lo"':''}>${pim(p.bc)}<span class="nm">${isLo?'<span class="lob">הכי זול</span><br>':''}${esc(p.n)}<span class="sub">${meta(p)}</span>${ksub(p)}${dealSlot(p)}</span><span class="avg">${a!=null?nis(a):'—'}<small>הכי זול מתוך ${carried(i)} רשתות</small></span>${qctl(p)}</li>`})()}).join('')||'<li class="csub">לא נמצאו מוצרים</li>'}</ul>
       ${hits.length>show.length?`<button type="button" class="catmore" data-cat="m">עוד מוצרים (${hits.length-show.length})</button>`:''}
       ${more?`<button type="button" class="catmore" data-cat="w">עוד ${more} מוצרים שהמילה מופיעה בהם</button>`:''}</div>`;
   }
   fillDeals(d);
+  const ao=d.querySelector('.aisles .on');if(ao&&ao.scrollIntoView)ao.scrollIntoView({block:'nearest',inline:'center'});
   const q=$('catq');let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.q=q.value.trim();CAT.n=40;CAT.wide=false;if(CAT.dep==null&&CAT.q)CAT.dep='all';else if(CAT.dep==='all'&&!CAT.q)CAT.dep=null;drawCatalog();const n=$('catq');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
 }
 $('catbtn').onclick=openCatalog;
@@ -1376,7 +1357,9 @@ $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.catc'))return
   if(e.target===$('dlg')){$('dlg').hidden=true;return}
   const t=e.target.closest('[data-cat],[data-catadd]');if(!t)return;e.stopPropagation();
   if(t.dataset.catadd){const n=st.list.length;addItem(t.dataset.catadd);if(st.list.length>=n&&st.list.some(x=>x.bc===t.dataset.catadd)){t.classList.add('on');t.textContent='✓'}return}
-  const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.q='';CAT.src=null;drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else if(c==='w'){CAT.wide=true;drawCatalog()}else if(c==='sc'||c==='sr'){CAT.sort=st.srt=c==='sc'?'cheap':'rel';CAT.n=40;save();drawCatalog()}else{CAT.dep=+c;CAT.q='';CAT.n=40;drawCatalog()}});
+  const c=t.dataset.cat;if(c==='x')$('dlg').hidden=true;else if(c==='b'){CAT.dep=null;CAT.aisle=null;CAT.q='';CAT.src=null;drawCatalog()}else if(c==='m'){CAT.n+=40;drawCatalog()}else if(c==='w'){CAT.wide=true;drawCatalog()}else if(c==='sc'||c==='sr'){CAT.sort=st.srt=c==='sc'?'cheap':'rel';CAT.n=40;save();drawCatalog()}
+  else if(c==='aall'||/^a\d+$/.test(c)){CAT.aisle=c==='aall'?null:+c.slice(1);CAT.n=40;drawCatalog();const l=$('dlg').querySelector('.catl');if(l)l.scrollTop=0}
+  else{CAT.dep=+c;CAT.aisle=null;CAT.q='';CAT.n=40;drawCatalog()}});
 $('reset').onclick=async()=>{if(window.scNeedLogin&&scNeedLogin())return;await READY;if(D._split)await loadCat(D);st.list=defaultList();all()};
 
 // ---- barcode scan (editing-room request): the exact price of one product in every chain ----
