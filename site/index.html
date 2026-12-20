@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797810000">
+<meta name="smartcart-build" content="1797820000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -782,6 +782,11 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxsw.on{background:linear-gradient(90deg,#1d5fd1,#0a8f55)}.sxsw.on i{right:21px}
 .sxcard{position:relative;overflow:hidden;border-radius:var(--r-card,16px);padding:12px 14px 10px;background:var(--card);border:1.5px solid color-mix(in srgb,var(--green) 35%,transparent);box-shadow:var(--sh1)}
 .sxcard::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#1d5fd1,#0a8f55)}
+.sxq{margin:12px 0 8px;font-weight:700;font-size:15px}
+.sxbys{display:flex;gap:8px;margin:10px 0 2px}
+.sxby{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.sxby.on{background:linear-gradient(135deg,#0a8f55,#1d5fd1);color:#fff;border-color:transparent}
+.sxbys.big .sxby{min-height:52px;font-size:16px;border-radius:14px}.sxbys.big .sxby span{font-size:22px}
 .sxmsg{margin:10px 0 4px;font-size:14px;color:var(--mut)}
 .sxsave{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,#0a8f55 13%,transparent),color-mix(in srgb,#1d5fd1 11%,transparent));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .sxsave b{font-size:20px;color:var(--green);font-weight:800}.sxsave span{font-size:13.5px;color:var(--ink)}
@@ -1804,12 +1809,16 @@ function renderCmp(){
 // different chains that are a short walk from each other, buys each product where it is cheapest among them,
 // fills in products that one store doesn't sell, shows the saving and one list per store, plus a walking route.
 // The location stays on this phone only (localStorage sc-split-me), it is not synced to the account.
-const SX_WALK=0.6,SX_NEAR=8,SX_MAXN=3;// stores at most 600 m apart, the group at most 8 km from the user, up to 3 stores
+const SX_MAXN=3;// up to 3 stores
+// 20.12 Avi: on turning it on, ask on foot or by car (by car = farther branches); suggest a split only for a significant saving on the basket
+// gap = most km between stores, near = most km from the user, worth it from max(min NIS, pct of the basket) + extra NIS for each store past 2
+const SXM={walk:{gap:0.6,near:8,min:15,pct:.03,extra:5,kmh:4.8,road:1.25,ic:'🚶',tm:'walking',nm:'ברגל'},car:{gap:4,near:15,min:30,pct:.04,extra:10,kmh:30,road:1.35,ic:'🚗',tm:'driving',nm:'ברכב'}};
+const sxM=()=>SXM[st.splitBy]||SXM.walk;
 let SX={busy:false,msg:'',open:{}};
 const sxMe=()=>{try{const m=JSON.parse(localStorage.getItem('sc-split-me')||'null');return m&&m.lat!=null?m:null}catch(e){return null}};
 // products already taken (ticked in the store lists), on this phone only
 const sxGot=()=>{try{return new Set(JSON.parse(localStorage.getItem('sc-split-got')||'[]'))}catch(e){return new Set()}};
-const sxWalkMin=k=>Math.max(1,Math.round(k*1.25/4.8*60));// straight line x1.25 for streets, 4.8 km/h
+const sxWalkMin=k=>{const m=sxM();return Math.max(1,Math.round(k*m.road/m.kmh*60))};// straight line x road factor, walking 4.8 / city driving 30 km/h
 async function sxLocate(){
   if(!navigator.geolocation){SX.msg='המכשיר לא מאפשר זיהוי מיקום, ולכן אי אפשר לבנות מסלול.';renderSplit();return}
   SX.busy=true;SX.msg='מחפש את המיקום שלך…';renderSplit();
@@ -1818,9 +1827,10 @@ async function sxLocate(){
   catch(err){SX.msg=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות הטלפון ולנסות שוב.':'לא הצלחתי למצוא את המיקום. כדאי לבדוק שה-GPS דלוק ולנסות שוב.'}
   SX.busy=false;await loadBranches();renderSplit();
 }
-function sxToggle(on){st.split=!!on;save();SX.open={};scLog('split',{on:st.split});if(on)sxLocate();else{SX.msg='';renderSplit()}}
+function sxToggle(on){st.split=!!on;delete st.splitBy;save();SX.open={};SX.msg='';scLog('split',{on:st.split});renderSplit()}
+function sxBy(by){const first=!st.splitBy;st.splitBy=by;save();SX.open={};scLog('split-by',{by});if(first||!sxMe())sxLocate();else renderSplit()}
 // the best plan: a group of stores within walking distance of each other, near the user
-function splitPlan(me){
+function splitPlan(me){const M=sxM();
   const L=st.list.map(x=>({x,p:P(x)})).filter(o=>pass(o.p));if(!L.length||!BR||!BR.length)return null;
   const pt=['',me.lat,me.lon];
   // cost of each product (its quantity) in each chain, null = not sold / out of stock
@@ -1840,28 +1850,31 @@ function splitPlan(me){
     const rest=S.map((s,j)=>({...s,items:items[j],sum:sums[j]}));const route=[];let cur=null;
     while(rest.length){let bi=0,bd=1e9;rest.forEach((s,j)=>{const k=cur?d2(cur,s):s.k;if(k<bd){bd=k;bi=j}});const s=rest.splice(bi,1)[0];s.leg=bd;route.push(s);cur=s}
     const walk=route.slice(1).reduce((a,s)=>a+s.leg,0);
-    const score=(L.length-covered)*1000+tot+route[0].k*1.0+walk*3+(S.length-1)*5;
+    const M=sxM(),car=M===SXM.car;const score=(L.length-covered)*1000+tot+route[0].k*(car?0.5:1)+walk*(car?1:3)+(S.length-1)*M.extra;
     if(!best||score<best.score)best={route,tot,covered,miss,walk,score,L,C};
   };
-  BS.forEach(arr=>arr.forEach(a=>{if(a.k>SX_NEAR)return;
+  BS.forEach(arr=>arr.forEach(a=>{if(a.k>M.near)return;
     // the nearest branch of every other chain within a short walk of this one
-    const nb=BS.map((arr2,ci)=>{if(ci===a.ci)return null;let m=null,md=1e9;arr2.forEach(x=>{if(x.b===a.b)return;const k=d2(a,x);if(k<md){md=k;m=x}});return m&&md<=SX_WALK?m:null}).filter(Boolean);
-    nb.forEach((x,i)=>{evalSet([a,x]);if(SX_MAXN>2)nb.slice(i+1).forEach(y=>{if(d2(x,y)<=SX_WALK)evalSet([a,x,y])})});
+    const nb=BS.map((arr2,ci)=>{if(ci===a.ci)return null;let m=null,md=1e9;arr2.forEach(x=>{if(x.b===a.b)return;const k=d2(a,x);if(k<md){md=k;m=x}});return m&&md<=M.gap?m:null}).filter(Boolean);
+    nb.forEach((x,i)=>{evalSet([a,x]);if(SX_MAXN>2)nb.slice(i+1).forEach(y=>{if(d2(x,y)<=M.gap)evalSet([a,x,y])})});
   }));
   return best;
 }
 function sxMapUrl(me,route){const ll=s=>s.b.lat+','+s.b.lon;const last=route[route.length-1];
-  return 'https://www.google.com/maps/dir/?api=1&origin='+me.lat+','+me.lon+'&destination='+ll(last)+(route.length>1?'&waypoints='+route.slice(0,-1).map(ll).join('%7C'):'')+'&travelmode=walking'}
+  return 'https://www.google.com/maps/dir/?api=1&origin='+me.lat+','+me.lon+'&destination='+ll(last)+(route.length>1?'&waypoints='+route.slice(0,-1).map(ll).join('%7C'):'')+'&travelmode='+sxM().tm}
 const sxStoreTxt=s=>{const n=s.b.n&&!String(s.b.n).includes(chShort(D.chains[s.ci].name))?chShort(D.chains[s.ci].name)+' '+s.b.n:(s.b.n||D.chains[s.ci].name);return n};
 function sxListText(s){return '🛒 '+sxStoreTxt(s)+'\n'+s.items.map(y=>'• '+y.o.p.n+' – '+qtxt(y.o.p,y.o.x.q)).join('\n')+'\nסה"כ בערך '+nis(s.sum)}
 function renderSplit(){
   const el=$('split');if(!el)return;
   if(!D||st.mode==='online'||!Array.isArray(st.list)||!st.list.length){el.innerHTML='';return}
   const sw=on=>`<span class="sxsw${on?' on':''}" aria-hidden="true"><i></i></span>`;
-  if(!st.split){el.innerHTML=`<button type="button" class="sxoff" id="sxOn" aria-pressed="false"><span class="sxic" aria-hidden="true">🚶</span><span class="sxt"><b>פיצול הקנייה בין חנויות קרובות</b><small>זול יותר, בחנויות שבמרחק הליכה</small></span>${sw(false)}</button>`;
+  if(!st.split){el.innerHTML=`<button type="button" class="sxoff" id="sxOn" aria-pressed="false"><span class="sxic" aria-hidden="true">🚶</span><span class="sxt"><b>פיצול הקנייה בין חנויות קרובות</b><small>זול יותר, רק כשהחיסכון משמעותי</small></span>${sw(false)}</button>`;
     $('sxOn').onclick=()=>sxToggle(true);return}
-  const head=`<button type="button" class="sxhead" id="sxOff" aria-pressed="true"><span class="sxic" aria-hidden="true">🚶</span><span class="sxt"><b>קנייה מפוצלת בחנויות קרובות</b></span>${sw(true)}</button>`;
-  const me=sxMe();let body='';
+  const head=`<button type="button" class="sxhead" id="sxOff" aria-pressed="true"><span class="sxic" aria-hidden="true">${st.splitBy==='car'?'🚗':'🚶'}</span><span class="sxt"><b>קנייה מפוצלת בחנויות קרובות</b></span>${sw(true)}</button>`;
+  const me=sxMe();let body='';const M=sxM();
+  const byBtns=cur=>['walk','car'].map(k=>`<button type="button" class="sxby${cur===k?' on':''}" data-sxby="${k}" aria-pressed="${cur===k}"><span aria-hidden="true">${SXM[k].ic}</span>${SXM[k].nm}</button>`).join('');
+  if(!st.splitBy){el.innerHTML=`<section class="sxcard on">${head}<p class="sxq">איך תעברו בין החנויות?</p><div class="sxbys big">${byBtns('')}</div><p class="sxmsg">ברגל: חנויות עד 600 מ' זו מזו. ברכב: גם סניפים רחוקים יותר, עד ${SXM.car.gap} ק"מ זה מזה.</p></section>`;$('sxOff').onclick=()=>sxToggle(false);el.querySelectorAll('[data-sxby]').forEach(b=>b.onclick=()=>sxBy(b.dataset.sxby));return}
+  const bys=`<div class="sxbys" role="group" aria-label="איך עוברים בין החנויות">${byBtns(st.splitBy)}</div>`;
   if(me&&!BR){el.innerHTML=`<section class="sxcard on">${head}<p class="sxmsg">מחפש חנויות קרובות…</p></section>`;$('sxOff').onclick=()=>sxToggle(false);loadBranches().then(renderSplit);return}
   if(SX.busy||SX.msg||!me){body=`<p class="sxmsg" data-sxm>${esc(SX.msg||'צריך את המיקום שלך כדי למצוא חנויות קרובות.')}</p>${SX.busy?'':`<button type="button" class="btn sxgo" data-sxloc>📍 מצא את המיקום שלי</button>`}`}
   else{
@@ -1869,27 +1882,28 @@ function renderSplit(){
     const R=compute(),full=R.filter(r=>!r.gone),base=full[0]||R[0];
     const age=Date.now()-(me.t||0),ageTxt=age<6e4?'עכשיו':age<36e5?'לפני '+Math.round(age/6e4)+' דק\'':age<864e5?'לפני '+Math.round(age/36e5)+' שעות':'לפני '+Math.round(age/864e5)+' ימים';
     const loc=`<div class="sxloc">📍 לפי המיקום שלך (${ageTxt}) · <button type="button" class="link" data-sxloc>עדכון מיקום</button></div>`;
-    if(!plan){body=`<p class="sxmsg">לא מצאתי לידך (עד ${SX_NEAR} ק"מ) חנויות של רשתות שונות במרחק הליכה זו מזו. כדאי לקנות הכל ב${esc(base?base.c.name:'רשת הזולה')}.</p>${loc}`}
+    if(!plan){body=`<p class="sxmsg">לא מצאתי לידך (עד ${M.near} ק"מ) חנויות של רשתות שונות ${st.splitBy==='car'?'קרובות':'במרחק הליכה'} זו מזו. כדאי לקנות הכל ב${esc(base?base.c.name:'רשת הזולה')}.</p>${loc}`}
     else{
       // saving: only on the products the cheapest single store also has, so the numbers are fair
       const bi=base?base.ci:-1;let same=0,planSame=0;plan.route.forEach(s=>s.items.forEach(y=>{const i=plan.L.indexOf(y.o),bv=bi>=0?plan.C[i][bi]:null;if(bv!=null){same+=bv;planSame+=y.v}}));
       const saving=Math.round((same-planSame)*10)/10,filled=base?plan.covered-(plan.L.length-base.gone):0;
-      const worth=saving>=Math.max(5,3*(plan.route.length-1))||filled>0;// 20.12 Avi: only when it is really worth it
+      const need=Math.ceil(Math.max(M.min,M.pct*same)+M.extra*(plan.route.length-2));const worth=saving>=need||filled>0;// 20.12 Avi: only a significant saving on the basket, not a few shekels
       const sumTxt=worth?`<div class="sxsave"><b>${saving>=0.1?'חוסכים '+nis(saving):'משלים את הסל'}</b>${saving>=0.1?`<span>לעומת הכל ב${esc(base.c.name)}</span>`:''}${filled>0?`<span class="sxfill">+ משלים ${filled===1?'מוצר אחד':filled+' מוצרים'} שחסר${filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
-        :`<p class="sxmsg">בחנויות הקרובות לידך הפיצול לא משתלם (חוסך רק ${nis(Math.max(0,saving))}). עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
-      const stops=`<ol class="sxroute"><li class="sxme"><i>📍</i><span>את/ה כאן</span><small>${kmTxt(plan.route[0].k)}</small></li>${plan.route.map((s,j)=>`<li><i style="background:${D.chains[s.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s))}</span><small>${j?'🚶 '+kmTxt(s.leg)+' · '+sxWalkMin(s.leg)+' דק\'':''}</small></li>`).join('')}</ol>`;
+        :`<p class="sxmsg">הפיצול ${M.nm} חוסך רק ${nis(Math.max(0,saving))}, פחות מ-${nis(need)}, ולכן לא משתלם. עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
+      const stops=`<ol class="sxroute"><li class="sxme"><i>📍</i><span>את/ה כאן</span><small>${kmTxt(plan.route[0].k)}</small></li>${plan.route.map((s,j)=>`<li><i style="background:${D.chains[s.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s))}</span><small>${j?M.ic+' '+kmTxt(s.leg)+' · '+sxWalkMin(s.leg)+' דק\'':''}</small></li>`).join('')}</ol>`;
       const got=sxGot();const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${(n=>n?`<em class="${n===s.items.length?'all':''}">✓ ${n}/${s.items.length}</em>`:s.items.length+' מוצרים')(s.items.filter(y=>got.has(y.o.p.bc)).length)}<b>${nis(s.sum)}</b></span></summary>
         <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
         <div class="sxact">${navBtns(c,s.b)}<button type="button" class="link" data-sxcopy="${j}">שליחת הרשימה</button></div></details>`}).join('');
       const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
-      const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · הליכה בין החנויות ${kmTxt(plan.walk)}</div>${stops}
-        <a class="btn sxgo" href="${esc(sxMapUrl(me,plan.route))}" target="_blank" rel="noopener">🗺️ מסלול הליכה במפות</a>${lists}${miss}
+      const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${st.splitBy==='car'?'נסיעה':'הליכה'} בין החנויות ${kmTxt(plan.walk)}</div>${stops}
+        <a class="btn sxgo" href="${esc(sxMapUrl(me,plan.route))}" target="_blank" rel="noopener">🗺️ ${st.splitBy==='car'?'מסלול נסיעה':'מסלול הליכה'} במפות</a>${lists}${miss}
         <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.</p>`;
       body=sumTxt+(worth?det:'')+loc;
       el._plan=plan;
     }
   }
-  el.innerHTML=`<section class="sxcard on" aria-label="קנייה מפוצלת">${head}${body}</section>`;
+  el.innerHTML=`<section class="sxcard on" aria-label="קנייה מפוצלת">${head}${bys}${body}</section>`;
+  el.querySelectorAll('[data-sxby]').forEach(b=>b.onclick=()=>sxBy(b.dataset.sxby));
   $('sxOff').onclick=()=>sxToggle(false);
   el.querySelectorAll('[data-sxloc]').forEach(b=>b.onclick=sxLocate);
   el.querySelectorAll('details[data-sxj]').forEach(d=>d.ontoggle=()=>{SX.open[d.dataset.sxj]=d.open});
