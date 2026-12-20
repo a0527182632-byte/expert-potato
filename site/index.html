@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797911000">
+<meta name="smartcart-build" content="1797920000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -739,6 +739,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 <main id="main" data-tab="list">
   <section class="panel" id="lst">
     <h2>הרשימה שלי <span id="cnt"></span></h2>
+    <button type="button" class="lsback" data-lshome="1"><span aria-hidden="true">→</span> כל הרשימות</button>
     <div class="lsbar" id="lsbar" role="tablist" aria-label="הרשימות שלי"></div>
     <div class="lsinfo" id="lsinfo"></div>
     <form class="add" id="addf" autocomplete="off">
@@ -747,6 +748,8 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
       <div class="ac" id="ac" hidden></div>
     </form>
     <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
+    <div class="lshome" id="lshome"></div>
+    <svg class="lsbg" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="url(#sclogo)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="url(#sclogo)"/><circle cx="84" cy="88" r="6.5" fill="url(#sclogo)"/></svg>
     <ul class="items" id="items"></ul>
     <div class="listfoot"><span id="kinfo"></span><button class="link" id="reset" type="button">איפוס לרשימה הבסיסית</button></div>
   </section>
@@ -754,6 +757,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
   <section class="panel" id="cmp">
     <button type="button" class="tabback" id="cmpBack"><span aria-hidden="true">→</span><span>חזרה לרשימה</span></button>
     <h2>השוואת מחירים <span id="upd"></span></h2>
+    <div class="lscmpn" id="lscmpn"></div>
     <div class="mode" role="group" aria-label="סוג קנייה">
       <button id="m-store" aria-pressed="true">קנייה בסניף</button>
       <button id="m-online" aria-pressed="false">הזמנה אונליין</button>
@@ -1056,6 +1060,7 @@ function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
   return x?`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" data-sq="${esc(p.bc)}" data-d="-1" aria-label="הפחת ${esc(p.n)}">−</button><span>${qtxt(p,x.q)}</span><button type="button" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוסף ${esc(p.n)}">+</button></span>`
     :`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" class="qadd" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוספה לרשימה: ${esc(p.n)}">+</button></span>`}
 function stepItem(bc,d){if(window.scNeedLogin&&scNeedLogin())return;const p=prod(BC[bc]);const step=p.kg?.5:1;const i=st.list.findIndex(x=>x.bc===bc);
+  if(d>0&&window.LSTS&&LSTS.home()){LSTS.pick(bc,()=>stepItem(bc,d));return}
   if(d>0&&window.LSTS&&LSTS.noAdd(bc))return;
   if(i<0){if(d>0)st.list.push({...remember(p),q:p.kg?1:1})}
   else{const q=Math.round((st.list[i].q+step*d)*10)/10;if(q<step*0.99)st.list.splice(i,1);else st.list[i].q=q}
@@ -1260,7 +1265,7 @@ function renderList(){
   fillDeals($('items'));
   if(window.LSTS)LSTS.after();
 }
-function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;if(window.LSTS&&LSTS.noAdd(bc))return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
+function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;if(window.LSTS&&LSTS.home()){LSTS.pick(bc,()=>addItem(bc));return}if(window.LSTS&&LSTS.noAdd(bc))return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
 // free search that forgives spelling mistakes, shared by the suggestions under the box and the full results page.
 // Words can come in any order and can be cut short. When few products have every word exactly, a word is also matched
@@ -1631,7 +1636,8 @@ $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))retur
   else if(a==='again')openScan();
   else if((a==='loc'||a==='chain')&&SCODE){st.scanBy=a;save();scanLookup(SCODE)}
   else if(a==='add'&&SCAN){if(window.scNeedLogin&&scNeedLogin())return;const p=SCAN;
-    if(!st.list.some(x=>x.bc===p.bc)){if(window.LSTS&&LSTS.noAdd(p.bc))return;if(BC[p.bc]!=null)addItem(p.bc);else{st.list.push({...remember(p),q:1});all()}}
+    const doAdd=()=>{if(!st.list.some(x=>x.bc===p.bc)){if(window.LSTS&&LSTS.noAdd(p.bc))return;if(BC[p.bc]!=null)addItem(p.bc);else{st.list.push({...remember(p),q:1});all()}}};
+    if(window.LSTS&&LSTS.home())LSTS.pick(p.bc,doAdd);else doAdd();
     t.disabled=true;t.textContent='✓ נוסף לרשימה'}});
 
 // comparison
@@ -2185,6 +2191,8 @@ window.LSTS=(()=>{
     if(!st.lists.some(e=>e.id===st.cur))st.cur=st.lists[0].id;
   }
   const cur=()=>{init();return st.lists.find(e=>e.id===st.cur)};
+  // 20.12 the app opens on a home screen with every list; a product added there asks which list it goes to
+  let HOME=true,BYPASS=false;const home=()=>HOME&&!BYPASS;
   const locked=()=>{const e=cur();return !!(e&&e.fix&&e.lock)};
   // bring every fixed list whose time has come back to its saved products
   function due(){let changed=false;const now=Date.now();
@@ -2199,22 +2207,35 @@ window.LSTS=(()=>{
   function go(id){sync();st.cur=id;const e=cur();if(!Array.isArray(e.list))e.list=[];st.list=e.list;due();
     if(typeof D!=='undefined'&&D&&D._split&&st.list.length&&typeof need==='function')need(D,st.list.map(x=>x.bc)).then(()=>all()).catch(()=>{});all()}
   const fmt=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
+  const nm=x=>{try{return P(x).n||x.n}catch(e){return x.n||x.bc}};
+  const CART='<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/>';
+  const LOGO='<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="url(#sclogo)"/>'+CART+'</svg>';
+  function homeHtml(){return st.lists.map(e=>{const L=Array.isArray(e.list)?e.list:[];const n=L.length;
+      let sub=e.fix?(e.lock?`מתאפסת ${PER[e.per]||''} · איפוס הבא ${fmt(next(e,e.start))}`:'בבנייה: הוסיפו מוצרים ושמרו'):'חד-פעמית';
+      let bar='';if(e.fix&&e.lock&&(e.items||[]).length){const T=e.items.length,g=T-e.items.filter(t=>L.some(x=>x.bc===t.bc)).length;bar=`<span class="pg"><i style="width:${Math.round(g/T*100)}%"></i></span><span class="pgt">לקחתם ${g} מתוך ${T}</span>`}
+      const pv=L.slice(0,3).map(nm).join(' · ')+(n>3?' …':'');
+      return `<button type="button" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?'<i>🔁</i>':''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></button>`}).join('')
+      +'<button type="button" class="lscard new" data-lsnew="1"><span class="ic" aria-hidden="true">＋</span><span class="tx"><b>רשימה חדשה</b><small>חד-פעמית או קבועה, עם כותרת</small></span></button>'}
   function draw(){init();const bar=document.getElementById('lsbar'),inf=document.getElementById('lsinfo');if(!bar)return;
+    const lst=document.getElementById('lst');lst.classList.toggle('lshome',HOME);document.body.classList.toggle('sc-lshome',HOME);const hm=document.getElementById('lshome');
+    const cn=document.getElementById('lscmpn');if(cn)cn.innerHTML=`מחירים לרשימה <b>${esc(cur().t)}</b> · ${(st.list||[]).length} מוצרים <button type="button" data-lshome="1">החלפת רשימה</button>`;
+    if(HOME){hm.innerHTML=homeHtml();const h2=document.querySelector('#lst > h2');if(h2&&h2.firstChild&&h2.firstChild.nodeType===3)h2.firstChild.nodeValue='הרשימות שלי ';return}
     bar.innerHTML=st.lists.map(e=>`<button type="button" data-ls="${esc(e.id)}" class="${e.id===st.cur?'on':''}">${esc(e.t)}${e.fix?'<span class="lk">🔁</span>':''}</button>`).join('')+'<button type="button" class="new" data-lsnew="1">＋ רשימה חדשה</button>';
     const e=cur();let h='';
     if(!e.fix)h=`<span class="tg">חד-פעמית</span>`;
     else if(!e.lock)h=`<span class="tg ed">רשימה קבועה בבנייה</span><span>הוסיפו את המוצרים הקבועים ואז</span><button type="button" class="go" data-lsdo="lock">שמירת הרשימה הקבועה</button>`;
-    else h=`<span class="tg fx">🔁 קבועה · מתאפסת ${PER[e.per]||''}</span><span>איפוס הבא: ${fmt(next(e,e.start))}</span><button type="button" data-lsdo="unlock">שינוי המוצרים</button><button type="button" data-lsdo="now">איפוס עכשיו</button>`;
+    else h=`<span class="tg fx">🔁 רשימה קבועה · מתאפסת ${PER[e.per]||''}</span><span>איפוס הבא: ${fmt(next(e,e.start))}</span><button type="button" data-lsdo="unlock">שינוי המוצרים</button><button type="button" data-lsdo="now">איפוס עכשיו</button>`;
     inf.innerHTML=h+`<button type="button" data-lsdo="edit">הגדרות הרשימה</button>`;
     if(e.fix&&e.lock){const got=(e.items||[]).filter(t=>!(st.list||[]).some(x=>x.bc===t.bc));
       if(got.length)inf.insertAdjacentHTML('beforeend',`<div class="lsgot"><b>✓ לקחתם (${got.length}):</b> ${got.map(t=>{let n=t.n;try{n=P(t).n}catch(x){}return `<span>${esc(n||t.bc)} <button type="button" data-lsback="${esc(t.bc)}" aria-label="להחזיר לרשימה">↩︎</button></span>`}).join('')}<small>יחזרו לרשימה באיפוס הבא</small></div>`)}
     const h2=document.querySelector('#lst > h2');if(h2&&h2.firstChild&&h2.firstChild.nodeType===3)h2.firstChild.nodeValue=e.t+' ';
+    hm.innerHTML='';
     const rs=document.getElementById('reset');if(rs)rs.hidden=!!e.fix}
   // new list / list settings
-  function form(e){const d=document.getElementById('lsdlg');const isNew=!e;const f={t:e?e.t:'',fix:e?e.fix:0,per:e?e.per||7:7};
+  function form(e,cb){const d=document.getElementById('lsdlg');const isNew=!e;const f={t:e?e.t:'',fix:e?e.fix:0,per:e?e.per||7:7};
     const paint=()=>{d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="lsh"><h3 id="lsh">${isNew?'רשימה חדשה':'הגדרות הרשימה'}</h3>
       <label>כותרת: למה הרשימה משמשת<input type="text" id="lst-t" maxlength="40" placeholder="למשל: קניות לשבת, מוצרי ניקיון, חלב ולחם" value="${esc(f.t)}"></label>
-      <div><b style="font-size:14px">סוג הרשימה</b><div class="seg" style="margin-top:5px"><button type="button" data-f="0" class="${f.fix?'':'on'}">חד-פעמית</button><button type="button" data-f="1" class="${f.fix?'on':''}">🔁 קבועה</button></div></div>
+      <div><b style="font-size:14px">סוג הרשימה</b><div class="seg" style="margin-top:5px"><button type="button" data-f="0" class="${f.fix?'':'on'}">חד-פעמית</button><button type="button" data-f="1" class="${f.fix?'on':''}">🔁 רשימה קבועה</button></div></div>
       ${f.fix?`<label>מתאפסת<select id="lst-p">${Object.keys(PER).map(k=>`<option value="${k}"${String(f.per)===k?' selected':''}>${PER[k]}</option>`).join('')}</select></label>
       <p class="hint">ברשימה קבועה בוחרים פעם אחת את המוצרים ושומרים. אחר כך אי אפשר להוסיף לה מוצרים. מוצר שלקחתם מסמנים ב-✓, והוא חוזר לרשימה לבד באיפוס הבא, כמו משהו שצריך לקנות שוב.</p>`:'<p class="hint">רשימה חד-פעמית: מוסיפים ומוחקים מוצרים בחופשיות.</p>'}
       <div class="acts"><button type="button" class="ok" data-fa="ok">${isNew?'יצירת הרשימה':'שמירה'}</button><button type="button" data-fa="x">ביטול</button>${!isNew&&st.lists.length>1?'<button type="button" class="del" data-fa="del">מחיקת הרשימה</button>':''}</div></div>`;
@@ -2222,13 +2243,27 @@ window.LSTS=(()=>{
     d.onclick=ev=>{if(ev.target===d){d.hidden=true;return}const b=ev.target.closest('button');if(!b)return;
       if(b.dataset.f!=null){f.fix=+b.dataset.f;paint();return}
       const a=b.dataset.fa;if(a==='x'){d.hidden=true;return}
-      if(a==='del'){if(b.dataset.sure){st.lists=st.lists.filter(x=>x!==e);d.hidden=true;go(st.lists[0].id);msg('הרשימה נמחקה');return}b.dataset.sure=1;b.textContent='בטוח? לחצו שוב למחיקה';return}
+      if(a==='del'){if(b.dataset.sure){st.lists=st.lists.filter(x=>x!==e);d.hidden=true;HOME=true;go(st.lists[0].id);msg('הרשימה נמחקה');return}b.dataset.sure=1;b.textContent='בטוח? לחצו שוב למחיקה';return}
       if(a==='ok'){const t=f.t.trim();if(!t){d.querySelector('#lst-t').focus();msg('כתבו כותרת לרשימה');return}
-        if(isNew){const n={id:'l'+Date.now().toString(36),t,fix:f.fix,list:[]};if(f.fix){n.per=f.per;n.lock=false}sync();st.lists.push(n);d.hidden=true;go(n.id);
+        if(isNew){const n={id:'l'+Date.now().toString(36),t,fix:f.fix,list:[]};if(f.fix){n.per=f.per;n.lock=false}sync();st.lists.push(n);d.hidden=true;if(cb){cb(n);return}if(HOME){try{history.pushState({scLst:1},'')}catch(x){}HOME=false}go(n.id);
           msg(f.fix?'הוסיפו את המוצרים הקבועים ולחצו "שמירת הרשימה הקבועה"':'הרשימה נוצרה');return}
         sync();e.t=t;if(f.fix&&!e.fix){e.fix=1;e.lock=false}else if(!f.fix&&e.fix){e.fix=0;delete e.lock;delete e.items;delete e.start}
         if(e.fix){if(e.per!==f.per&&e.lock)e.start=day0(Date.now());e.per=f.per}d.hidden=true;all();return}};
     paint();d.hidden=false;if(isNew)setTimeout(()=>{const ti=d.querySelector('#lst-t');ti&&ti.focus()},50)}
+  // home screen: which list does this product go to?
+  function pick(bc,fn){init();const d=document.getElementById('lsdlg');let p=null;try{p=prod(BC[bc])}catch(e){}
+    const can=e=>{if(!e.fix||!e.lock)return true;const t=(e.items||[]).find(x=>x.bc===bc);const n=(e.list||[]).find(x=>x.bc===bc);return !!(t&&(!n||n.q<t.q))};
+    d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="lsph"><h3 id="lsph">לאיזו רשימה להוסיף?</h3>${p&&p.n?`<p class="hint">${esc(p.n)}</p>`:''}
+      <div class="lspick">${st.lists.map(e=>{const ok=can(e);return `<button type="button" data-pk="${esc(e.id)}"${ok?'':' disabled'}><span class="pi">${LOGO}</span><b>${esc(e.t)}${e.fix?' <em class="tgfx">רשימה קבועה</em>':''}</b><small>${ok?((e.list||[]).length===1?'מוצר אחד':(e.list||[]).length+' מוצרים'):'רשימה קבועה, אי אפשר להוסיף'}</small></button>`}).join('')}
+      <button type="button" class="nw" data-pk="+"><span>＋</span><b>לרשימה חדשה</b></button></div>
+      <div class="acts"><button type="button" data-pk="x">ביטול</button></div></div>`;
+    d.onclick=ev=>{if(ev.target===d){d.hidden=true;return}const b=ev.target.closest('[data-pk]');if(!b||b.disabled)return;const id=b.dataset.pk;d.hidden=true;
+      if(id==='x')return;if(id==='+'){form(null,n=>{into(n.id,fn)});return}into(id,fn)};
+    d.hidden=false}
+  function into(id,fn){sync();st.cur=id;const e=cur();if(!Array.isArray(e.list))e.list=[];st.list=e.list;BYPASS=true;try{fn()}finally{BYPASS=false}all();msg('נוסף לרשימה "'+e.t+'"')}
+  function open(id){if(HOME){try{history.pushState({scLst:1},'')}catch(e){}}HOME=false;go(id);scrollTo(0,0)}
+  function goHome(){if(HOME)return;if(history.state&&history.state.scLst){history.back();return}HOME=true;all();scrollTo(0,0)}
+  addEventListener('popstate',()=>{if(HOME)return;const s=history.state;if(s&&(s.scLst||s.scTab||s.scDlg))return;const d=document.getElementById('dlg');if(d&&!d.hidden)return;HOME=true;if(typeof tab==='function')tab('list');all()});
   // in a saved fixed list the × of a product means "taken"
   // × / ✓ and ⚖️ sit exactly halfway between the top of the row and the top of the amount buttons
   function place(){document.querySelectorAll('#items .it').forEach(li=>{const q=li.querySelector('.qty');if(!q)return;
@@ -2237,6 +2272,7 @@ window.LSTS=(()=>{
   addEventListener('resize',()=>place());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>place());
   function after(){const ul=document.getElementById('items');if(ul)ul.classList.toggle('lsfix',locked());place();if(!locked())return;document.querySelectorAll('#items .it .del').forEach(b=>{b.textContent='✓';b.classList.add('lsok');b.setAttribute('aria-label','לקחתי');b.title='לקחתי'})}
   document.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-lsback]');if(k){const e=cur();const t=(e.items||[]).find(x=>x.bc===k.dataset.lsback);if(t&&!st.list.some(x=>x.bc===t.bc)){st.list.push(cl([t])[0]);all()}return}
+    const o=ev.target.closest&&ev.target.closest('[data-lsopen],[data-lshome]');if(o){if(o.dataset.lsopen!=null)open(o.dataset.lsopen);else{if(typeof tab==='function')tab('list');goHome()}return}
     const b=ev.target.closest&&ev.target.closest('[data-ls],[data-lsnew],[data-lsdo]');if(!b)return;
     if(b.dataset.ls!=null){if(b.dataset.ls!==st.cur)go(b.dataset.ls);return}
     if(b.dataset.lsnew){form(null);return}
@@ -2249,7 +2285,7 @@ window.LSTS=(()=>{
   const rs=document.getElementById('reset');if(rs){const old=rs.onclick;rs.onclick=ev=>{if(locked()){const e=cur();st.list=e.list=cl(e.items);all();return}return old&&old.call(rs,ev)};}
   setInterval(()=>{if(due()&&typeof all==='function')all()},30*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())all()});
-  return {sync,draw,noAdd,locked,init,after};
+  return {sync,draw,noAdd,locked,init,after,home,pick};
 })();
 }
 </script>
@@ -2782,5 +2818,54 @@ if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/loca
 #items .it .nm{padding-inline-end:68px}
 /* search suggestions stay above the list on a computer too */
 #addf{z-index:15}
+.lsback{display:none;align-items:center;gap:6px;border:0;background:var(--card);color:var(--green);font:inherit;font-weight:700;font-size:14px;border-radius:999px;padding:7px 14px;margin:0 0 8px;box-shadow:0 1px 3px #0001,0 0 0 1px var(--line);cursor:pointer}
+#lst:not(.lshome) .lsback{display:inline-flex}
+#lsbar{display:none}
+#lst.lshome #lsinfo,#lst.lshome #items,#lst.lshome .listfoot,#lst.lshome #cnt{display:none}
+#lst:not(.lshome) .lshome{display:none}
+.lshome{display:grid;gap:12px;margin:4px 0 14px}
+.lscard{display:grid;grid-template-columns:52px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;text-align:start;border:0;border-radius:20px;padding:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 2px #0000000d,0 6px 18px #075b4314;position:relative;overflow:hidden;transition:transform .15s ease,box-shadow .15s ease}
+.lscard::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,#0a8f55,#1d5fd1)}
+.lscard:active{transform:scale(.98)}
+.lscard .ic{width:52px;height:52px;display:grid;place-items:center;position:relative}
+.lscard .ic svg{width:52px;height:52px;display:block;filter:drop-shadow(0 3px 6px #075b4333)}
+.lscard .ic i{position:absolute;bottom:-4px;inset-inline-start:-4px;font-style:normal;font-size:13px;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px #0003}
+.tgfx{font-style:normal;justify-self:start;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);border-radius:999px;padding:2px 9px}
+#lst{position:relative}
+.lsbg{display:none}
+#lst.lshome .lsbg{display:block;position:absolute;z-index:0;pointer-events:none;width:min(92%,420px);left:50%;transform:translateX(-50%);top:200px;opacity:.3}
+#lst.lshome .lscard:not(.new){background:color-mix(in srgb,var(--card) 70%,transparent)}
+#lst.lshome .lshome{position:relative;z-index:1}
+.lscard .tx{display:grid;gap:3px;min-width:0}
+.lscard .tx b{font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lscard .tx small{font-size:12.5px;color:var(--green);font-weight:700}
+.lscard:not(.fx) .tx small{color:var(--blue)}
+.lscard .pv{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lscard .pg{display:block;height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:3px}
+.lscard .pg i{display:block;height:100%;background:linear-gradient(90deg,#0a8f55,#1d5fd1);border-radius:9px}
+.lscard .pgt{font-size:11.5px;color:var(--mut)}
+.lscard .ct{display:grid;justify-items:center;line-height:1.1;min-width:44px}
+.lscard .ct b{font-size:22px;font-weight:800;color:var(--ink)}
+.lscard .ct small{font-size:11.5px;color:var(--mut)}
+.lscard .go{font-size:24px;color:var(--mut);font-weight:300}
+.lscard.new{grid-template-columns:52px minmax(0,1fr);background:transparent;box-shadow:none;border:2px dashed var(--line)}
+.lscard.new::before{display:none}
+.lscard.new .ic{background:var(--greenbg);color:var(--green);font-weight:800;font-size:24px;border-radius:16px}
+.lscard.new .tx b{color:var(--green)}
+.lscard.new .tx small{color:var(--mut);font-weight:500}
+.lscmpn{font-size:13.5px;color:var(--mut);margin:-4px 0 10px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.lscmpn b{color:var(--ink)}
+.lscmpn button{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+.lspick{display:grid;gap:8px}
+.lspick button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:start;font:inherit;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.lspick button b{font-size:16px}
+.lspick button small{color:var(--mut);font-size:12.5px}
+.lspick button span{font-size:19px;text-align:center}
+.lspick .pi svg{width:28px;height:28px;display:block}
+.lspick button b .tgfx{font-size:10.5px;vertical-align:middle}
+.lspick button:active{border-color:var(--green);background:var(--greenbg)}
+.lspick button:disabled{opacity:.5;cursor:default}
+.lspick .nw{border-style:dashed;color:var(--green)}
+body.sc-lshome #sticky{display:none!important}
 .lsmsg{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1d2b24;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;z-index:70;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0004}
 </style>

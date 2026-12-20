@@ -7,6 +7,8 @@ for(const vp of [{width:390,height:844},{width:1280,height:860}]){
  await ctx.addInitScript(()=>{if(!localStorage.getItem('smartcart-real'))localStorage.setItem('smartcart-real',JSON.stringify({k:false,city:'ירושלים'}))});
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));const w=vp.width;
  await p.goto(base+'/index.html');await p.waitForTimeout(4500);
+ // 20.12 the app opens on the home screen with all lists: open the first list
+ if(await p.locator('#lshome .lscard[data-lsopen]').count()){await p.locator('#lshome .lscard[data-lsopen]').first().click();await p.waitForTimeout(500)}
  const n0=await p.locator('#lst .it').count();ok(n0>0,`${w}: default list has products (${n0})`);
  const q0=await p.locator('#lst .it .qty span').first().textContent();
  await p.locator('#lst .it .qty button[data-d="1"]').first().click();await p.waitForTimeout(300);
