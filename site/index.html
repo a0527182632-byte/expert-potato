@@ -2149,9 +2149,14 @@ function all(){
 }
 // prices a store's own site showed while filling the cart (saved from the SmartCart panel there via #shopprices=)
 const SP_KEY='sc-shopprices';
+// a link can come from anywhere, so keep only what a store page could really have sent: a short shop name,
+// barcodes with prices in shekels, and a time that is not in the future
+function spClean(o){if(!o||typeof o.s!=='string'||!o.s||o.s.length>40||!o.p||typeof o.p!=='object')return null;const p={};
+  for(const k in o.p){const v=o.p[k];if(/^\d{4,14}$/.test(k)&&typeof v==='number'&&v>0&&v<100000)p[k]=v}
+  const t=+o.t;return Object.keys(p).length?{s:o.s,t:t>0&&t<=Date.now()+60000?t:Date.now(),p}:null}
 function shopPrices(){try{return JSON.parse(localStorage.getItem(SP_KEY)||'{}')}catch(e){return {}}}
 (function(){const m=location.hash.match(/shopprices=([\w-]+)/);if(!m)return;
-  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const all=shopPrices();all[o.s]={t:o.t,p:o.p};localStorage.setItem(SP_KEY,JSON.stringify(all));scLog('shopprices',{shop:o.s,n:Object.keys(o.p||{}).length})}catch(e){}
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));const v=spClean(o);if(!v)throw 0;const all=shopPrices();all[v.s]={t:v.t,p:v.p};localStorage.setItem(SP_KEY,JSON.stringify(all));scLog('shopprices',{shop:o.s,n:Object.keys(o.p||{}).length})}catch(e){}
   history.replaceState(null,'',location.pathname+location.search)})();
 // the store page saves its prices in the background (sp.html): show them as soon as they arrive or when the user comes back
 addEventListener('storage',e=>{if(e.key===SP_KEY&&D)try{all()}catch(x){}});
