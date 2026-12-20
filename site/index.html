@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797930000">
+<meta name="smartcart-build" content="1797940000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2841,8 +2841,11 @@ if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/loca
 .tgfx{font-style:normal;justify-self:start;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);border-radius:999px;padding:2px 9px}
 #lst{position:relative}
 .lsbg{display:none}
-body.sc-lshome main[data-tab=list] .lsbg{display:block;position:fixed;z-index:0;pointer-events:none;width:min(80vw,440px);left:50%;top:56%;transform:translate(-50%,-50%);opacity:.2}
+body.sc-lshome main[data-tab=list] .lsbg,main[data-tab=cmp] .lsbg{display:block;position:fixed;z-index:0;pointer-events:none;width:min(80vw,440px);left:50%;top:56%;transform:translate(-50%,-50%);opacity:.2}
 #lst.lshome .lscard:not(.new){background:color-mix(in srgb,var(--card) 70%,transparent)}
+/* 20.12 the price comparison floats over the same fixed logo cart */
+main[data-tab=cmp] #cmp .hero,main[data-tab=cmp] #cmp #sxOn,main[data-tab=cmp] #cmp #chains,main[data-tab=cmp] #cmp #mx{background:color-mix(in srgb,var(--card) 70%,transparent)!important}
+main[data-tab=cmp] #cmp{position:relative;z-index:1}
 #lst.lshome .lshome{position:relative;z-index:1}
 .lscard .tx{display:grid;gap:3px;min-width:0}
 .lscard .tx b{font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
