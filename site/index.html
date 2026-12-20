@@ -804,8 +804,9 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxbys.big .sxtile.sxbi{width:34px;height:34px;border-radius:11px}.sxbys.big .sxtile.sxbi .sxsv{width:22px;height:22px}
 .sxmini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;vertical-align:-5px;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);margin-inline-end:2px}.sxmini .sxsv{width:13px;height:13px}
 .sxoi{font-size:0}
-.sxcar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--ink)}.sxcar .sxsv{color:var(--green);flex:none}
+.sxcar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--ink)}.sxcar .sxsv{color:var(--green);flex:none}.sxcar small{font-weight:400;color:var(--mut);font-size:11.5px}
 .sxcar select{flex:1;min-width:0;min-height:40px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:var(--card);color:var(--ink);font:inherit;font-weight:500;padding:0 10px}
+.sxfuel{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:8px 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--blue) 8%,transparent)}.sxfuel .sxsv{flex:none;color:var(--blue);margin-top:2px}.sxfuel b{color:var(--ink)}
 .sxmsg{margin:10px 0 4px;font-size:14px;color:var(--mut)}
 .sxsave{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,#0a8f55 13%,transparent),color-mix(in srgb,#1d5fd1 11%,transparent));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .sxsave b{font-size:20px;color:var(--green);font-weight:800}.sxsave span{font-size:13.5px;color:var(--ink)}
@@ -1011,6 +1012,8 @@ let st={list:null,k:true,lvl:2,unk:false,mode:'store',city:'ירושלים'};
 try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={...st,...s}}catch(e){}
 // 2026-12-02: the kosher filter hides products without kashrut data unless the box is ticked again
 if(!st.unk2){st.unk=false;st.unk2=1}
+// 20.12 Avi: split shopping is set again each time (never on by itself when the app opens)
+if(st.split){st.split=false;delete st.splitBy}
 // a copy of the last list that had products, so a list that was emptied by mistake (sync, no signal) can be brought back
 const bak=()=>{try{if(Array.isArray(st.list)&&st.list.length)localStorage.setItem('sc-list-bak',JSON.stringify({t:Date.now(),uid:localStorage.getItem('sc-uid')||'',list:st.list}))}catch(e){}};
 const save=()=>{window.LSTS&&LSTS.sync();try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();window.SCSync&&SCSync.saved(st)};
@@ -1931,7 +1934,7 @@ function renderSplit(){
   const me=sxMe();let body='';const M=sxM();
   const byBtns=cur=>['walk','car'].map(k=>`<button type="button" class="sxby${cur===k?' on':''}" data-sxby="${k}" aria-pressed="${cur===k}">${sxTile(SXM[k].ic,"sxbi")}${SXM[k].nm}</button>`).join('');
   if(!st.splitBy){el.innerHTML=`<section class="sxcard on">${head}<p class="sxq">איך תעברו בין החנויות?</p><div class="sxbys big">${byBtns('')}</div><p class="sxmsg">ברגל: חנויות עד 600 מ' זו מזו. ברכב: גם סניפים רחוקים יותר, עד ${SXM.car.gap} ק"מ זה מזה.</p></section>`;$('sxOff').onclick=()=>sxToggle(false);el.querySelectorAll('[data-sxby]').forEach(b=>b.onclick=()=>sxBy(b.dataset.sxby));return}
-  const bys=`<div class="sxbys" role="group" aria-label="איך עוברים בין החנויות">${byBtns(st.splitBy)}</div>`+(st.splitBy==='car'?`<label class="sxcar">${sxSvg('car',18)}<span>הרכב שלי</span><select data-sxcar aria-label="סוג הרכב, לחישוב הדלק">${SXCARS.map(c=>`<option value="${c[0]}"${c===sxCar()?' selected':''}>${esc(c[2])} · ${c[1]} ק"מ לליטר</option>`).join('')}</select></label>`:'');
+  const bys=`<div class="sxbys" role="group" aria-label="איך עוברים בין החנויות">${byBtns(st.splitBy)}</div>`+(st.splitBy==='car'?`<label class="sxcar">${sxSvg('car',18)}<span>הרכב שלי <small>(ק"מ לליטר)</small></span><select data-sxcar aria-label="סוג הרכב, לחישוב הדלק">${SXCARS.map(c=>`<option value="${c[0]}"${c===sxCar()?' selected':''}>${esc(c[2])} (${c[1]})</option>`).join('')}</select></label>`:'');
   if(me&&!BR){el.innerHTML=`<section class="sxcard on">${head}<p class="sxmsg">מחפש חנויות קרובות…</p></section>`;$('sxOff').onclick=()=>sxToggle(false);loadBranches().then(renderSplit);return}
   if(SX.busy||SX.msg||!me){body=`<p class="sxmsg" data-sxm>${esc(SX.msg||'צריך את המיקום שלך כדי למצוא חנויות קרובות.')}</p>${SX.busy?'':`<button type="button" class="btn sxgo" data-sxloc>📍 מצא את המיקום שלי</button>`}`}
   else{
@@ -1954,14 +1957,14 @@ function renderSplit(){
       const P0=[me.lat,me.lon],sp=st2=>[st2.b.lat,st2.b.lon],stops=plan.route.map(sp);let real=true;
       const air=(pts,prof)=>pts.slice(1).map((q,i)=>{const k=km(['',pts[i][0],pts[i][1]],['',q[0],q[1]])*SXM[prof==='car'?'car':'walk'].road;return {km:k,min:Math.max(1,Math.round(k/SXM[prof==='car'?'car':'walk'].kmh*60))}});
       const legsOf=(prof,pts)=>{const r=sxRT(prof,pts);if(!r)real=false;return r?r.legs:air(pts,prof)};
-      let legs,cost=0;
+      let legs,cost=0,trip=0,bkm=0;
       if(id==='car'){const L2=legsOf('car',[P0,...stops,P0]);legs=L2.slice(0,stops.length);
-        const optKm=L2.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm()}
+        const optKm=L2.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm();trip=optKm;bkm=bk}
       else{const first=byCar?legsOf('car',[P0,stops[0],P0]):legsOf('foot',[P0,stops[0]]);const between=stops.length>1?legsOf('foot',stops):[];legs=[first[0],...between];
-        if(byCar){const optKm=first.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm()}}
+        if(byCar){const optKm=first.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm();trip=optKm;bkm=bk}}
       cost=Math.round(cost*10)/10;const net=Math.round((saving-cost)*10)/10;const Mo=SXM[o.m];
       const need=Math.ceil(Math.max(Mo.min,Mo.pct*same)+Mo.extra*(plan.route.length-2));
-      return {id,o,plan,saving,filled,cost,net,need,worth:net>=need,legs,real}}).filter(Boolean);
+      return {id,o,plan,saving,filled,cost,net,need,worth:net>=need,legs,real,trip,bkm}}).filter(Boolean);
     const rank=opts.filter(x=>x.worth).sort((a,b)=>b.net-a.net);const rec=rank[0]||null;
     const one=SX.pick==='one'&&opts.length>0,cur=one?null:(opts.find(x=>x.id===SX.pick)||rec);
     if(!opts.length){body=`<p class="sxmsg">לא מצאתי לידך (עד ${byCar?SXM.car.near:SXM.walk.near} ק"מ) חנויות של רשתות שונות ${byCar?'קרובות':'במרחק הליכה'} זו מזו. כדאי לקנות הכל ב${esc(base?base.c.name:'רשת הזולה')}.</p>${loc}`}
@@ -1971,7 +1974,7 @@ function renderSplit(){
       else if(!cur){const bx=opts.slice().sort((a,b)=>b.net-a.net)[0];
         body=optRows+`<p class="sxmsg"><b>לא משתלם לפצל את הקנייה.</b> ${byCar?'הכי טוב מבין האפשרויות':'הפיצול ברגל'} חוסך רק ${nis(Math.max(0,bx.net))}${bx.cost?' (אחרי דלק)':''}, ומשתלם רק מ-${nis(bx.need)}. עדיף לקנות הכל ב${esc(base.c.name)}${bx.filled>0?` (${bx.filled===1?'מוצר אחד חסר':bx.filled+' מוצרים חסרים'} שם)`:''}.</p>`+loc}
       else{const plan=cur.plan,mv=cur.o.mv,legIc=cur.id==='car'?'car':'walk',tm=cur.id==='walk'?'walking':'driving',rt=cur.id==='park'?plan.route.slice(0,1):plan.route;
-        const sumTxt=cur.worth?`<div class="sxsave"><b>חוסכים ${nis(cur.net)}</b><span>לעומת הכל ב${esc(base.c.name)}${cur.cost?` · אחרי דלק כ-${nis(cur.cost)}`:''}</span>${cur.filled>0?`<span class="sxfill">+ משלים ${cur.filled===1?'מוצר אחד':cur.filled+' מוצרים'} שחסר${cur.filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
+        const sumTxt=cur.worth?`<div class="sxsave"><b>חוסכים ${nis(cur.net)}</b><span>לעומת הכל ב${esc(base.c.name)}${byCar?(cur.cost?` · אחרי דלק נוסף כ-${nis(cur.cost)}`:' · בלי נסיעה נוספת'):''}</span>${cur.filled>0?`<span class="sxfill">+ משלים ${cur.filled===1?'מוצר אחד':cur.filled+' מוצרים'} שחסר${cur.filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
           :`<p class="sxmsg"><b>האפשרות הזו לא משתלמת:</b> חוסכת רק ${nis(Math.max(0,cur.net))}${cur.cost?' (אחרי דלק)':''}, ומשתלמת רק מ-${nis(cur.need)}.</p>`;
         const lg=cur.legs,first=lg[0],ic0=byCar?'car':'walk';const legTxt=(l,ic)=>l?`${sxMini(ic)} ${kmTxt(l.km)} · ${l.min} דק'`:'';
         const stops=`<ol class="sxroute"><li class="sxme"><i>${sxSvg('pin',14)}</i><span>את/ה כאן</span><small>${legTxt(first,ic0)}</small></li>${plan.route.map((s2,j)=>`<li><i style="background:${D.chains[s2.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s2))}</span><small>${j?legTxt(lg[j],legIc):''}</small></li>`).join('')}</ol><div class="sxsrc">${cur.real?`${sxMini('map')} מרחקים וזמנים לפי מפת הדרכים`:Object.values(SX.rt||{}).includes('wait')?'⏳ מחשב מרחקים לפי מפת הדרכים… (בינתיים בקו אוויר, משוער)':'📏 מפת הדרכים לא זמינה כרגע, המרחקים בקו אוויר (משוער)'}</div>`;
@@ -1979,7 +1982,8 @@ function renderSplit(){
         <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
         <div class="sxact">${navBtns(c,s.b)}<button type="button" class="link" data-sxcopy="${j}">שליחת הרשימה</button></div></details>`}).join('');
         const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
-        const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${mv} בין החנויות ${kmTxt(lg.slice(1).reduce((a,l)=>a+(l?l.km:0),0))}</div>${stops}
+        const fuelLine=byCar&&cur.trip?`<div class="sxfuel">${sxSvg('car',16)}<span>דלק לכל הסיבוב (${kmTxt(cur.trip)}) ב${esc(sxCar()[2])}: <b>${nis(cur.trip*sxFuelKm())}</b>. לסניף ${esc(chShort(base.c.name))} הקרוב וחזרה (${kmTxt(cur.bkm)}): ${nis(cur.bkm*sxFuelKm())}. ${cur.cost?`ההפרש, ${nis(cur.cost)}, ירד מהחיסכון.`:'הסיבוב לא ארוך יותר, אז אין עלות דלק נוספת.'}</span></div>`:'';
+        const det=fuelLine+`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${mv} בין החנויות ${kmTxt(lg.slice(1).reduce((a,l)=>a+(l?l.km:0),0))}</div>${stops}
         <a class="btn sxgo" href="${esc(sxMapUrl(me,rt,tm))}" target="_blank" rel="noopener">${sxSvg('map',20)} ${cur.id==='car'?'מסלול נסיעה במפות':cur.id==='park'?'נסיעה לחנות הראשונה':'מסלול הליכה במפות'}</a>${lists}${miss}
         <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.${byCar?` הדלק: <a class="link" href="${esc(FUEL.src||'')}" target="_blank" rel="noopener">המחיר הרשמי של משרד האנרגיה</a>, ${FUEL.p95.toFixed(2)} ₪ לליטר בנזין 95, לרכב ${sxCar()[2]}: ${SX_KMLf()} ק"מ לליטר בעיר, בערך (${sxFuelKm().toFixed(2)} ₪ לק"מ), על הנסיעה הנוספת לעומת קנייה בסניף הקרוב של ${esc(base.c.name)} וחזרה.`:''} מרחקים: OpenStreetMap.</p>`;
         body=optRows+sumTxt+det+loc;el._plan=plan}
@@ -2053,7 +2057,7 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   if($('ordcopy2'))$('ordcopy2').onclick=e=>copy(msg,e.target,'ההזמנה הועתקה ✓');
   $('dx').onclick=()=>{d.hidden=true};
 }
-function tab(t){$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
+function tab(t){if(t==='list'&&st.split){st.split=false;delete st.splitBy;SX.pick=null;save()}/* 20.12 Avi: the split turns off on every return to the list */$('main').dataset.tab=t;$('t-list').setAttribute('aria-selected',t==='list');$('t-cmp').setAttribute('aria-selected',t==='cmp');renderCmp();window.scrollTo(0,0)}
 $('t-list').onclick=()=>tab('list');$('t-cmp').onclick=()=>tab('cmp');
 // back to the main screen (the list, at the top, nothing open) when the app is opened again after a while,
 // instead of the screen that was open last time. The list itself and the settings stay.
