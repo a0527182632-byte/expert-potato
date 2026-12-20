@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797890000">
+<meta name="smartcart-build" content="1797900000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -739,6 +739,8 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 <main id="main" data-tab="list">
   <section class="panel" id="lst">
     <h2>הרשימה שלי <span id="cnt"></span></h2>
+    <div class="lsbar" id="lsbar" role="tablist" aria-label="הרשימות שלי"></div>
+    <div class="lsinfo" id="lsinfo"></div>
     <form class="add" id="addf" autocomplete="off">
       <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="חיפוש מוצר"><button type="button" class="qx" id="qx" aria-label="ניקוי החיפוש" hidden>×</button>
       <button type="button" class="scanbtn" id="scanbtn" aria-label="סריקת ברקוד: מחיר המוצר בכל הרשתות" title="סריקת ברקוד"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8" stroke-width="1.6"/></svg></button>
@@ -844,6 +846,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 </style>
 <div class="sticky" id="sticky"></div>
 <div class="dlg" id="dlg" hidden></div>
+<div class="lsdlg" id="lsdlg" hidden></div>
 <!-- 19.12 Avi: every window opens with a nice animation, back button to the list (also the phone's back key), tap ripple -->
 <style id="sc-fx">
 .dlg.scin{animation:fxFade .28s ease-out both}
@@ -1010,7 +1013,7 @@ try{const s=JSON.parse(localStorage.getItem('smartcart-real')||'null');if(s)st={
 if(!st.unk2){st.unk=false;st.unk2=1}
 // a copy of the last list that had products, so a list that was emptied by mistake (sync, no signal) can be brought back
 const bak=()=>{try{if(Array.isArray(st.list)&&st.list.length)localStorage.setItem('sc-list-bak',JSON.stringify({t:Date.now(),uid:localStorage.getItem('sc-uid')||'',list:st.list}))}catch(e){}};
-const save=()=>{try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();window.SCSync&&SCSync.saved(st)};
+const save=()=>{window.LSTS&&LSTS.sync();try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();window.SCSync&&SCSync.saved(st)};
 // used by the account sync (end of page): read the state, and take the list and settings saved in the Google account
 window.scState={get:()=>st,set:async s=>{const c0=st.city,m0=st.mode,me=st.me;st={...st,...s};if(me)st.me=me;else delete st.me;
   try{localStorage.setItem('smartcart-real',JSON.stringify(st))}catch(e){}bak();
@@ -1047,6 +1050,7 @@ function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
   return x?`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" data-sq="${esc(p.bc)}" data-d="-1" aria-label="הפחת ${esc(p.n)}">−</button><span>${qtxt(p,x.q)}</span><button type="button" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוסף ${esc(p.n)}">+</button></span>`
     :`<span class="qty qs" data-qs="${esc(p.bc)}"><button type="button" class="qadd" data-sq="${esc(p.bc)}" data-d="1" aria-label="הוספה לרשימה: ${esc(p.n)}">+</button></span>`}
 function stepItem(bc,d){if(window.scNeedLogin&&scNeedLogin())return;const p=prod(BC[bc]);const step=p.kg?.5:1;const i=st.list.findIndex(x=>x.bc===bc);
+  if(d>0&&window.LSTS&&LSTS.noAdd(bc))return;
   if(i<0){if(d>0)st.list.push({...remember(p),q:p.kg?1:1})}
   else{const q=Math.round((st.list[i].q+step*d)*10)/10;if(q<step*0.99)st.list.splice(i,1);else st.list[i].q=q}
   renderList();renderCmp();save();
@@ -1237,6 +1241,7 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
   d.onclick=()=>d.remove();document.body.appendChild(d)},true);
 
 function renderList(){
+  if(window.LSTS){LSTS.sync();LSTS.draw()}
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
@@ -1247,8 +1252,9 @@ function renderList(){
   $('kinfo').innerHTML=st.k?`סינון ${['','כשר','מהדרין','בד"ץ'][st.lvl]} פעיל · מידע כשרות ל-${known} מתוך ${L.length} · <label style="white-space:nowrap"><input type="checkbox" id="unk"${st.unk?' checked':''}> כולל מוצרים בלי מידע</label>`:'מוצגים כל המוצרים';
   const u=$('unk');if(u)u.onchange=()=>{st.unk=u.checked;all()};
   fillDeals($('items'));
+  if(window.LSTS)LSTS.after();
 }
-function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
+function addItem(bc){if(window.scNeedLogin&&scNeedLogin())return;if(window.LSTS&&LSTS.noAdd(bc))return;const e=st.list.find(x=>x.bc===bc);const p=prod(BC[bc]);if(e)e.q+=p.kg?.5:1;else st.list.push({...remember(p),q:1});all()}
 
 // free search that forgives spelling mistakes, shared by the suggestions under the box and the full results page.
 // Words can come in any order and can be cut short. When few products have every word exactly, a word is also matched
@@ -1353,7 +1359,7 @@ document.addEventListener('click',e=>{
   if(!t){if(!e.target.closest('.add'))$('ac').hidden=true;return}
   if(t.dataset.ac){addItem(t.dataset.ac);$('q').value='';$('qx').hidden=true;$('ac').hidden=true;$('q').focus()}
   else if(t.dataset.add)addItem(t.dataset.add);
-  else if(t.dataset.q){const x=st.list[+t.dataset.q],step=x.kg?.5:1;x.q=Math.max(step,Math.round((x.q+step*+t.dataset.d)*10)/10);all()}
+  else if(t.dataset.q){const x=st.list[+t.dataset.q];if(+t.dataset.d>0&&window.LSTS&&LSTS.noAdd(x.bc))return;const step=x.kg?.5:1;x.q=Math.max(step,Math.round((x.q+step*+t.dataset.d)*10)/10);all()}
   else if(t.dataset.del){st.list.splice(+t.dataset.del,1);all()}
   else if(t.dataset.order)order(+t.dataset.order);
   else if(t.dataset.shop)orderOnline(t.dataset.shop,st.list.filter(x=>pass(P(x))));
@@ -1619,7 +1625,7 @@ $('dlg').addEventListener('click',e=>{if(!$('dlg').querySelector('.scanc'))retur
   else if(a==='again')openScan();
   else if((a==='loc'||a==='chain')&&SCODE){st.scanBy=a;save();scanLookup(SCODE)}
   else if(a==='add'&&SCAN){if(window.scNeedLogin&&scNeedLogin())return;const p=SCAN;
-    if(!st.list.some(x=>x.bc===p.bc)){if(BC[p.bc]!=null)addItem(p.bc);else{st.list.push({...remember(p),q:1});all()}}
+    if(!st.list.some(x=>x.bc===p.bc)){if(window.LSTS&&LSTS.noAdd(p.bc))return;if(BC[p.bc]!=null)addItem(p.bc);else{st.list.push({...remember(p),q:1});all()}}
     t.disabled=true;t.textContent='✓ נוסף לרשימה'}});
 
 // comparison
@@ -2104,6 +2110,87 @@ function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="c
     if(window.scSplashDone)scSplashDone();
   }
 })();
+/* 2026-12-20 several lists: each list has a title (what it is for) and is one-time or fixed.
+   A fixed list has set products: once saved, nothing new can be added to it (only what is in it, up to its amount).
+   Removing a product from it (bought) lasts until the next reset; every week / 2 weeks / 3 weeks / month it goes back
+   to the saved products. Data: st.lists=[{id,t,fix,per(7|14|21|'m'),lock,start,items,list}], st.cur = the open list.
+   st.list is always the open list, so the rest of the page works as before. */
+window.LSTS=(()=>{
+  const PER={7:'כל שבוע',14:'כל שבועיים',21:'כל 3 שבועות',m:'כל חודש'};
+  const cl=a=>JSON.parse(JSON.stringify(a||[]));
+  const day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+  const next=(e,t)=>{const d=new Date(t);if(e.per==='m')d.setMonth(d.getMonth()+1);else d.setDate(d.getDate()+(+e.per||7));return d.getTime()};
+  function init(){
+    if(!Array.isArray(st.lists)||!st.lists.length)st.lists=[{id:'main',t:'הרשימה שלי',fix:0,list:st.list}];
+    if(!st.lists.some(e=>e.id===st.cur))st.cur=st.lists[0].id;
+  }
+  const cur=()=>{init();return st.lists.find(e=>e.id===st.cur)};
+  const locked=()=>{const e=cur();return !!(e&&e.fix&&e.lock)};
+  // bring every fixed list whose time has come back to its saved products
+  function due(){let changed=false;const now=Date.now();
+    (st.lists||[]).forEach(e=>{if(!e.fix||!e.lock||!e.start)return;let n=next(e,e.start);if(now<n)return;
+      while(now>=n){e.start=n;n=next(e,n)}e.list=cl(e.items);if(e.id===st.cur)st.list=e.list;changed=true});
+    return changed}
+  function sync(){init();const e=cur();if(Array.isArray(st.list))e.list=st.list;return due()}
+  function msg(t){const o=document.querySelector('.lsmsg');if(o)o.remove();const d=document.createElement('div');d.className='lsmsg';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+  // true = blocked: the open list is a saved fixed list and this product (or one more of it) is not in it
+  function noAdd(bc){if(!locked())return false;const e=cur();const t=(e.items||[]).find(x=>x.bc===bc);const n=(st.list||[]).find(x=>x.bc===bc);
+    if(t&&(!n||n.q<t.q))return false;msg(t?'ברשימה קבועה הכמות קבועה. לשינוי לחצו "שינוי המוצרים".':'"'+e.t+'" היא רשימה קבועה: אי אפשר להוסיף לה מוצרים. לשינוי לחצו "שינוי המוצרים".');return true}
+  function go(id){sync();st.cur=id;const e=cur();if(!Array.isArray(e.list))e.list=[];st.list=e.list;due();
+    if(typeof D!=='undefined'&&D&&D._split&&st.list.length&&typeof need==='function')need(D,st.list.map(x=>x.bc)).then(()=>all()).catch(()=>{});all()}
+  const fmt=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
+  function draw(){init();const bar=document.getElementById('lsbar'),inf=document.getElementById('lsinfo');if(!bar)return;
+    bar.innerHTML=st.lists.map(e=>`<button type="button" data-ls="${esc(e.id)}" class="${e.id===st.cur?'on':''}">${esc(e.t)}${e.fix?'<span class="lk">🔁</span>':''}</button>`).join('')+'<button type="button" class="new" data-lsnew="1">＋ רשימה חדשה</button>';
+    const e=cur();let h='';
+    if(!e.fix)h=`<span class="tg">חד-פעמית</span>`;
+    else if(!e.lock)h=`<span class="tg ed">רשימה קבועה בבנייה</span><span>הוסיפו את המוצרים הקבועים ואז</span><button type="button" class="go" data-lsdo="lock">שמירת הרשימה הקבועה</button>`;
+    else h=`<span class="tg fx">🔁 קבועה · מתאפסת ${PER[e.per]||''}</span><span>איפוס הבא: ${fmt(next(e,e.start))}</span><button type="button" data-lsdo="unlock">שינוי המוצרים</button><button type="button" data-lsdo="now">איפוס עכשיו</button>`;
+    inf.innerHTML=h+`<button type="button" data-lsdo="edit">הגדרות הרשימה</button>`;
+    if(e.fix&&e.lock){const got=(e.items||[]).filter(t=>!(st.list||[]).some(x=>x.bc===t.bc));
+      if(got.length)inf.insertAdjacentHTML('beforeend',`<div class="lsgot"><b>✓ לקחתם (${got.length}):</b> ${got.map(t=>{let n=t.n;try{n=P(t).n}catch(x){}return `<span>${esc(n||t.bc)} <button type="button" data-lsback="${esc(t.bc)}" aria-label="להחזיר לרשימה">↩︎</button></span>`}).join('')}<small>יחזרו לרשימה באיפוס הבא</small></div>`)}
+    const h2=document.querySelector('#lst > h2');if(h2&&h2.firstChild&&h2.firstChild.nodeType===3)h2.firstChild.nodeValue=e.t+' ';
+    const rs=document.getElementById('reset');if(rs)rs.hidden=!!e.fix}
+  // new list / list settings
+  function form(e){const d=document.getElementById('lsdlg');const isNew=!e;const f={t:e?e.t:'',fix:e?e.fix:0,per:e?e.per||7:7};
+    const paint=()=>{d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="lsh"><h3 id="lsh">${isNew?'רשימה חדשה':'הגדרות הרשימה'}</h3>
+      <label>כותרת: למה הרשימה משמשת<input type="text" id="lst-t" maxlength="40" placeholder="למשל: קניות לשבת, מוצרי ניקיון, חלב ולחם" value="${esc(f.t)}"></label>
+      <div><b style="font-size:14px">סוג הרשימה</b><div class="seg" style="margin-top:5px"><button type="button" data-f="0" class="${f.fix?'':'on'}">חד-פעמית</button><button type="button" data-f="1" class="${f.fix?'on':''}">🔁 קבועה</button></div></div>
+      ${f.fix?`<label>מתאפסת<select id="lst-p">${Object.keys(PER).map(k=>`<option value="${k}"${String(f.per)===k?' selected':''}>${PER[k]}</option>`).join('')}</select></label>
+      <p class="hint">ברשימה קבועה בוחרים פעם אחת את המוצרים ושומרים. אחר כך אי אפשר להוסיף לה מוצרים. מוצר שלקחתם מסמנים ב-✓, והוא חוזר לרשימה לבד באיפוס הבא, כמו משהו שצריך לקנות שוב.</p>`:'<p class="hint">רשימה חד-פעמית: מוסיפים ומוחקים מוצרים בחופשיות.</p>'}
+      <div class="acts"><button type="button" class="ok" data-fa="ok">${isNew?'יצירת הרשימה':'שמירה'}</button><button type="button" data-fa="x">ביטול</button>${!isNew&&st.lists.length>1?'<button type="button" class="del" data-fa="del">מחיקת הרשימה</button>':''}</div></div>`;
+      const ti=d.querySelector('#lst-t');ti.oninput=()=>{f.t=ti.value};const ps=d.querySelector('#lst-p');if(ps)ps.onchange=()=>{f.per=ps.value==='m'?'m':+ps.value}};
+    d.onclick=ev=>{if(ev.target===d){d.hidden=true;return}const b=ev.target.closest('button');if(!b)return;
+      if(b.dataset.f!=null){f.fix=+b.dataset.f;paint();return}
+      const a=b.dataset.fa;if(a==='x'){d.hidden=true;return}
+      if(a==='del'){if(b.dataset.sure){st.lists=st.lists.filter(x=>x!==e);d.hidden=true;go(st.lists[0].id);msg('הרשימה נמחקה');return}b.dataset.sure=1;b.textContent='בטוח? לחצו שוב למחיקה';return}
+      if(a==='ok'){const t=f.t.trim();if(!t){d.querySelector('#lst-t').focus();msg('כתבו כותרת לרשימה');return}
+        if(isNew){const n={id:'l'+Date.now().toString(36),t,fix:f.fix,list:[]};if(f.fix){n.per=f.per;n.lock=false}sync();st.lists.push(n);d.hidden=true;go(n.id);
+          msg(f.fix?'הוסיפו את המוצרים הקבועים ולחצו "שמירת הרשימה הקבועה"':'הרשימה נוצרה');return}
+        sync();e.t=t;if(f.fix&&!e.fix){e.fix=1;e.lock=false}else if(!f.fix&&e.fix){e.fix=0;delete e.lock;delete e.items;delete e.start}
+        if(e.fix){if(e.per!==f.per&&e.lock)e.start=day0(Date.now());e.per=f.per}d.hidden=true;all();return}};
+    paint();d.hidden=false;if(isNew)setTimeout(()=>{const ti=d.querySelector('#lst-t');ti&&ti.focus()},50)}
+  // in a saved fixed list the × of a product means "taken"
+  // × / ✓ and ⚖️ sit exactly halfway between the top of the row and the top of the amount buttons
+  function place(){document.querySelectorAll('#items .it').forEach(li=>{const q=li.querySelector('.qty');if(!q)return;
+    const qt=q.getBoundingClientRect().top-li.getBoundingClientRect().top;
+    li.querySelectorAll(':scope > .del, .meta .cmp1').forEach(b=>{if(getComputedStyle(b).position!=='absolute')return;const h=b.offsetHeight;b.style.top=qt>h+2?Math.round((qt-h)/2)+'px':''})})}
+  addEventListener('resize',()=>place());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>place());
+  function after(){const ul=document.getElementById('items');if(ul)ul.classList.toggle('lsfix',locked());place();if(!locked())return;document.querySelectorAll('#items .it .del').forEach(b=>{b.textContent='✓';b.classList.add('lsok');b.setAttribute('aria-label','לקחתי');b.title='לקחתי'})}
+  document.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-lsback]');if(k){const e=cur();const t=(e.items||[]).find(x=>x.bc===k.dataset.lsback);if(t&&!st.list.some(x=>x.bc===t.bc)){st.list.push(cl([t])[0]);all()}return}
+    const b=ev.target.closest&&ev.target.closest('[data-ls],[data-lsnew],[data-lsdo]');if(!b)return;
+    if(b.dataset.ls!=null){if(b.dataset.ls!==st.cur)go(b.dataset.ls);return}
+    if(b.dataset.lsnew){form(null);return}
+    const e=cur(),a=b.dataset.lsdo;
+    if(a==='edit')form(e);
+    else if(a==='lock'){sync();if(!st.list||!st.list.length){msg('הוסיפו קודם מוצרים לרשימה');return}e.items=cl(st.list);e.lock=true;e.start=day0(Date.now());all();msg('נשמר. הרשימה תחזור למוצרים האלה '+PER[e.per]+'.')}
+    else if(a==='unlock'){sync();e.lock=false;st.list=e.list=cl(e.items);all();msg('אפשר להוסיף ולמחוק מוצרים. בסוף לחצו "שמירת הרשימה הקבועה".')}
+    else if(a==='now'){st.list=e.list=cl(e.items);all();msg('הרשימה חזרה למוצרים הקבועים')}});
+  // "reset" under a fixed list goes back to its saved products, not to the basic list
+  const rs=document.getElementById('reset');if(rs){const old=rs.onclick;rs.onclick=ev=>{if(locked()){const e=cur();st.list=e.list=cl(e.items);all();return}return old&&old.call(rs,ev)};}
+  setInterval(()=>{if(due()&&typeof all==='function')all()},30*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())all()});
+  return {sync,draw,noAdd,locked,init,after};
+})();
 }
 </script>
 
@@ -2255,7 +2342,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
   // send the activity log to the account every few seconds (last 120 events), for the companion map
   setInterval(async()=>{const Q=window.scLogQ;if(!user||!F||!Q||!Q.length)return;const add=Q.splice(0,Q.length);let a=[];try{a=JSON.parse(actSeen||'[]')}catch(e){}a=a.concat(add).slice(-120);const s=JSON.stringify(a);actSeen=s;try{await F.setDoc(ref(),{act:s},{merge:true})}catch(e){}},4000);
   // what is synced: the list and the settings, not this device's GPS position
-  const KEYS=['list','k','lvl','unk','mode','city','home'];
+  const KEYS=['list','lists','cur','k','lvl','unk','mode','city','home'];
   const pick=s=>{const o={};KEYS.forEach(k=>{if(s&&s[k]!==undefined)o[k]=s[k]});return JSON.stringify(o)};
   const ref=()=>F.doc(db,'users',user.uid);
   async function push(j){
@@ -2273,7 +2360,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       if(d&&d.act)actSeen=d.act;
       // no saved list. Without signal this only means the phone has no copy of the account yet: wait for the server,
       // never write an empty list over the account (that erased Avi's list on 2026-12-07)
-      if(!d||!d.state){if(snap.metadata.fromCache)return;window.scState.set({list:[]}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
+      if(!d||!d.state){if(snap.metadata.fromCache)return;window.scState.set({list:[],lists:null,cur:null}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
       if(d.state===last)return;
       const fromOther=last!==null;last=d.state;
       try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
@@ -2324,9 +2411,9 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       window.dispatchEvent(new CustomEvent('sc-user',{detail:u}));
       // without an account there is no list: the list lives in the Google account and shows on every device signed in to it
       window.scEmptyHtml=u?null:'כדי ליצור רשימה ולשמור אותה, <button class="lnk" data-login>התחבר עם חשבון Google</button>';
-      if(!u)window.scState.set({list:[]});
+      if(!u)window.scState.set({list:[],lists:null,cur:null});
       // another account signed in on this device: drop the previous account's list before loading this one
-      if(u){let was=null;try{was=localStorage.getItem('sc-uid')}catch(x){}if(was!==u.uid){window.scState.set({list:[]});try{localStorage.setItem('sc-uid',u.uid)}catch(x){}}}
+      if(u){let was=null;try{was=localStorage.getItem('sc-uid')}catch(x){}if(was!==u.uid){window.scState.set({list:[],lists:null,cur:null});try{localStorage.setItem('sc-uid',u.uid)}catch(x){}}}
       follow();draw();
     });
     // the list is empty but this phone remembers an earlier list of this account: offer to bring it back
@@ -2599,3 +2686,41 @@ window.SCLayout={begin,stop,isEditing:()=>editing};
 <script>/* offline cache (sw.js): prices are downloaded once per day, and the app opens without internet */
 if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/localhost)/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>/* tap a shortened kashrut badge in the list to see all certifiers */document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#items .meta .badge');if(b)b.classList.toggle('open')});</script>
+<style id="sc-lists">
+.lsbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:0 0 6px;scrollbar-width:none}
+.lsbar::-webkit-scrollbar{display:none}
+.lsbar button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.lsbar button.on{background:var(--green);border-color:var(--green);color:#fff}
+.lsbar button .lk{font-size:11px;opacity:.85;margin-inline-start:4px}
+.lsbar button.new{border-style:dashed;color:var(--green)}
+.lsinfo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--mut);margin:0 0 10px}
+.lsinfo .tg{border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;background:var(--bluebg);color:var(--blue)}
+.lsinfo .tg.fx{background:var(--greenbg);color:var(--green)}
+.lsinfo .tg.ed{background:var(--orangebg);color:var(--orange)}
+.lsinfo button{border:0;background:none;color:var(--blue);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:2px 0;text-decoration:underline}
+.lsinfo button.go{background:var(--green);color:#fff;text-decoration:none;border-radius:999px;padding:6px 14px}
+.lsdlg{position:fixed;inset:0;background:rgb(8 16 12/.55);display:grid;place-items:center;z-index:60;padding:16px}
+.lsdlg[hidden]{display:none}
+.lsdlg .box{background:var(--card);border-radius:20px;padding:20px;width:min(420px,100%);display:grid;gap:12px}
+.lsdlg h3{margin:0;font-size:19px}
+.lsdlg label{display:grid;gap:5px;font-weight:700;font-size:14px}
+.lsdlg input[type=text],.lsdlg select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.lsdlg .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lsdlg .seg button{font:inherit;font-weight:700;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.lsdlg .seg button.on{border-color:var(--green);background:var(--greenbg);color:var(--green)}
+.lsdlg .hint{font-size:13px;color:var(--mut);line-height:1.45;margin:0}
+.lsdlg .acts{display:flex;gap:8px;flex-wrap:wrap}
+.lsdlg .acts button{font:inherit;font-weight:700;border-radius:999px;padding:10px 18px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.lsdlg .acts .ok{background:var(--green);border-color:var(--green);color:#fff;flex:1}
+.lsdlg .acts .del{color:var(--red);border-color:var(--red);margin-inline-start:auto}
+.lsgot{flex-basis:100%;background:var(--greenbg);border-radius:12px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--ink)}
+.lsgot span{text-decoration:line-through;color:var(--mut)}
+.lsgot span button{text-decoration:none;font-size:15px;padding:0 2px}
+.lsgot small{flex-basis:100%;color:var(--mut)}
+#items .it .del.lsok{color:#fff;background:var(--green);font-weight:800;font-size:15px;border-radius:50%;opacity:1;line-height:28px;padding:0}
+/* 20.12 the buttons stay in the top corner (×/✓ and ⚖️), and the product name keeps clear of them */
+#items .it .nm{padding-inline-end:68px}
+/* search suggestions stay above the list on a computer too */
+#addf{z-index:15}
+.lsmsg{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1d2b24;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;z-index:70;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0004}
+</style>
