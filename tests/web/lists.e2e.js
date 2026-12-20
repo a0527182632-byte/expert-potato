@@ -29,7 +29,7 @@ const {chromium}=require('playwright');const base='http://localhost:8765';
  await p.screenshot({path:'/tmp/t/6-blocked.png'});await p.fill('.add input','');
  await p.locator('#lst .it .qty button[data-d="1"]').first().click();await p.waitForTimeout(300);
  ok((await p.locator('#lst .it .qty span').first().textContent()).trim().startsWith('1'),'qty + blocked');
- await p.locator('#lst .it .del').first().click();await p.waitForTimeout(300);ok(await p.locator('#lst .it').count()===1,'bought removed');
+ await p.locator('#lst .it .del').first().click();await p.waitForTimeout(300);ok(await p.locator('#lst .it').count()===1,'bought removed');ok(await p.locator('.lsgot [data-lsback]').count()===1,'taken shown');await p.screenshot({path:'/tmp/t/7-taken.png'});await p.click('.lsgot [data-lsback]');await p.waitForTimeout(300);ok(await p.locator('#lst .it').count()===2,'undo taken');await p.locator('#lst .it .del').first().click();await p.waitForTimeout(300);
  // simulate time passing 15 days
  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('smartcart-real'));const e=s.lists.find(x=>x.fix);e.start-=15*864e5;localStorage.setItem('smartcart-real',JSON.stringify(s))});await p.reload();await p.waitForTimeout(4500);
  ok(await p.locator('#lst .it').count()===2,'reset after period');
