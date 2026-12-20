@@ -2299,6 +2299,8 @@ window.LSTS=(()=>{
 .er-fab[hidden]{display:none}
 .er-fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#e0156b;color:#fff;box-shadow:0 3px 10px #0004;cursor:pointer;display:grid;place-items:center}
 .er-fab[aria-pressed=true]{background:#fff;color:#e0156b;outline:3px solid #e0156b}
+/* phone: the pencil sits inside the bottom tab bar (left corner) so it never covers prices or list items */
+@media(max-width:860px){.er-fab{width:40px;height:40px;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(13px + env(safe-area-inset-bottom,0px))}body.er-owner .tabs{padding-left:calc(56px + env(safe-area-inset-left,0px))}}
 .er-hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;background:#e0156b;color:#fff;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;white-space:nowrap;display:flex;gap:10px;align-items:center}
 .er-hint button{border:0;border-radius:99px;background:#fff;color:#e0156b;font-weight:600;padding:4px 10px;cursor:pointer;font-size:13px}
 .er-hov{outline:3px dashed #e0156b!important;outline-offset:2px!important}
@@ -2331,8 +2333,8 @@ let picking=false,hov=null,sel=null,sheet=null,hint=null;
 const fab=document.createElement('button');
 fab.className='er-fab';fab.type='button';fab.setAttribute('aria-label','חדר עריכה: הצבע על משהו לשינוי');fab.setAttribute('aria-pressed','false');
 fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
-fab.hidden=!window.scIsOwner;document.body.appendChild(fab);
-addEventListener('sc-owner',()=>{fab.hidden=!window.scIsOwner;if(fab.hidden&&picking)setPick(false)});
+fab.hidden=!window.scIsOwner;document.body.appendChild(fab);document.body.classList.toggle('er-owner',!fab.hidden);
+addEventListener('sc-owner',()=>{fab.hidden=!window.scIsOwner;document.body.classList.toggle('er-owner',!fab.hidden);if(fab.hidden&&picking)setPick(false)});
 function setHov(el){if(hov)hov.classList.remove('er-hov');hov=el;if(hov)hov.classList.add('er-hov')}
 function setPick(on){
   picking=on;fab.setAttribute('aria-pressed',on);setHov(null);
