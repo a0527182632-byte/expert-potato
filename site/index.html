@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797880000">
+<meta name="smartcart-build" content="1797890000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -802,6 +802,8 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxbys.big .sxtile.sxbi{width:34px;height:34px;border-radius:11px}.sxbys.big .sxtile.sxbi .sxsv{width:22px;height:22px}
 .sxmini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;vertical-align:-5px;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);margin-inline-end:2px}.sxmini .sxsv{width:13px;height:13px}
 .sxoi{font-size:0}
+.sxcar{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--ink)}.sxcar .sxsv{color:var(--green);flex:none}
+.sxcar select{flex:1;min-width:0;min-height:40px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:var(--card);color:var(--ink);font:inherit;font-weight:500;padding:0 10px}
 .sxmsg{margin:10px 0 4px;font-size:14px;color:var(--mut)}
 .sxsave{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,#0a8f55 13%,transparent),color-mix(in srgb,#1d5fd1 11%,transparent));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .sxsave b{font-size:20px;color:var(--green);font-weight:800}.sxsave span{font-size:13.5px;color:var(--ink)}
@@ -1824,14 +1826,19 @@ function renderCmp(){
 // different chains that are a short walk from each other, buys each product where it is cheapest among them,
 // fills in products that one store doesn't sell, shows the saving and one list per store, plus a walking route.
 // The location stays on this phone only (localStorage sc-split-me), it is not synced to the account.
-const SX_MAXN=3,SX_KML=14;// up to 3 stores; a private car does about 14 km a litre (assumption, shown to the user)
+const SX_MAXN=3;// up to 3 stores
+// 20.12 Avi: pick the kind of car; km a litre in town (rough, by type). The default is the official Israeli average:
+// CBS (למ"ס) vehicle mileage survey 2022, 9.7 km a litre of petrol (all petrol vehicles)
+const SXCARS=[['avg',9.7,'ממוצע בישראל (למ"ס)'],['mini',15,'רכב קטן / מיני'],['family',12,'משפחתי'],['suv',10,'קרוסאובר / ג׳יפון'],['seven',8.5,'7 מקומות / מיניוואן'],['hybrid',18,'היברידי']];
+const sxCar=()=>SXCARS.find(c=>c[0]===st.car)||SXCARS[0];
+const SX_KMLf=()=>sxCar()[1];
 // 20.12 Avi: the brain uses real online data from reliable sources, no AI:
 // fuel = the official maximum price of 95 petrol from the Ministry of Energy (fuel.json, refreshed by the site publish from gov.il);
 // distances and times = real road / footpath routes from the OpenStreetMap routing service (routing.openstreetmap.de), straight line as a fallback.
 let FUEL={p95:7.61,date:'2026-12-01',src:'https://www.gov.il/BlobFolder/news/fuel-december-2026/he/fuel-december-2026.pdf'};
 let FUEL_LOADED=false;
 async function sxLoadFuel(){if(FUEL_LOADED)return;FUEL_LOADED=true;try{const r=await fetch('fuel.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.p95>3&&j.p95<20){FUEL=j;renderSplit()}}}catch(e){}}
-const sxFuelKm=()=>FUEL.p95/SX_KML;
+const sxFuelKm=()=>FUEL.p95/SX_KMLf();
 const sxAirKm=pts=>{let k=0;for(let i=1;i<pts.length;i++)k+=km(['',pts[i-1][0],pts[i-1][1]],['',pts[i][0],pts[i][1]]);return k};
 // a real route through the points (lat,lon): {km, legs:[{km,min}]}, or null while loading / when the service can't be reached
 function sxRT(prof,pts){const key=prof+'|'+pts.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');SX.rt=SX.rt||{};const v=SX.rt[key];
@@ -1918,7 +1925,7 @@ function renderSplit(){
   const me=sxMe();let body='';const M=sxM();
   const byBtns=cur=>['walk','car'].map(k=>`<button type="button" class="sxby${cur===k?' on':''}" data-sxby="${k}" aria-pressed="${cur===k}">${sxTile(SXM[k].ic,"sxbi")}${SXM[k].nm}</button>`).join('');
   if(!st.splitBy){el.innerHTML=`<section class="sxcard on">${head}<p class="sxq">איך תעברו בין החנויות?</p><div class="sxbys big">${byBtns('')}</div><p class="sxmsg">ברגל: חנויות עד 600 מ' זו מזו. ברכב: גם סניפים רחוקים יותר, עד ${SXM.car.gap} ק"מ זה מזה.</p></section>`;$('sxOff').onclick=()=>sxToggle(false);el.querySelectorAll('[data-sxby]').forEach(b=>b.onclick=()=>sxBy(b.dataset.sxby));return}
-  const bys=`<div class="sxbys" role="group" aria-label="איך עוברים בין החנויות">${byBtns(st.splitBy)}</div>`;
+  const bys=`<div class="sxbys" role="group" aria-label="איך עוברים בין החנויות">${byBtns(st.splitBy)}</div>`+(st.splitBy==='car'?`<label class="sxcar">${sxSvg('car',18)}<span>הרכב שלי</span><select data-sxcar aria-label="סוג הרכב, לחישוב הדלק">${SXCARS.map(c=>`<option value="${c[0]}"${c===sxCar()?' selected':''}>${esc(c[2])} · ${c[1]} ק"מ לליטר</option>`).join('')}</select></label>`:'');
   if(me&&!BR){el.innerHTML=`<section class="sxcard on">${head}<p class="sxmsg">מחפש חנויות קרובות…</p></section>`;$('sxOff').onclick=()=>sxToggle(false);loadBranches().then(renderSplit);return}
   if(SX.busy||SX.msg||!me){body=`<p class="sxmsg" data-sxm>${esc(SX.msg||'צריך את המיקום שלך כדי למצוא חנויות קרובות.')}</p>${SX.busy?'':`<button type="button" class="btn sxgo" data-sxloc>📍 מצא את המיקום שלי</button>`}`}
   else{
@@ -1968,12 +1975,13 @@ function renderSplit(){
         const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
         const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${mv} בין החנויות ${kmTxt(lg.slice(1).reduce((a,l)=>a+(l?l.km:0),0))}</div>${stops}
         <a class="btn sxgo" href="${esc(sxMapUrl(me,rt,tm))}" target="_blank" rel="noopener">${sxSvg('map',20)} ${cur.id==='car'?'מסלול נסיעה במפות':cur.id==='park'?'נסיעה לחנות הראשונה':'מסלול הליכה במפות'}</a>${lists}${miss}
-        <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.${byCar?` הדלק: <a class="link" href="${esc(FUEL.src||'')}" target="_blank" rel="noopener">המחיר הרשמי של משרד האנרגיה</a>, ${FUEL.p95.toFixed(2)} ₪ לליטר בנזין 95, בהנחה של ${SX_KML} ק"מ לליטר (${sxFuelKm().toFixed(2)} ₪ לק"מ), על הנסיעה הנוספת לעומת קנייה בסניף הקרוב של ${esc(base.c.name)} וחזרה.`:''} מרחקים: OpenStreetMap.</p>`;
+        <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.${byCar?` הדלק: <a class="link" href="${esc(FUEL.src||'')}" target="_blank" rel="noopener">המחיר הרשמי של משרד האנרגיה</a>, ${FUEL.p95.toFixed(2)} ₪ לליטר בנזין 95, לרכב ${sxCar()[2]}: ${SX_KMLf()} ק"מ לליטר בעיר, בערך (${sxFuelKm().toFixed(2)} ₪ לק"מ), על הנסיעה הנוספת לעומת קנייה בסניף הקרוב של ${esc(base.c.name)} וחזרה.`:''} מרחקים: OpenStreetMap.</p>`;
         body=optRows+sumTxt+det+loc;el._plan=plan}
     }
   }
   el.innerHTML=`<section class="sxcard on" aria-label="קנייה מפוצלת">${head}${bys}${body}</section>`;
   el.querySelectorAll('[data-sxby]').forEach(b=>b.onclick=()=>sxBy(b.dataset.sxby));
+  el.querySelectorAll('[data-sxcar]').forEach(x=>x.onchange=()=>{st.car=x.value;save();scLog('split-car',{car:x.value});renderSplit()});
   el.querySelectorAll('[data-sxopt]').forEach(b=>b.onclick=()=>{SX.pick=b.dataset.sxopt;SX.open={};renderSplit()});
   $('sxOff').onclick=()=>sxToggle(false);
   el.querySelectorAll('[data-sxloc]').forEach(b=>b.onclick=sxLocate);
