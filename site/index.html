@@ -919,7 +919,7 @@ linear-gradient(160deg,light-dark(#E6F4EC,#0b150f) 0%,light-dark(#F1F6F4,#0b120f
 .catl li.brnd{display:block;padding:8px 2px 2px;border-bottom:0;font-size:13px;font-weight:700;color:#1d5fd1;letter-spacing:.2px}
 .catl li.brnd::before{content:'';display:inline-block;width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,#0a8f55,#1d5fd1);margin-left:6px;vertical-align:1px}
 </style>
-<script src="depts.js"></script>
+<script src="depts.js" async id="sc-depts"></script>
 <script>
 {
 const COLORS={'רמי לוי':'#1e56c8','חצי חינם':'#e0322b','אושר עד':'#f0a000','יוחננוף':'#0c8a4b','ויקטורי':'#7a2ea8','קרפור / יינות ביתן':'#0b4ea2','שופרסל':'#d71920','מהדרין אונליין':'#0a8f55'};
@@ -1286,8 +1286,14 @@ document.addEventListener('click',e=>{
 
 // catalog by department, built like a supermarket: departments in walking order, shelves inside each department,
 // and on a shelf the products stand by company. The sorting rules live in depts.js (window.SCDEP).
-const SD=window.SCDEP||{D:[],OTHER:['שונות','🛒',['שונות']],of:()=>[-1,0],brand:()=>''};
-const DEPTS=SD.D.map(x=>[x[0],x[1]]),OTHER=[SD.OTHER[0],SD.OTHER[1]];
+// depts.js (175KB) loads without holding up the first screen; until it arrives everything sits in "שונות", and when it
+// arrives the department tables are filled, the cached departments are dropped and an open catalog is drawn again
+let SD={D:[],OTHER:['שונות','🛒',['שונות']],of:()=>[-1,0],brand:()=>''};
+const DEPTS=[],OTHER=[SD.OTHER[0],SD.OTHER[1]];
+function depsReady(){if(!window.SCDEP||SD===window.SCDEP)return;SD=window.SCDEP;
+  DEPTS.length=0;SD.D.forEach(x=>DEPTS.push([x[0],x[1]]));OTHER[0]=SD.OTHER[0];OTHER[1]=SD.OTHER[1];
+  DEPT=null;for(const k in BRAND)delete BRAND[k];
+  try{if(CAT&&!$('dlg').hidden&&$('dlg').querySelector('.catc'))drawCatalog()}catch(e){}}
 const AISLES=k=>(SD.D[k]||SD.OTHER)[2];
 const DIMG=k=>'cat/dept-'+(k<DEPTS.length?k:'other')+'.webp';
 let DEPT=null;
@@ -1295,6 +1301,7 @@ let DEPT=null;
 function deptAt(i){const d=DEPT||(DEPT={});if(d[i]!==undefined)return d[i];const r=D.products[i];let v;try{v=SD.of(r[1],r[2])}catch(e){v=[-1,0]}return d[i]=v}
 function deptOf(i){const v=deptAt(i)[0];return v===-1?DEPTS.length:v}
 const BRAND={};function brandOf(i){if(BRAND[i]!==undefined)return BRAND[i];const r=D.products[i];return BRAND[i]=SD.brand(r[1],r[2])||''}
+if(window.SCDEP)depsReady();else{const t=document.getElementById('sc-depts');if(t)t.addEventListener('load',()=>setTimeout(depsReady,0))}
 // the cheapest exact price of one unit among the chains here (no averages)
 function avgPrice(i){if(!D.prices[i])return D.stats&&D.stats[i]?(D.stats[i][2]??D.stats[i][1]):null;const v=D.prices[i].filter(c=>c&&c[2]!==0).map(unitPrice);return v.length?Math.min(...v):null}
 let CAT={dep:null,q:'',n:40};
