@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797760398">
+<meta name="smartcart-build" content="1797810000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -758,6 +758,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
     </div>
     <div class="ctx" id="ctx"></div>
     <div id="hero"></div>
+    <div id="split"></div>
     <div class="chains" id="chains"></div>
     <details class="mx" id="mx">
       <summary>טבלת מחירים לפי מוצר</summary>
@@ -767,6 +768,58 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
   </section>
 </main>
 
+<!-- 20.12 Avi: split shopping between nearby stores (off by default), in the app's colours -->
+<style id="sc-split">
+#split:empty{display:none}
+#split{margin:0 0 14px}
+.sxoff,.sxhead{display:flex;align-items:center;gap:10px;width:100%;text-align:right;font:inherit;color:var(--ink);cursor:pointer;border:0;background:none;padding:0}
+.sxoff{background:var(--card);border:1.5px dashed color-mix(in srgb,var(--green) 45%,transparent);border-radius:var(--r-card,16px);padding:11px 14px}
+.sxic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,#0a8f55,#1d5fd1);box-shadow:0 3px 10px rgb(10 143 85/.25)}
+.sxt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.sxt b{font-size:15px}.sxt small{font-size:12.5px;color:var(--mut)}
+.sxsw{flex:none;width:44px;height:26px;border-radius:99px;background:#c9d3cf;position:relative;transition:background .2s}
+.sxsw i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:right .2s var(--ease,ease)}
+.sxsw.on{background:linear-gradient(90deg,#1d5fd1,#0a8f55)}.sxsw.on i{right:21px}
+.sxcard{position:relative;overflow:hidden;border-radius:var(--r-card,16px);padding:12px 14px 10px;background:var(--card);border:1.5px solid color-mix(in srgb,var(--green) 35%,transparent);box-shadow:var(--sh1)}
+.sxcard::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#1d5fd1,#0a8f55)}
+.sxmsg{margin:10px 0 4px;font-size:14px;color:var(--mut)}
+.sxsave{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,#0a8f55 13%,transparent),color-mix(in srgb,#1d5fd1 11%,transparent));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.sxsave b{font-size:20px;color:var(--green);font-weight:800}.sxsave span{font-size:13.5px;color:var(--ink)}
+.sxsave .sxfill{flex-basis:100%;color:var(--blue);font-weight:600}
+.sxtot{font-size:13px;color:var(--mut);margin:6px 0 8px}.sxtot b{color:var(--ink)}
+.sxroute{list-style:none;margin:0 0 10px;padding:0}
+.sxroute li{display:flex;align-items:center;gap:9px;position:relative;padding:5px 0;font-size:14px}
+.sxroute li+li::before{content:"";position:absolute;right:11px;top:-9px;height:14px;border-right:2px dashed color-mix(in srgb,var(--blue) 55%,transparent)}
+.sxroute i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12.5px/1 inherit;font-style:normal;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px color-mix(in srgb,var(--green) 30%,transparent)}
+.sxroute .sxme i{background:var(--bluebg);font-size:13px}
+.sxroute span{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sxroute small{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.btn.sxgo{display:flex;justify-content:center;width:100%;margin:2px 0 10px;background:linear-gradient(135deg,#0a8f55,#1d5fd1);color:#fff;border:0;text-decoration:none}
+.sxst{border-top:1px solid var(--line);padding:2px 0}
+.sxst summary{display:flex;align-items:center;gap:9px;padding:9px 0;cursor:pointer;list-style:none}
+.sxst summary::-webkit-details-marker{display:none}
+.sxst summary>i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12.5px/1 inherit;font-style:normal}
+.sxsn{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:700;font-size:14.5px}
+.sxsn small{font-weight:400;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sxsum{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--mut)}.sxsum b{font-size:15px;color:var(--ink)}
+.sxsum::after{content:"▾";font-size:11px;color:var(--green);transition:transform .2s}.sxst[open] .sxsum::after{transform:rotate(180deg)}
+.sxst ul{list-style:none;margin:0 0 6px;padding:0 2px 0 0}
+.sxst li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.sxst li span{flex:1;min-width:0}.sxst li small{color:var(--mut);font-size:12px;white-space:nowrap}.sxst li b{font-weight:600;white-space:nowrap}
+.sxact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 33px 8px 0}
+.sxact .navs{display:flex;gap:6px}.sxact .nav{border:1.5px solid var(--green);color:var(--green);border-radius:999px;padding:5px 14px;text-decoration:none;font-weight:600;font-size:13.5px}
+.sxact .link{margin-inline-start:auto}
+.sxmiss{font-size:13px;color:var(--orange);margin:6px 0}
+.sxnote,.sxloc{font-size:12px;color:var(--mut);margin:6px 0 0}
+.sxloc .link{font-size:12px}
+.sxst li label{flex:1;min-width:0;display:flex;align-items:center;gap:9px;cursor:pointer}
+.sxst li input{flex:none;appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border-radius:7px;border:2px solid color-mix(in srgb,var(--green) 55%,transparent);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.sxst li input:checked{background:linear-gradient(135deg,#0a8f55,#1d5fd1);border-color:transparent}
+.sxst li input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.sxst li.got span,.sxst li.got small,.sxst li.got b{text-decoration:line-through;color:var(--mut);opacity:.75}
+.sxsum em{font-style:normal;font-weight:700;color:var(--blue)}.sxsum em.all{color:var(--green)}
+@media(prefers-reduced-motion:reduce){.sxsw,.sxsw i,.sxsum::after{transition:none}}
+</style>
 <div class="sticky" id="sticky"></div>
 <div class="dlg" id="dlg" hidden></div>
 <!-- 19.12 Avi: every window opens with a nice animation, back button to the list (also the phone's back key), tap ripple -->
@@ -1715,9 +1768,9 @@ function renderCmp(){
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
-  if(!L.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
+  if(!L.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';renderSplit();return}
   const R=compute();
-  if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';return}
+  if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';renderSplit();return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
   const worst=Math.max(...full.map(r=>r.sum));const max=Math.max(...R.map(r=>r.sum));
   $('hero').innerHTML=`<div class="hero"><div><div class="big">${nis(best.sum)}</div><p>${full.length?'הסל המלא הזול ביותר':'הסל הזול ביותר (חסרים בו '+best.gone+' מוצרים)'}: <b>${esc(best.c.name)}</b>${!online&&refOf(best.c)?` · <span class="nw">מחיר מדויק בסניף ${esc(refOf(best.c)[1])}</span>`:online?' · <span class="nw">מחיר מדויק באתר הרשת</span>':''} · <span class="nw">מעוגל כמו בקופה</span>${best.fee?` · <span class="nw">${feeLabel(best)}</span>`:''}${best.fee&&best.feeMin>best.tot?` · <span class="nw">מינימום הזמנה ${nis(best.feeMin)}</span>`:''}${full.length>1?` · <span class="nw">חיסכון של ${nis(worst-best.sum)}</span> לעומת היקרה`:''}</p></div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${online&&SHOPS[best.c.name]?`<button class="btn hero-order" data-order="${best.ci}">להזמנה</button>`:''}</div>`;
@@ -1744,6 +1797,105 @@ function renderCmp(){
     return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span>${ksub(p)}${dealHtml(p.i)}</td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${x.q!==1?`<small style="display:block;color:var(--mut)">×${x.q} = ${(Math.round(costOf(v,x.q)*100)/100).toFixed(2)}</small>`:''}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
   $('sticky').innerHTML=`<div><span>הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
   $('goCmp').onclick=()=>tab($('main').dataset.tab==='cmp'?'list':'cmp');
+  renderSplit();
+}
+// ---- split shopping between nearby stores (20.12 Avi) ----
+// OFF by default. Only after the user turns it on: GPS finds where they are, then the app looks for 2-3 stores of
+// different chains that are a short walk from each other, buys each product where it is cheapest among them,
+// fills in products that one store doesn't sell, shows the saving and one list per store, plus a walking route.
+// The location stays on this phone only (localStorage sc-split-me), it is not synced to the account.
+const SX_WALK=0.6,SX_NEAR=8,SX_MAXN=3;// stores at most 600 m apart, the group at most 8 km from the user, up to 3 stores
+let SX={busy:false,msg:'',open:{}};
+const sxMe=()=>{try{const m=JSON.parse(localStorage.getItem('sc-split-me')||'null');return m&&m.lat!=null?m:null}catch(e){return null}};
+// products already taken (ticked in the store lists), on this phone only
+const sxGot=()=>{try{return new Set(JSON.parse(localStorage.getItem('sc-split-got')||'[]'))}catch(e){return new Set()}};
+const sxWalkMin=k=>Math.max(1,Math.round(k*1.25/4.8*60));// straight line x1.25 for streets, 4.8 km/h
+async function sxLocate(){
+  if(!navigator.geolocation){SX.msg='המכשיר לא מאפשר זיהוי מיקום, ולכן אי אפשר לבנות מסלול.';renderSplit();return}
+  SX.busy=true;SX.msg='מחפש את המיקום שלך…';renderSplit();
+  try{const p=await getPrecisePos(acc=>{SX.msg='מחפש את המיקום שלך… דיוק '+kmTxt(acc/1000);const m=document.querySelector('#split [data-sxm]');if(m)m.textContent=SX.msg});
+    localStorage.setItem('sc-split-me',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()}));SX.msg='';scLog('split-gps',{acc:Math.round(p.coords.accuracy)})}
+  catch(err){SX.msg=err&&err.code===1?'לא ניתנה הרשאה למיקום. אפשר לאשר מיקום בהגדרות הטלפון ולנסות שוב.':'לא הצלחתי למצוא את המיקום. כדאי לבדוק שה-GPS דלוק ולנסות שוב.'}
+  SX.busy=false;await loadBranches();renderSplit();
+}
+function sxToggle(on){st.split=!!on;save();SX.open={};scLog('split',{on:st.split});if(on)sxLocate();else{SX.msg='';renderSplit()}}
+// the best plan: a group of stores within walking distance of each other, near the user
+function splitPlan(me){
+  const L=st.list.map(x=>({x,p:P(x)})).filter(o=>pass(o.p));if(!L.length||!BR||!BR.length)return null;
+  const pt=['',me.lat,me.lon];
+  // cost of each product (its quantity) in each chain, null = not sold / out of stock
+  const C=L.map(({x,p})=>D.chains.map((c,ci)=>{const v=cell(p,ci);return v&&v[2]!==0?costOf(v,x.q):null}));
+  // branches with a sure point on the map (g), per chain of this city's prices
+  const BS=D.chains.map((c,ci)=>chainBranches(c).filter(b=>b.lat!=null&&b.g&&!b.u).map(b=>({b,ci,k:km(pt,['',b.lat,b.lon])})));
+  const d2=(a,b)=>km(['',a.b.lat,a.b.lon],['',b.b.lat,b.b.lon]);
+  const seen=new Set();let best=null;
+  const evalSet=S=>{
+    const key=S.map(s=>s.ci+':'+s.b.id).sort().join('|');if(seen.has(key))return;seen.add(key);
+    const items=S.map(()=>[]);const miss=[];let covered=0;
+    L.forEach((o,i)=>{let bj=-1,bv=1e9;S.forEach((s,j)=>{const v=C[i][s.ci];if(v!=null&&v<bv-1e-9){bv=v;bj=j}});
+      if(bj<0){miss.push(o.p.n);return}covered++;items[bj].push({o,v:bv})});
+    if(items.some(a=>!a.length))return;// a store with nothing to buy: the smaller group covers it
+    const sums=items.map(a=>Math.round(a.reduce((t,y)=>t+y.v,0)*10+1e-6)/10);const tot=sums.reduce((a,b)=>a+b,0);
+    // walking order: the store nearest to the user first, then always the nearest next store
+    const rest=S.map((s,j)=>({...s,items:items[j],sum:sums[j]}));const route=[];let cur=null;
+    while(rest.length){let bi=0,bd=1e9;rest.forEach((s,j)=>{const k=cur?d2(cur,s):s.k;if(k<bd){bd=k;bi=j}});const s=rest.splice(bi,1)[0];s.leg=bd;route.push(s);cur=s}
+    const walk=route.slice(1).reduce((a,s)=>a+s.leg,0);
+    const score=(L.length-covered)*1000+tot+route[0].k*1.0+walk*3+(S.length-1)*5;
+    if(!best||score<best.score)best={route,tot,covered,miss,walk,score,L,C};
+  };
+  BS.forEach(arr=>arr.forEach(a=>{if(a.k>SX_NEAR)return;
+    // the nearest branch of every other chain within a short walk of this one
+    const nb=BS.map((arr2,ci)=>{if(ci===a.ci)return null;let m=null,md=1e9;arr2.forEach(x=>{if(x.b===a.b)return;const k=d2(a,x);if(k<md){md=k;m=x}});return m&&md<=SX_WALK?m:null}).filter(Boolean);
+    nb.forEach((x,i)=>{evalSet([a,x]);if(SX_MAXN>2)nb.slice(i+1).forEach(y=>{if(d2(x,y)<=SX_WALK)evalSet([a,x,y])})});
+  }));
+  return best;
+}
+function sxMapUrl(me,route){const ll=s=>s.b.lat+','+s.b.lon;const last=route[route.length-1];
+  return 'https://www.google.com/maps/dir/?api=1&origin='+me.lat+','+me.lon+'&destination='+ll(last)+(route.length>1?'&waypoints='+route.slice(0,-1).map(ll).join('%7C'):'')+'&travelmode=walking'}
+const sxStoreTxt=s=>{const n=s.b.n&&!String(s.b.n).includes(chShort(D.chains[s.ci].name))?chShort(D.chains[s.ci].name)+' '+s.b.n:(s.b.n||D.chains[s.ci].name);return n};
+function sxListText(s){return '🛒 '+sxStoreTxt(s)+'\n'+s.items.map(y=>'• '+y.o.p.n+' – '+qtxt(y.o.p,y.o.x.q)).join('\n')+'\nסה"כ בערך '+nis(s.sum)}
+function renderSplit(){
+  const el=$('split');if(!el)return;
+  if(!D||st.mode==='online'||!Array.isArray(st.list)||!st.list.length){el.innerHTML='';return}
+  const sw=on=>`<span class="sxsw${on?' on':''}" aria-hidden="true"><i></i></span>`;
+  if(!st.split){el.innerHTML=`<button type="button" class="sxoff" id="sxOn" aria-pressed="false"><span class="sxic" aria-hidden="true">🚶</span><span class="sxt"><b>פיצול הקנייה בין חנויות קרובות</b><small>זול יותר, בחנויות שבמרחק הליכה</small></span>${sw(false)}</button>`;
+    $('sxOn').onclick=()=>sxToggle(true);return}
+  const head=`<button type="button" class="sxhead" id="sxOff" aria-pressed="true"><span class="sxic" aria-hidden="true">🚶</span><span class="sxt"><b>קנייה מפוצלת בחנויות קרובות</b></span>${sw(true)}</button>`;
+  const me=sxMe();let body='';
+  if(me&&!BR){el.innerHTML=`<section class="sxcard on">${head}<p class="sxmsg">מחפש חנויות קרובות…</p></section>`;$('sxOff').onclick=()=>sxToggle(false);loadBranches().then(renderSplit);return}
+  if(SX.busy||SX.msg||!me){body=`<p class="sxmsg" data-sxm>${esc(SX.msg||'צריך את המיקום שלך כדי למצוא חנויות קרובות.')}</p>${SX.busy?'':`<button type="button" class="btn sxgo" data-sxloc>📍 מצא את המיקום שלי</button>`}`}
+  else{
+    const plan=splitPlan(me);
+    const R=compute(),full=R.filter(r=>!r.gone),base=full[0]||R[0];
+    const age=Date.now()-(me.t||0),ageTxt=age<6e4?'עכשיו':age<36e5?'לפני '+Math.round(age/6e4)+' דק\'':age<864e5?'לפני '+Math.round(age/36e5)+' שעות':'לפני '+Math.round(age/864e5)+' ימים';
+    const loc=`<div class="sxloc">📍 לפי המיקום שלך (${ageTxt}) · <button type="button" class="link" data-sxloc>עדכון מיקום</button></div>`;
+    if(!plan){body=`<p class="sxmsg">לא מצאתי לידך (עד ${SX_NEAR} ק"מ) חנויות של רשתות שונות במרחק הליכה זו מזו. כדאי לקנות הכל ב${esc(base?base.c.name:'רשת הזולה')}.</p>${loc}`}
+    else{
+      // saving: only on the products the cheapest single store also has, so the numbers are fair
+      const bi=base?base.ci:-1;let same=0,planSame=0;plan.route.forEach(s=>s.items.forEach(y=>{const i=plan.L.indexOf(y.o),bv=bi>=0?plan.C[i][bi]:null;if(bv!=null){same+=bv;planSame+=y.v}}));
+      const saving=Math.round((same-planSame)*10)/10,filled=base?plan.covered-(plan.L.length-base.gone):0;
+      const worth=saving>=Math.max(5,3*(plan.route.length-1))||filled>0;// 20.12 Avi: only when it is really worth it
+      const sumTxt=worth?`<div class="sxsave"><b>${saving>=0.1?'חוסכים '+nis(saving):'משלים את הסל'}</b>${saving>=0.1?`<span>לעומת הכל ב${esc(base.c.name)}</span>`:''}${filled>0?`<span class="sxfill">+ משלים ${filled===1?'מוצר אחד':filled+' מוצרים'} שחסר${filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
+        :`<p class="sxmsg">בחנויות הקרובות לידך הפיצול לא משתלם (חוסך רק ${nis(Math.max(0,saving))}). עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
+      const stops=`<ol class="sxroute"><li class="sxme"><i>📍</i><span>את/ה כאן</span><small>${kmTxt(plan.route[0].k)}</small></li>${plan.route.map((s,j)=>`<li><i style="background:${D.chains[s.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s))}</span><small>${j?'🚶 '+kmTxt(s.leg)+' · '+sxWalkMin(s.leg)+' דק\'':''}</small></li>`).join('')}</ol>`;
+      const got=sxGot();const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${(n=>n?`<em class="${n===s.items.length?'all':''}">✓ ${n}/${s.items.length}</em>`:s.items.length+' מוצרים')(s.items.filter(y=>got.has(y.o.p.bc)).length)}<b>${nis(s.sum)}</b></span></summary>
+        <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
+        <div class="sxact">${navBtns(c,s.b)}<button type="button" class="link" data-sxcopy="${j}">שליחת הרשימה</button></div></details>`}).join('');
+      const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
+      const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · הליכה בין החנויות ${kmTxt(plan.walk)}</div>${stops}
+        <a class="btn sxgo" href="${esc(sxMapUrl(me,plan.route))}" target="_blank" rel="noopener">🗺️ מסלול הליכה במפות</a>${lists}${miss}
+        <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.</p>`;
+      body=sumTxt+(worth?det:'')+loc;
+      el._plan=plan;
+    }
+  }
+  el.innerHTML=`<section class="sxcard on" aria-label="קנייה מפוצלת">${head}${body}</section>`;
+  $('sxOff').onclick=()=>sxToggle(false);
+  el.querySelectorAll('[data-sxloc]').forEach(b=>b.onclick=sxLocate);
+  el.querySelectorAll('details[data-sxj]').forEach(d=>d.ontoggle=()=>{SX.open[d.dataset.sxj]=d.open});
+  el.querySelectorAll('[data-sxgot]').forEach(b=>b.onchange=()=>{const g=sxGot();b.checked?g.add(b.dataset.sxgot):g.delete(b.dataset.sxgot);try{localStorage.setItem('sc-split-got',JSON.stringify([...g]))}catch(e){}renderSplit()});
+  el.querySelectorAll('[data-sxcopy]').forEach(b=>b.onclick=async()=>{const s=el._plan&&el._plan.route[+b.dataset.sxcopy];if(!s)return;const t=sxListText(s);
+    try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);b.textContent='הרשימה הועתקה ✓'}catch(e){if(e&&e.name!=='AbortError')b.textContent='ההעתקה נחסמה'}});
 }
 // ---- online order ----
 // Rami Levy + Mehadrin Online: real cart filling through the bookmarklet built from cart/smartcart_cart.js (build_bookmarklet.py fills RL_BM)
