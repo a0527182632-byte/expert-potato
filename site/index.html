@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797800000">
+<meta name="smartcart-build" content="1797810000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -803,8 +803,8 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxsn small{font-weight:400;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sxsum{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--mut)}.sxsum b{font-size:15px;color:var(--ink)}
 .sxsum::after{content:"▾";font-size:11px;color:var(--green);transition:transform .2s}.sxst[open] .sxsum::after{transform:rotate(180deg)}
-.sxst ul{list-style:none;margin:0 0 6px;padding:0 33px 0 0}
-.sxst li{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.sxst ul{list-style:none;margin:0 0 6px;padding:0 2px 0 0}
+.sxst li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px;border-bottom:1px dashed var(--line)}
 .sxst li span{flex:1;min-width:0}.sxst li small{color:var(--mut);font-size:12px;white-space:nowrap}.sxst li b{font-weight:600;white-space:nowrap}
 .sxact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 33px 8px 0}
 .sxact .navs{display:flex;gap:6px}.sxact .nav{border:1.5px solid var(--green);color:var(--green);border-radius:999px;padding:5px 14px;text-decoration:none;font-weight:600;font-size:13.5px}
@@ -812,7 +812,12 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxmiss{font-size:13px;color:var(--orange);margin:6px 0}
 .sxnote,.sxloc{font-size:12px;color:var(--mut);margin:6px 0 0}
 .sxloc .link{font-size:12px}
-.sxany>summary{font-size:13px;color:var(--blue);cursor:pointer;margin:2px 0 8px}
+.sxst li label{flex:1;min-width:0;display:flex;align-items:center;gap:9px;cursor:pointer}
+.sxst li input{flex:none;appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border-radius:7px;border:2px solid color-mix(in srgb,var(--green) 55%,transparent);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.sxst li input:checked{background:linear-gradient(135deg,#0a8f55,#1d5fd1);border-color:transparent}
+.sxst li input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.sxst li.got span,.sxst li.got small,.sxst li.got b{text-decoration:line-through;color:var(--mut);opacity:.75}
+.sxsum em{font-style:normal;font-weight:700;color:var(--blue)}.sxsum em.all{color:var(--green)}
 @media(prefers-reduced-motion:reduce){.sxsw,.sxsw i,.sxsum::after{transition:none}}
 </style>
 <div class="sticky" id="sticky"></div>
@@ -1802,6 +1807,8 @@ function renderCmp(){
 const SX_WALK=0.6,SX_NEAR=8,SX_MAXN=3;// stores at most 600 m apart, the group at most 8 km from the user, up to 3 stores
 let SX={busy:false,msg:'',open:{}};
 const sxMe=()=>{try{const m=JSON.parse(localStorage.getItem('sc-split-me')||'null');return m&&m.lat!=null?m:null}catch(e){return null}};
+// products already taken (ticked in the store lists), on this phone only
+const sxGot=()=>{try{return new Set(JSON.parse(localStorage.getItem('sc-split-got')||'[]'))}catch(e){return new Set()}};
 const sxWalkMin=k=>Math.max(1,Math.round(k*1.25/4.8*60));// straight line x1.25 for streets, 4.8 km/h
 async function sxLocate(){
   if(!navigator.geolocation){SX.msg='המכשיר לא מאפשר זיהוי מיקום, ולכן אי אפשר לבנות מסלול.';renderSplit();return}
@@ -1833,7 +1840,7 @@ function splitPlan(me){
     const rest=S.map((s,j)=>({...s,items:items[j],sum:sums[j]}));const route=[];let cur=null;
     while(rest.length){let bi=0,bd=1e9;rest.forEach((s,j)=>{const k=cur?d2(cur,s):s.k;if(k<bd){bd=k;bi=j}});const s=rest.splice(bi,1)[0];s.leg=bd;route.push(s);cur=s}
     const walk=route.slice(1).reduce((a,s)=>a+s.leg,0);
-    const score=(L.length-covered)*1000+tot+route[0].k*1.0+walk*3+(S.length-1)*3;
+    const score=(L.length-covered)*1000+tot+route[0].k*1.0+walk*3+(S.length-1)*5;
     if(!best||score<best.score)best={route,tot,covered,miss,walk,score,L,C};
   };
   BS.forEach(arr=>arr.forEach(a=>{if(a.k>SX_NEAR)return;
@@ -1867,18 +1874,18 @@ function renderSplit(){
       // saving: only on the products the cheapest single store also has, so the numbers are fair
       const bi=base?base.ci:-1;let same=0,planSame=0;plan.route.forEach(s=>s.items.forEach(y=>{const i=plan.L.indexOf(y.o),bv=bi>=0?plan.C[i][bi]:null;if(bv!=null){same+=bv;planSame+=y.v}}));
       const saving=Math.round((same-planSame)*10)/10,filled=base?plan.covered-(plan.L.length-base.gone):0;
-      const worth=saving>=2||filled>0;
+      const worth=saving>=Math.max(5,3*(plan.route.length-1))||filled>0;// 20.12 Avi: only when it is really worth it
       const sumTxt=worth?`<div class="sxsave"><b>${saving>=0.1?'חוסכים '+nis(saving):'משלים את הסל'}</b>${saving>=0.1?`<span>לעומת הכל ב${esc(base.c.name)}</span>`:''}${filled>0?`<span class="sxfill">+ משלים ${filled===1?'מוצר אחד':filled+' מוצרים'} שחסר${filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
-        :`<p class="sxmsg">בחנויות הקרובות הפיצול חוסך רק ${nis(Math.max(0,saving))}. לא שווה את ההליכה, עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
+        :`<p class="sxmsg">בחנויות הקרובות לידך הפיצול לא משתלם (חוסך רק ${nis(Math.max(0,saving))}). עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
       const stops=`<ol class="sxroute"><li class="sxme"><i>📍</i><span>את/ה כאן</span><small>${kmTxt(plan.route[0].k)}</small></li>${plan.route.map((s,j)=>`<li><i style="background:${D.chains[s.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s))}</span><small>${j?'🚶 '+kmTxt(s.leg)+' · '+sxWalkMin(s.leg)+' דק\'':''}</small></li>`).join('')}</ol>`;
-      const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${s.items.length} מוצרים<b>${nis(s.sum)}</b></span></summary>
-        <ul>${s.items.map(y=>`<li><span>${esc(y.o.p.n)}</span><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`).join('')}</ul>
+      const got=sxGot();const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${(n=>n?`<em class="${n===s.items.length?'all':''}">✓ ${n}/${s.items.length}</em>`:s.items.length+' מוצרים')(s.items.filter(y=>got.has(y.o.p.bc)).length)}<b>${nis(s.sum)}</b></span></summary>
+        <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
         <div class="sxact">${navBtns(c,s.b)}<button type="button" class="link" data-sxcopy="${j}">שליחת הרשימה</button></div></details>`}).join('');
       const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
       const det=`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · הליכה בין החנויות ${kmTxt(plan.walk)}</div>${stops}
         <a class="btn sxgo" href="${esc(sxMapUrl(me,plan.route))}" target="_blank" rel="noopener">🗺️ מסלול הליכה במפות</a>${lists}${miss}
         <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.</p>`;
-      body=sumTxt+(worth?det:`<details class="sxany"><summary>להציג בכל זאת את הפיצול</summary>${det}</details>`)+loc;
+      body=sumTxt+(worth?det:'')+loc;
       el._plan=plan;
     }
   }
@@ -1886,6 +1893,7 @@ function renderSplit(){
   $('sxOff').onclick=()=>sxToggle(false);
   el.querySelectorAll('[data-sxloc]').forEach(b=>b.onclick=sxLocate);
   el.querySelectorAll('details[data-sxj]').forEach(d=>d.ontoggle=()=>{SX.open[d.dataset.sxj]=d.open});
+  el.querySelectorAll('[data-sxgot]').forEach(b=>b.onchange=()=>{const g=sxGot();b.checked?g.add(b.dataset.sxgot):g.delete(b.dataset.sxgot);try{localStorage.setItem('sc-split-got',JSON.stringify([...g]))}catch(e){}renderSplit()});
   el.querySelectorAll('[data-sxcopy]').forEach(b=>b.onclick=async()=>{const s=el._plan&&el._plan.route[+b.dataset.sxcopy];if(!s)return;const t=sxListText(s);
     try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);b.textContent='הרשימה הועתקה ✓'}catch(e){if(e&&e.name!=='AbortError')b.textContent='ההעתקה נחסמה'}});
 }
