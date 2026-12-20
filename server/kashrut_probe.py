@@ -83,29 +83,18 @@ except Exception:
     rl = {}
 sample = [b for b, _ in sorted(ours.items(), key=lambda kv: -kv[1][1])
           if b in rl and len(b) == 13 and not b.startswith("7290000")][:3]
-log("kashrut_probe v2", time.strftime("%F %T"), "sample:", [(b, ours[b][0], rl.get(b)) for b in sample])
+log("kashrut_probe v3", time.strftime("%F %T"), "sample:", [(b, ours[b][0], rl.get(b)) for b in sample])
 Q = urllib.parse.quote
 
-# 1) Victory: search by barcode, then the product page whose image carries the barcode
-for bc in sample:
-    st, t = show(f"victory search {bc} {ours[bc][0]}", f"https://www.victoryonline.co.il/search?q={bc}")
-    links = re.findall(r'href="(/product/[^"]+)"', t or "")
-    hit = None
-    for m in re.finditer(r'href="(/product/[^"]+)"', t or ""):
-        if bc in (t or "")[m.start(): m.start() + 3000]:
-            hit = m.group(1)
-            break
-    log("   victory links:", len(set(links)), "with our barcode nearby:", hit)
-    url = hit or (links[0] if links else None)
-    if url:
-        st, t = show("victory product", "https://www.victoryonline.co.il" + Q(url, safe="/-"),
-                     extra=[r'.{0,80}(?:kosher|kashrut|Kashrut|Kosher|supervision).{0,120}'])
-        log("   our barcode on page:", bc in (t or ""))
-
 # 2) Self Point stores without Cloudflare: is the API open, and can it look up a barcode?
-SP = ["www.tivtaam.co.il", "www.keshet-teamim.co.il", "www.superyuda.co.il", "www.freshmarket.co.il",
-      "www.shukcity.co.il", "www.kingstore.co.il", "www.zolbegadol.co.il", "www.maayan2000.co.il",
-      "www.mehadrinonline.co.il", "www.carrefour.co.il"]
+# v3 (21.12.2026, Avi: kashrut for every product, look everywhere): more store sites. Never Tiv Taam (Avi, 11.12);
+# Carrefour / Mehadrin Online / Keshet Teamim / Shuk City answer 403 to the server and are left alone.
+SP = ["www.freshmarket.co.il", "www.superyuda.co.il", "www.kingstore.co.il", "www.zolbegadol.co.il",
+      "www.maayan2000.co.il", "www.supersapir.co.il", "www.mishnatyosef.co.il", "www.netivhahesed.co.il",
+      "www.machsanei-hashuk.co.il", "www.stopmarket.co.il", "www.citymarket.co.il", "www.bareket-online.co.il",
+      "www.superdosh.co.il", "www.ampm.co.il", "www.quik.co.il", "www.osherad.co.il", "www.yellow.co.il",
+      "www.goodpharm.co.il", "www.ybitan.co.il", "www.bitan.co.il", "www.hashukhagadol.co.il", "www.shefa-birkat.co.il",
+      "www.nitzat.co.il", "www.super-hesed.co.il", "www.maadanei-hacarmel.co.il", "www.lahmanina.co.il"]
 for dom in SP:
     st, t, _ = req(f"https://{dom}/")
     rid = re.search(r'retailers/(\d+)', t or "") or re.search(r'retailerId["\'\s:=]+(\d+)', t or "", re.I)
@@ -138,15 +127,41 @@ for dom in SP:
             log("   barcode", bc, "->", st, (t or "")[:200])
         time.sleep(1.5)
 
-# 3) Hazi Hinam: a single-page app; look in its scripts for the product API
-st, t, _ = req("https://shop.hazi-hinam.co.il/")
-for src in re.findall(r'<script[^>]+src="([^"]+)"', t or "")[:6]:
-    u = src if src.startswith("http") else "https://shop.hazi-hinam.co.il" + ("" if src.startswith("/") else "/") + src
-    st2, js, _ = req(u)
-    apis = sorted(set(re.findall(r'["\'`](/?api/[A-Za-z0-9/_\-{}$.]+|https://[a-z0-9.-]*hazi[a-z0-9.-]*/[A-Za-z0-9/_\-]*)', js or "")))[:40]
-    keys = sorted(set(re.findall(r'[A-Za-z]*(?:[Kk]osher|[Kk]ashrut|[Kk]ashrut|Supervis)[A-Za-z]*', js or "")))[:20]
-    log(f"\n## hazi hinam script {u[:120]}: {st2} {len(js)}B\n   apis: {apis}\n   kosher words: {keys}")
-    for s_ in around(js or "", "כשרות", 3, 120):
-        log("   כשרות>", s_)
+# 3) the makers' own sites (Avi 21.12: "check by barcode with the companies themselves"): home page, then a
+#    search for one of their barcodes; log what the page says around "כשר"
+MAKERS = [("תנובה", "www.tnuva.co.il"), ("אסם", "www.osem.co.il"), ("שטראוס", "www.strauss-group.co.il"),
+          ("עלית", "www.elite.co.il"), ("יוניליוור", "www.unilever.co.il"), ("תלמה", "www.telma.co.il"),
+          ("טרה", "www.tara.co.il"), ("יטבתה", "www.yotvata.co.il"), ("זוגלובק", "www.zoglowek.co.il"),
+          ("עוף טוב", "www.of-tov.co.il"), ("מעדני מיקי", "www.miki.co.il"), ("אנג'ל", "www.angel.co.il"),
+          ("ברמן", "www.berman.co.il"), ("סוגת", "www.sugat.com"), ("ויליפוד", "www.willi-food.co.il"),
+          ("פריגת", "www.prigat.co.il"), ("שמיר", "www.shamir-salads.co.il"), ("טעמן", "www.taaman.co.il"),
+          ("ויטה", "www.vita.co.il"), ("מיה", "www.maya.co.il"), ("נטו", "www.neto.co.il"), ("גד", "www.gad-dairies.co.il"),
+          ("החברה המרכזית", "www.cbc.co.il"), ("יכין", "www.yachin.co.il"), ("פרי הגליל", "www.pri-hagalil.co.il"),
+          ("כרמית", "www.carmit.co.il"), ("בייגל", "www.baigel.co.il"), ("עוף ירושלים", "www.of-jerusalem.co.il")]
+makers = {}
+for f in sorted(glob.glob(os.path.join(web_dir, "city-*.json")))[:3]:
+    try:
+        for r in json.load(open(f, encoding="utf-8")).get("products") or []:
+            for word, dom in MAKERS:
+                if dom not in makers and word in str(r[2] or "") and len(str(r[0])) == 13:
+                    makers[dom] = (str(r[0]), r[1])
+    except Exception:
+        pass
+for word, dom in MAKERS:
+    bc, name = makers.get(dom, ("", ""))
+    st, t, final = req(f"https://{dom}/")
+    log(f"\n## maker {word} {dom}: home {st} {len(t)}B {final[:100]} | sample {bc} {name}")
+    for s_ in around(t or "", "כשר", 2, 100):
+        log("   כשר>", s_)
     time.sleep(1)
+    if not bc or st != 200:
+        continue
+    for path in (f"/?s={bc}", f"/search?q={bc}", f"/he/search?q={bc}"):
+        st2, t2, f2 = req(f"https://{dom}{path}")
+        hit = bc in (t2 or "")
+        log(f"   search {path}: {st2} {len(t2)}B barcode on page: {hit}")
+        if hit:
+            for s_ in around(t2, "כשר", 4, 160):
+                log("   כשר>", s_)
+        time.sleep(1)
 log("\nprobe done", time.strftime("%F %T"))

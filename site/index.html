@@ -1044,15 +1044,27 @@ let KS=null;
 async function loadKS(){if(KS)return;try{const r=await fetch('data/kashrut.json',{cache:'no-cache'});KS=r.ok?await r.json():{}}catch(e){KS={}}if(!KS.p)KS.p={};scLog('kashrut',{n:Object.keys(KS.p).length})}
 const kent=bc=>{if(!KS||!KS.p||!KS.labels)return null;for(const v of bcVariants(bc)){const e=KS.p[v];if(e&&e[0]&&e[0].length)return e}return null};
 const kcert=bc=>{const e=kent(bc);return e?e[0].map(i=>KS.labels[i]).filter(Boolean):null};
-const ksub=p=>{const c=kcert(p.bc);return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
-const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
+const ksub=p=>{const c=kcert(p.bc);if(!(c&&c.length)&&p.k==null&&nonfood(p))return `<span class="ksub">${NFTXT}</span>`;return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
+const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';if(!(c&&c.length)&&p.k==null&&nonfood(p))return `<div class="kline"><b>כשרות:</b> ${NFTXT}</div>`;return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
 async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
 const P=x=>BC[x.bc]!=null?prod(BC[x.bc]):ghost(x);
 const pass=p=>!st.k||(p.k==null?st.unk:p.k>=st.lvl);
 // kashrut badge, wherever a product is shown: every certifier name we know, else the chain's own mark, else "לא ידוע"
+// 21.12 Avi: no product without an answer. Products that are clearly not food (cleaning, paper, cosmetics, kitchenware,
+// diapers, toys...) say so instead of "לא ידוע". Only the written shelf rules count (never the learned guesses), every
+// word of the name must point to a non-food shelf, and any food word in the name keeps it "לא ידוע". A certifier name
+// from a store always wins (dish soap with a hechsher shows it).
+const NFD={11:0,12:0,13:[0,1,2,3,4,5,6,7],14:[0,1,3,4],15:0,16:[0,1,2,3,4,5,7,8]},NFC={};
+const NFV=/ביצ[הת]|הפתעה|בירה|קירין|שוקו|קקאו|ממתק|סוכרי|גומי|מסטיק|חטיף|קלוי|פיצוח|גבינ|ציז|צ'יז|יוגורט|עוגי|עוגה|ופל|קרקר|לחם|פיתה|מאפה|ביסלי|במבה|דבש|ריבה|קפה|תה |מיץ|משקה|יין|וודקה|ליקר|שמן זית|שמן קנולה|תבלין|ציפורן|אגוז|שקד(?!יה)|בוטנ|פיסטוק|פופקורן|מזון|מאכל|אוכל|תערוב|פטיסייר|צמחים|פירות|ירקות|דג |בשר|עוף|נקניק|ממרח|טחינה|חומוס|אורז|פסטה|קמח|סוכר|מלח(?!ות)|מים(?! פה| מיסלר| קולנ| ורד)|לימונדה|סודה|קולה|טעם|מתוק|ויטמין(?! C| סי| E| אי)/;
+const nonfood=p=>{if(!p||!p.bc)return false;if(NFC[p.bc]!=null)return NFC[p.bc];const S=window.SCDEP;if(!S||!S.strict||!S.depts)return false;
+  let r=false;const n=String(p.n||'');if(!NFV.test(n)){const [d,a]=S.strict(n,p.b),x=NFD[d];
+    r=x!==undefined&&(x===0||x.includes(a))&&S.depts(n).every(z=>NFD[z]!==undefined)}
+  return NFC[p.bc]=r};
+const NFTXT='לא מזון, לא צריך כשרות';
 const kb=p=>{const c=kcert(p.bc);if(c&&c.length)return `<span class="badge k1 kbn">כשר: ${c.map(esc).join(' · ')}</span>`;
+  if(p.k==null&&nonfood(p))return `<span class="badge kn" title="מוצר שאינו מזון">${NFTXT}</span>`;
   return p.k==null?'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`};
 const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
 // quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list

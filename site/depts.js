@@ -228,18 +228,19 @@ const LIQ=/\d\s*(ל|ליטר|ליט|מל|מ"ל|ml|l)(?![א-תa-z])/i,
 function norm(s){return String(s||'').replace(/[׳`’']/g,"'").replace(/[״“”]/g,'"').replace(/\{[^}]*\}/g,' ').replace(/[.,()\[\]{}*+\/\\|!:;_–-]/g,' ').replace(/\s+/g,' ').trim()}
 // the product type is usually the first word ("שוקולד חלב", "גלידת שמנת", "ביצי שוקולד"), so the rule that matches
 // EARLIEST in the name wins, and at the same place the longer phrase; rules marked strong (pets, babies) win anywhere.
-function ruleOf(n0){const n=n0.toLowerCase();const H=[];let si=1e9;
-  const hit=(ri,p,l,w)=>{if(R[ri][1]&&!w){if(ri<si)si=ri;return}H.push([p,l,ri,w])};
+function ruleOf(n0,all){const n=n0.toLowerCase();const H=[];let si=1e9;const S=[];
+  const hit=(ri,p,l,w)=>{if(R[ri][1]&&!w){if(ri<si)si=ri;S.push(ri);return}H.push([p,l,ri,w])};
   for(let i=0;i<n.length;i++){if(i&&WC.test(n[i-1])||!WC.test(n[i]))continue;
     const c=IX.get(n.substr(i,2));if(!c)continue;
     for(const [alt,end,ri,w] of c)if(n.startsWith(alt,i)&&!(end&&WC.test(n[i+alt.length]||'')))hit(ri,i,alt.length,w)}
   for(const [re,ri,w] of RX){const m=re.exec(n);if(m)hit(ri,m.index+m[1].length,m[2].length,w)}
+  if(all)return S.concat(H.map(h=>h[2])).map(ri=>R[ri][0]);   // every shelf any word of the name points to
   if(si<1e9)return R[si][0];if(!H.length)return null;
   H.sort((a,b)=>a[0]-b[0]||b[1]-a[1]||a[2]-b[2]);let h=H[0];
   if(h[3]){let j=h[0]+h[1];while(j<n.length&&WC.test(n[j]))j++;while(j<n.length&&!WC.test(n[j]))j++;  // the next word
     const q=H.find(x=>!x[3]&&x[0]===j);if(q)h=q}
   return R[h[2]][0]}
-function of(name,maker){
+function of(name,maker,noLearn){
   const n0=norm(name);if(!n0)return [-1,0];
   const n=n0.replace(FLV,' ').replace(/\s+/g,' ').trim()||n0;   // match without "בטעם X" first
   let a=ruleOf(n)||ruleOf(n0);
@@ -258,7 +259,7 @@ function of(name,maker){
     return [d,i];
   }
   // learned guesses: first word of the name, then the maker
-  const L=SCDEP.learn;if(L){
+  const L=noLearn?null:SCDEP.learn;if(L){
     const w=n0.split(' ');const k1=w[0],k2=w.length>1?w[0]+' '+w[1]:'';
     const g=(k2&&L.w2[k2])||L.w[k1];if(g)return g.split('.').map(Number);
     const m=normMaker(maker);if(m&&L.m[m])return L.m[m].split('.').map(Number);
@@ -292,7 +293,11 @@ function brand(name,maker){
   if(p.length>1){const b=p[p.length-1].trim().replace(/\s+/g,' ');if(b&&b.split(' ').length<=3&&!/\d/.test(b)&&!NOTB.test(b))return normMaker(b)||''}
   return '';
 }
-const SCDEP={D,OTHER,R,of,brand,norm,normMaker,NOTB,learn:null};
+// strict: only the written rules and the makers list, never the learned guesses (used to say "not food" with confidence)
+const strict=(name,maker)=>of(name,maker,1);
+// every department that any word of the name points to (a non-food shelf with a food word in the name is not sure)
+const depts=name=>{const n=norm(name);return n?[...new Set(ruleOf(n,1).map(a=>a==='H'?-2:+a.split('.')[0]))]:[]};
+const SCDEP={D,OTHER,R,of,strict,depts,brand,norm,normMaker,NOTB,learn:null};
 if(typeof window!=='undefined')window.SCDEP=SCDEP;
 if(typeof module!=='undefined')module.exports=SCDEP;
 })();
