@@ -2077,7 +2077,12 @@ window.LSTS=(()=>{
         if(e.fix){if(e.per!==f.per&&e.lock)e.start=day0(Date.now());e.per=f.per}d.hidden=true;all();return}};
     paint();d.hidden=false;if(isNew)setTimeout(()=>{const ti=d.querySelector('#lst-t');ti&&ti.focus()},50)}
   // in a saved fixed list the × of a product means "taken"
-  function after(){const ul=document.getElementById('items');if(ul)ul.classList.toggle('lsfix',locked());if(!locked())return;document.querySelectorAll('#items .it .del').forEach(b=>{b.textContent='✓';b.classList.add('lsok');b.setAttribute('aria-label','לקחתי');b.title='לקחתי'})}
+  // × / ✓ and ⚖️ sit exactly halfway between the top of the row and the top of the amount buttons
+  function place(){document.querySelectorAll('#items .it').forEach(li=>{const q=li.querySelector('.qty');if(!q)return;
+    const qt=q.getBoundingClientRect().top-li.getBoundingClientRect().top;
+    li.querySelectorAll(':scope > .del, .meta .cmp1').forEach(b=>{if(getComputedStyle(b).position!=='absolute')return;const h=b.offsetHeight;b.style.top=qt>h+2?Math.round((qt-h)/2)+'px':''})})}
+  addEventListener('resize',()=>place());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>place());
+  function after(){const ul=document.getElementById('items');if(ul)ul.classList.toggle('lsfix',locked());place();if(!locked())return;document.querySelectorAll('#items .it .del').forEach(b=>{b.textContent='✓';b.classList.add('lsok');b.setAttribute('aria-label','לקחתי');b.title='לקחתי'})}
   document.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-lsback]');if(k){const e=cur();const t=(e.items||[]).find(x=>x.bc===k.dataset.lsback);if(t&&!st.list.some(x=>x.bc===t.bc)){st.list.push(cl([t])[0]);all()}return}
     const b=ev.target.closest&&ev.target.closest('[data-ls],[data-lsnew],[data-lsdo]');if(!b)return;
     if(b.dataset.ls!=null){if(b.dataset.ls!==st.cur)go(b.dataset.ls);return}
@@ -2622,8 +2627,6 @@ if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/loca
 #items .it .del.lsok{color:#fff;background:var(--green);font-weight:800;font-size:15px;border-radius:50%;opacity:1;line-height:28px;padding:0}
 /* 20.12 the buttons stay in the top corner (×/✓ and ⚖️), and the product name keeps clear of them */
 #items .it .nm{padding-inline-end:68px}
-#items .it .del{top:3px}
-#items .it .meta .cmp1{top:1px}
 /* search suggestions stay above the list on a computer too */
 #addf{z-index:15}
 .lsmsg{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1d2b24;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;z-index:70;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0004}
