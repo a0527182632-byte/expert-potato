@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797920000">
+<meta name="smartcart-build" content="1797930000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2209,22 +2209,25 @@ window.LSTS=(()=>{
   const fmt=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
   const nm=x=>{try{return P(x).n||x.n}catch(e){return x.n||x.bc}};
   const CART='<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="#fff"/><circle cx="84" cy="88" r="6.5" fill="#fff"/>';
+  // 20.12 Avi: the fixed-list mark in the logo's style (white line on the green-blue gradient), not the 🔁 emoji
+  const REP=sz=>`<svg class="lsrep" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3l3 3-3 3"/><path d="M4.5 11.5V10a4 4 0 0 1 4-4h11"/><path d="M7.5 21l-3-3 3-3"/><path d="M19.5 12.5V14a4 4 0 0 1-4 4h-11"/></svg>`;
+  const REPT=`<span class="lsrept">${REP(12)}</span>`;
   const LOGO='<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="url(#sclogo)"/>'+CART+'</svg>';
   function homeHtml(){return st.lists.map(e=>{const L=Array.isArray(e.list)?e.list:[];const n=L.length;
       let sub=e.fix?(e.lock?`מתאפסת ${PER[e.per]||''} · איפוס הבא ${fmt(next(e,e.start))}`:'בבנייה: הוסיפו מוצרים ושמרו'):'חד-פעמית';
       let bar='';if(e.fix&&e.lock&&(e.items||[]).length){const T=e.items.length,g=T-e.items.filter(t=>L.some(x=>x.bc===t.bc)).length;bar=`<span class="pg"><i style="width:${Math.round(g/T*100)}%"></i></span><span class="pgt">לקחתם ${g} מתוך ${T}</span>`}
       const pv=L.slice(0,3).map(nm).join(' · ')+(n>3?' …':'');
-      return `<button type="button" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?'<i>🔁</i>':''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></button>`}).join('')
+      return `<button type="button" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?`<i>${REP(13)}</i>`:''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></button>`}).join('')
       +'<button type="button" class="lscard new" data-lsnew="1"><span class="ic" aria-hidden="true">＋</span><span class="tx"><b>רשימה חדשה</b><small>חד-פעמית או קבועה, עם כותרת</small></span></button>'}
   function draw(){init();const bar=document.getElementById('lsbar'),inf=document.getElementById('lsinfo');if(!bar)return;
     const lst=document.getElementById('lst');lst.classList.toggle('lshome',HOME);document.body.classList.toggle('sc-lshome',HOME);const hm=document.getElementById('lshome');
     const cn=document.getElementById('lscmpn');if(cn)cn.innerHTML=`מחירים לרשימה <b>${esc(cur().t)}</b> · ${(st.list||[]).length} מוצרים <button type="button" data-lshome="1">החלפת רשימה</button>`;
     if(HOME){hm.innerHTML=homeHtml();const h2=document.querySelector('#lst > h2');if(h2&&h2.firstChild&&h2.firstChild.nodeType===3)h2.firstChild.nodeValue='הרשימות שלי ';return}
-    bar.innerHTML=st.lists.map(e=>`<button type="button" data-ls="${esc(e.id)}" class="${e.id===st.cur?'on':''}">${esc(e.t)}${e.fix?'<span class="lk">🔁</span>':''}</button>`).join('')+'<button type="button" class="new" data-lsnew="1">＋ רשימה חדשה</button>';
+    bar.innerHTML=st.lists.map(e=>`<button type="button" data-ls="${esc(e.id)}" class="${e.id===st.cur?'on':''}">${esc(e.t)}${e.fix?`<span class="lk">${REPT}</span>`:''}</button>`).join('')+'<button type="button" class="new" data-lsnew="1">＋ רשימה חדשה</button>';
     const e=cur();let h='';
     if(!e.fix)h=`<span class="tg">חד-פעמית</span>`;
     else if(!e.lock)h=`<span class="tg ed">רשימה קבועה בבנייה</span><span>הוסיפו את המוצרים הקבועים ואז</span><button type="button" class="go" data-lsdo="lock">שמירת הרשימה הקבועה</button>`;
-    else h=`<span class="tg fx">🔁 רשימה קבועה · מתאפסת ${PER[e.per]||''}</span><span>איפוס הבא: ${fmt(next(e,e.start))}</span><button type="button" data-lsdo="unlock">שינוי המוצרים</button><button type="button" data-lsdo="now">איפוס עכשיו</button>`;
+    else h=`<span class="tg fx">${REPT} רשימה קבועה · מתאפסת ${PER[e.per]||''}</span><span>איפוס הבא: ${fmt(next(e,e.start))}</span><button type="button" data-lsdo="unlock">שינוי המוצרים</button><button type="button" data-lsdo="now">איפוס עכשיו</button>`;
     inf.innerHTML=h+`<button type="button" data-lsdo="edit">הגדרות הרשימה</button>`;
     if(e.fix&&e.lock){const got=(e.items||[]).filter(t=>!(st.list||[]).some(x=>x.bc===t.bc));
       if(got.length)inf.insertAdjacentHTML('beforeend',`<div class="lsgot"><b>✓ לקחתם (${got.length}):</b> ${got.map(t=>{let n=t.n;try{n=P(t).n}catch(x){}return `<span>${esc(n||t.bc)} <button type="button" data-lsback="${esc(t.bc)}" aria-label="להחזיר לרשימה">↩︎</button></span>`}).join('')}<small>יחזרו לרשימה באיפוס הבא</small></div>`)}
@@ -2235,7 +2238,7 @@ window.LSTS=(()=>{
   function form(e,cb){const d=document.getElementById('lsdlg');const isNew=!e;const f={t:e?e.t:'',fix:e?e.fix:0,per:e?e.per||7:7};
     const paint=()=>{d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="lsh"><h3 id="lsh">${isNew?'רשימה חדשה':'הגדרות הרשימה'}</h3>
       <label>כותרת: למה הרשימה משמשת<input type="text" id="lst-t" maxlength="40" placeholder="למשל: קניות לשבת, מוצרי ניקיון, חלב ולחם" value="${esc(f.t)}"></label>
-      <div><b style="font-size:14px">סוג הרשימה</b><div class="seg" style="margin-top:5px"><button type="button" data-f="0" class="${f.fix?'':'on'}">חד-פעמית</button><button type="button" data-f="1" class="${f.fix?'on':''}">🔁 רשימה קבועה</button></div></div>
+      <div><b style="font-size:14px">סוג הרשימה</b><div class="seg" style="margin-top:5px"><button type="button" data-f="0" class="${f.fix?'':'on'}">חד-פעמית</button><button type="button" data-f="1" class="${f.fix?'on':''}">${REPT} רשימה קבועה</button></div></div>
       ${f.fix?`<label>מתאפסת<select id="lst-p">${Object.keys(PER).map(k=>`<option value="${k}"${String(f.per)===k?' selected':''}>${PER[k]}</option>`).join('')}</select></label>
       <p class="hint">ברשימה קבועה בוחרים פעם אחת את המוצרים ושומרים. אחר כך אי אפשר להוסיף לה מוצרים. מוצר שלקחתם מסמנים ב-✓, והוא חוזר לרשימה לבד באיפוס הבא, כמו משהו שצריך לקנות שוב.</p>`:'<p class="hint">רשימה חד-פעמית: מוסיפים ומוחקים מוצרים בחופשיות.</p>'}
       <div class="acts"><button type="button" class="ok" data-fa="ok">${isNew?'יצירת הרשימה':'שמירה'}</button><button type="button" data-fa="x">ביטול</button>${!isNew&&st.lists.length>1?'<button type="button" class="del" data-fa="del">מחיקת הרשימה</button>':''}</div></div>`;
@@ -2829,7 +2832,10 @@ if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/loca
 .lscard:active{transform:scale(.98)}
 .lscard .ic{width:52px;height:52px;display:grid;place-items:center;position:relative}
 .lscard .ic svg{width:52px;height:52px;display:block;filter:drop-shadow(0 3px 6px #075b4333)}
-.lscard .ic i{position:absolute;bottom:-4px;inset-inline-start:-4px;font-style:normal;font-size:13px;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px #0003}
+.lscard .ic i{position:absolute;bottom:-5px;inset-inline-start:-5px;font-style:normal;width:24px;height:24px;border-radius:8px;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);border:2px solid var(--card);display:grid;place-items:center;box-shadow:0 2px 6px rgb(10 143 85/.35)}
+.lscard .ic i svg.lsrep{display:block;width:13px;height:13px;filter:none}
+.lsrept{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;vertical-align:-5px;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);flex:none}
+.lsrept .lsrep{display:block}
 .tgfx{font-style:normal;justify-self:start;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);border-radius:999px;padding:2px 9px}
 #lst{position:relative}
 .lsbg{display:none}
