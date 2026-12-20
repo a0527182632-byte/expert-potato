@@ -137,6 +137,26 @@
       "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
     },
     {
+      "id": "UX-06",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "רשימה קבועה + מצב קנייה בחנות",
+      "why": "אבי (20.12): רשימה קבועה, בחירת הרשת המשתלמת, ובחנות בחירת רשת וסניף, סימון מוצר שיורד למטה והשוואת מחירים.",
+      "implementation": "site/index.html: בלוק sc-shop (CSS), shopBar/renderShop/openShop/shopStores/shopStart/shopDone/openFixed. st.fixed ו-st.saved מסונכרנים בחשבון, st.shop מקומי.",
+      "acceptance": "צילומים ב-design/screenshots/shop-mode; smoke.js עובר; בלי שגיאות דף.",
+      "dependencies": [
+        "UX-03"
+      ],
+      "dependencies_raw": "UX-03",
+      "size": "M",
+      "status": "in_progress",
+      "progress": 0,
+      "started_at": "2026-12-20T00:30:00+00:00",
+      "completed_at": null,
+      "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
       "id": "SC-00",
       "phase": "שלב 0 · מיפוי והקמת שערי איכות",
       "priority": "P0 · קריטי",

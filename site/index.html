@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797552501">
+<meta name="smartcart-build" content="1797725900">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -744,6 +744,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
       <button type="button" class="scanbtn" id="scanbtn" aria-label="סריקת ברקוד: מחיר המוצר בכל הרשתות" title="סריקת ברקוד"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8" stroke-width="1.6"/></svg></button>
       <div class="ac" id="ac" hidden></div>
     </form>
+    <div id="shopbar"></div>
     <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
     <ul class="items" id="items"></ul>
     <div class="listfoot"><span id="kinfo"></span><button class="link" id="reset" type="button">איפוס לרשימה הבסיסית</button></div>
@@ -768,6 +769,68 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 </main>
 
 <div class="sticky" id="sticky"></div>
+<!-- 20.12 Avi: fixed list + "I'm in the store" mode (check off, slides down, progress, celebration) -->
+<style id="sc-shop">
+.shopbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.shopbar .sgo,.shopbar .fgo{font:inherit;font-weight:700;font-size:14.5px;min-height:40px;border-radius:var(--r-pill);padding:0 16px;cursor:pointer;border:1px solid var(--line2);background:var(--card);color:var(--ink)}
+.shopbar .sgo{background:linear-gradient(90deg,#0a8f55,#1d5fd1);color:#fff;border:0;box-shadow:0 4px 12px rgb(10 143 85/.25)}
+.shopbar .sgo:active,.shopbar .fgo:active{transform:scale(.96)}
+.shopbar.on{display:block;background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh1);padding:12px 14px;border-inline-start:5px solid var(--green)}
+.sbt{display:flex;align-items:center;gap:10px}
+.sbt>div{flex:1;min-width:0}
+.sbt b{display:block;font-size:16px}
+.sbt span:not(.cdot){display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbt .cdot{width:12px;height:12px;border-radius:50%;flex:none}
+.sbx{font:inherit;font-weight:700;font-size:13.5px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:var(--r-pill);min-height:36px;padding:0 12px;cursor:pointer;flex:none}
+.sbp{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:10px 0 6px}
+.sbp i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0a8f55,#1d5fd1);transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+.sbn{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--mut)}
+.sbn b{color:var(--green-d);font-size:16px}.sbn small{color:var(--mut);font-weight:500;font-size:12.5px}
+.items .sit{display:grid;grid-template-columns:34px 52px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s}
+.items .sit:first-child{border-top:0}
+.sit .sck{width:32px;height:32px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;color:#fff;transition:background .2s,border-color .2s,transform .25s cubic-bezier(.3,1.8,.5,1)}
+.sit .sck svg{width:17px;height:17px;opacity:0;transition:opacity .15s}
+.sit.got{opacity:.5}
+.sit.got .sck{background:var(--green);border-color:var(--green);transform:scale(1.08)}
+.sit.got .sck svg{opacity:1}
+.sit.got .nm{text-decoration:line-through}
+.sit .pim{width:52px;height:52px;border-radius:12px;background-size:24px}
+.sit .nm{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sit .smeta{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sit .spr{text-align:end;font-weight:800;font-size:16px;white-space:nowrap}
+.sit .spr small{font-weight:500;font-size:12px;color:var(--orange)}
+.sit .salt{display:block;font-size:11.5px;font-weight:500;color:var(--blue)}
+.sit:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:10px}
+.shopd .shsub,.fixd .shsub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.shl{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-bottom:12px}
+.shc{font:inherit;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:start;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
+.shc b{font-size:15.5px}
+.shc .cdot{width:11px;height:11px;border-radius:50%;flex:none}
+.shc .shs{margin-inline-start:auto;color:var(--mut);font-size:13.5px}
+.shc .badge{font-size:11.5px;padding:1px 8px}
+.shc.near{background:var(--bluebg);border-color:var(--blue);margin-bottom:10px}
+.shc:active{transform:scale(.98)}
+.shopd .btn,.fixd .btn{width:100%;margin-top:8px}
+.fxl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;max-height:36vh;overflow:auto}
+.fxl span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}
+.fxl span.in{color:var(--mut);text-decoration:line-through}
+.scele{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:linear-gradient(160deg,rgb(10 143 85/.97),rgb(29 95 209/.97));opacity:0;transition:opacity .3s;overflow:hidden}
+.scele.on{opacity:1}
+.scele h3{font-size:24px;margin:0 0 10px}
+.scele p{margin:0 0 4px;font-size:16px}
+.scele .cbig{font-size:52px;font-weight:800;line-height:1.05;margin:2px 0 6px}
+.scele .cvs{opacity:.92;font-size:15px}
+.scele .cm{margin-top:12px;background:rgb(255 255 255/.16);border-radius:99px;padding:6px 14px;font-weight:600}
+.scele .clg{width:92px;height:92px;border-radius:26px;background:#fff;display:grid;place-items:center;margin-bottom:16px;transform:scale(.4);transition:transform .55s cubic-bezier(.3,1.7,.5,1)}
+.scele.on .clg{transform:scale(1)}
+.scele .cact{display:flex;flex-direction:column;gap:10px;margin-top:22px;width:min(320px,100%)}
+.scele .btn{width:100%;background:#fff;color:var(--green-d);border:0}
+.scele .btn.sec{background:transparent;color:#fff;border:1px solid rgb(255 255 255/.6)}
+.cbit{position:absolute;top:-16px;width:9px;height:15px;border-radius:3px;opacity:0}
+.scele.on .cbit{animation:cbFall 2s ease-in forwards}
+@keyframes cbFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(105vh) rotate(340deg)}}
+@media(prefers-reduced-motion:reduce){.sbp i,.sit,.sit .sck,.scele,.scele .clg{transition:none}.scele .clg{transform:none}}
+</style>
 <div class="dlg" id="dlg" hidden></div>
 <!-- 19.12 Avi: every window opens with a nice animation, back button to the list (also the phone's back key), tap ripple -->
 <style id="sc-fx">
@@ -1140,7 +1203,9 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
   d.onclick=()=>d.remove();document.body.appendChild(d)},true);
 
 function renderList(){
+  if(shopOn())return renderShop();
   const L=st.list;
+  $('shopbar').innerHTML=shopBar();
   $('cnt').textContent=L.length+' מוצרים';
   $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
     return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'':dealSlot(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
@@ -1838,6 +1903,117 @@ const setMode=async m=>{if(st.mode===m&&!modeBusy){$('cmp').scrollIntoView({bloc
 $('m-store').onclick=()=>setMode('store');$('m-online').onclick=()=>setMode('online');
 $('ksw').onclick=()=>{st.k=!st.k;all()};
 $('klvl').onchange=e=>{st.lvl=+e.target.value;st.k=true;all()};
+// ---- 20.12 Avi: a fixed list (saved once, loaded with one tap) and "I'm in the store" mode ----
+// st.fixed = {t, list:[list items]}: synced with the Google account like the list.
+// st.shop = {f: city file, id: chain id, s: store id, got:[barcodes in the cart], t}: the branch the user is shopping in now.
+// In the store the list shows that branch's prices (its own price file when it has one, as with "הסניף שלי"),
+// a tap marks a product as in the cart and it slides to the bottom, a bar fills up, and when the last one is in,
+// a short celebration shows the bill and how much was saved against the dearest chain in the city.
+const shopCi=()=>D&&st.shop?D.chains.findIndex(c=>String(c.id)===String(st.shop.id)):-1;
+const shopOn=()=>!!(st.shop&&D&&st.mode!=='online'&&st.shop.f===D._file&&shopCi()>=0&&Array.isArray(st.list));
+const SCK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tst=t=>{if(typeof toast==='function')toast(t)};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shopBar(){
+  if(!shopOn())return `<div class="shopbar"><button type="button" class="sgo" data-shopgo>🛒 אני בחנות</button><button type="button" class="fgo" data-fixgo>📌 רשימה קבועה${st.fixed&&st.fixed.list&&st.fixed.list.length?' ('+st.fixed.list.length+')':''}</button></div>`;
+  const ci=shopCi(),c=D.chains[ci],s=c.stores.find(x=>String(x[0])===String(st.shop.s))||refOf(c)||[];
+  const got=new Set(st.shop.got||[]);let tot=0,tg=0;const n=st.list.filter(x=>got.has(x.bc)).length,all=st.list.length;
+  st.list.forEach(x=>{const v=cell(P(x),ci);if(!v||v[2]===0)return;const k=costOf(v,x.q);tot+=k;if(got.has(x.bc))tg+=k});
+  const src=c._pick?'מחירון הסניף':'מחירי '+(refOf(c)?refOf(c)[1]:'הרשת');
+  return `<div class="shopbar on"><div class="sbt"><span class="cdot" style="background:${c.color}"></span><div><b>בחנות: ${esc(c.name)}</b><span>${esc(s[1]||'')} · ${esc(src)}</span></div><button type="button" class="sbx" data-shopend>סיום קנייה</button></div>
+  <div class="sbp" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${n}"><i style="width:${all?(n/all*100).toFixed(1):0}%"></i></div>
+  <div class="sbn"><span>${n} מתוך ${all} בעגלה</span><b>${nis(r2(tg))} <small>מתוך ${nis(r2(tot))}</small></b></div></div>`}
+function renderShop(){
+  const ci=shopCi(),got=st.shop.got||[],gs=new Set(got);
+  const rows=st.list.map(x=>({x,p:P(x)}));
+  const ord=rows.filter(o=>!gs.has(o.x.bc)).concat(got.map(bc=>rows.find(o=>o.x.bc===bc)).filter(Boolean));
+  const old={};document.querySelectorAll('#items [data-got]').forEach(el=>{old[el.dataset.got]=el.getBoundingClientRect().top});
+  $('cnt').textContent=st.list.length+' מוצרים';$('shopbar').innerHTML=shopBar();
+  $('items').innerHTML=ord.length?ord.map(({x,p})=>{const ok=gs.has(x.bc),v=cell(p,ci),pr=v&&v[2]!==0?costOf(v,x.q):null;
+    let lo=null,ln='';if(pr!=null&&!ok)D.chains.forEach((c,j)=>{if(j===ci)return;const w=cell(p,j);if(!w||w[2]===0)return;const k=costOf(w,x.q);if(lo==null||k<lo){lo=k;ln=chShort(c.name)}});
+    const alt=lo!=null&&lo<pr-0.3&&lo<pr*0.95?`<span class="salt">ב${esc(ln)} ${nis(lo)}</span>`:'';
+    return `<li class="sit${ok?' got':''}" data-got="${esc(x.bc)}" role="checkbox" aria-checked="${ok}" tabindex="0"><span class="sck">${SCK}</span>${pim(x.bc).replace(/ data-zoom=/,' data-nz=').replace(/ role="button"/,'')}<div class="stx"><div class="nm">${esc(p.n)}</div><div class="smeta">${qtxt(p,x.q)}${meta(p)?' · '+meta(p):''}</div></div><div class="spr">${pr!=null?nis(pr):'<small>לא נמכר בסניף</small>'}${alt}</div></li>`}).join(''):'<li class="emptylist">הרשימה ריקה. הוסיפו מוצרים בחיפוש למעלה.</li>';
+  if(!calm())document.querySelectorAll('#items [data-got]').forEach(el=>{const t=old[el.dataset.got];if(t==null)return;const dy=t-el.getBoundingClientRect().top;
+    if(Math.abs(dy)>2&&el.animate)el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.05)'})});
+  $('kinfo').innerHTML='';
+}
+function shopToggle(bc){if(!shopOn())return;const g=st.shop.got=st.shop.got||[];const i=g.indexOf(bc);
+  if(i<0){g.push(bc);buzz(15)}else g.splice(i,1);
+  renderShop();save();
+  if(st.list.length&&st.list.every(x=>g.includes(x.bc)))setTimeout(shopDone,380)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#items [data-got]');if(t){e.preventDefault();shopToggle(t.dataset.got);return}
+  if(e.target.closest&&e.target.closest('[data-shopgo]')){openShop();return}
+  if(e.target.closest&&e.target.closest('[data-fixgo]')){openFixed();return}
+  if(e.target.closest&&e.target.closest('[data-shopend]')){shopDone(true);return}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#items [data-got]')){e.preventDefault();shopToggle(e.target.dataset.got)}});
+const monthSaved=()=>{const n=new Date();return (st.saved||[]).filter(x=>{const d=new Date(x.t);return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}).reduce((a,x)=>a+(x.v||0),0)};
+// end of the trip: the bill at this branch and the saving against the dearest chain that sells the whole list here
+function shopDone(early){if(!shopOn())return;const ci=shopCi(),c=D.chains[ci];
+  const R=compute(),me=R.find(r=>r.ci===ci),full=R.filter(r=>!r.gone);
+  let sv=0,vs='',top=false;if(me&&!me.gone&&full.length>1){const dear=full.reduce((a,r)=>r.sum>a.sum?r:a,full[0]);sv=Math.round((dear.sum-me.sum)*100)/100;vs=dear.c.name;top=full[0]===me}
+  const n=(st.shop.got||[]).length,whole=n>=st.list.length;if(!whole){sv=0;top=false}
+  if(!st.shop.done&&n&&whole){st.saved=(st.saved||[]).concat([{t:Date.now(),v:Math.max(0,sv),c:c.name}]).slice(-200);st.shop.done=1;save()}
+  const m=monthSaved();
+  const w=document.createElement('div');w.className='scele';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','סיום הקנייה');
+  const cols=['#ffffff','#bff3d9','#cfe0ff','#ffd27a'];
+  w.innerHTML=(calm()?'':Array.from({length:26},(_,i)=>`<i class="cbit" style="left:${(i*37)%100}%;background:${cols[i%4]};animation-delay:${((i*7)%10)*.06}s"></i>`).join(''))+
+   `<div class="clg"><svg viewBox="0 0 120 120" width="60" height="60"><defs><linearGradient id="SCG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><g fill="none" stroke="url(#SCG)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="7" fill="url(#SCG)"/><circle cx="84" cy="88" r="7" fill="url(#SCG)"/></svg></div>
+   <h3>${whole?'סיימת את הקנייה!':'הקנייה הסתיימה'}</h3>
+   ${sv>0.05?`<p>חסכת היום</p><div class="cbig">${nis(sv)}</div><p class="cvs">${top?'בחרת את הרשת הכי זולה בעיר · ':''}לעומת ${esc(vs)}</p>`:me&&whole?`<p>הסל ב${esc(c.name)}</p><div class="cbig">${nis(me.sum)}</div>`:''}${whole?'':`<p class="cvs">בעגלה ${n} מתוך ${st.list.length} מוצרים</p>`}
+   ${m>0.05?`<p class="cm">החודש חסכת כבר ${nis(m)}</p>`:''}
+   <div class="cact"><button type="button" class="btn" data-cfin>סיום</button><button type="button" class="btn sec" data-cback>חזרה לרשימה</button></div>`;
+  document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));if(whole)buzz([20,60,30]);
+  const close=fin=>{w.classList.remove('on');setTimeout(()=>w.remove(),320);if(fin){st.shop=null;save();all()}};
+  w.querySelector('[data-cfin]').onclick=()=>close(true);w.querySelector('[data-cback]').onclick=()=>{if(st.shop)delete st.shop.done;close(false)};
+  w.querySelector('[data-cfin]').focus()}
+// step 1: which chain? (cheapest for the list first); step 2: which branch? (nearest first when the location is known)
+async function openShop(){
+  await READY;if(st.mode==='online'){await setMode('store');if(st.mode==='online')return}
+  const d=$('dlg');d.hidden=false;const R=compute(),full=R.filter(r=>!r.gone),best=full[0]||R[0];
+  // a branch within 400 m of the user's GPS point is offered first: "you are at ..."
+  let near=null;const o=st.me?origin():null;
+  if(o&&BR&&BR.length)D.chains.forEach((c,ci)=>(c.stores||[]).forEach(s=>{const b=storeBranch(c,s);if(!b||b.lat==null)return;const k=km(o,['',b.lat,b.lon]);if(k<0.4&&(!near||k<near.k))near={ci,s,k}}));
+  d.innerHTML=`<div class="dlgc shopd" role="dialog" aria-modal="true" aria-labelledby="shh"><h3 id="shh">באיזו רשת אתה קונה?</h3>
+  <p class="shsub">בוחרים רשת וסניף, והרשימה תראה את המחירים של הסניף. נגיעה במוצר מסמנת שהוא בעגלה.</p>
+  ${near?`<button type="button" class="shc near" data-shs="${near.ci}|${esc(String(near.s[0]))}"><span>📍</span><b>נראה שאתה ב${esc(D.chains[near.ci].name)} ${esc(near.s[1]||'')}</b><span class="shs">${kmTxt(near.k)}</span></button>`:''}
+  <div class="shl">${R.map(r=>`<button type="button" class="shc" data-shc="${r.ci}"><span class="cdot" style="background:${r.c.color}"></span><b>${esc(r.c.name)}</b>${r===best?'<span class="badge k2">הכי משתלם</span>':''}<span class="shs">${st.list.length?nis(r.sum):''}${r.gone?' · חסרים '+r.gone:''}</span></button>`).join('')}</div>
+  <button type="button" class="btn sec" data-shx>סגירה</button></div>`}
+async function shopStores(ci){const c=D.chains[ci];await loadBIX();const o=origin();
+  const ss=(c.stores||[]).map(s=>{const b=o&&BR&&BR.length?storeBranch(c,s):null;return {s,k:b&&b.lat!=null?km(o,['',b.lat,b.lon]):null,own:!!brName(c,s[0])}});
+  ss.sort((a,b)=>(a.k??1e9)-(b.k??1e9));
+  const d=$('dlg'),box=d.querySelector('.dlgc');if(!box)return;
+  if(ss.length===1)return shopStart(ci,ss[0].s[0]);
+  box.innerHTML=`<h3 id="shh">איזה סניף של ${esc(c.name)}?</h3><p class="shsub">${ss[0].k!=null?(st.me?'הקרוב אליך ראשון.':'לפי המרחק ממרכז '+esc(st.home||D.city)+'.'):'הסניפים של הרשת ב'+esc(D.city)+'.'}</p>
+  <div class="shl">${ss.map(x=>`<button type="button" class="shc" data-shs="${ci}|${esc(String(x.s[0]))}"><span class="cdot" style="background:${c.color}"></span><b>${esc(x.s[1]||x.s[0])}</b>${x.own?'<span class="badge k1">מחירון של הסניף</span>':''}<span class="shs">${esc(x.s[2]||'')}${x.k!=null?' · '+kmTxt(x.k):''}</span></button>`).join('')}</div>
+  <button type="button" class="btn sec" data-shb>בחירת רשת אחרת</button>`;box.classList.remove('scswap');void box.offsetWidth;box.classList.add('scswap')}
+async function shopStart(ci,sid){const c=D.chains[ci],f=D._file,id=String(c.id),d=D;
+  if(brName(c,sid)){st.br=st.br||{};const m=st.br[f]=st.br[f]||{};m[id]=String(sid);const box=$('dlg').querySelector('.dlgc');if(box)box.innerHTML=scRadar('טוען את המחירים של הסניף…');await loadPicks(d)}
+  st.shop={f,id,s:String(sid),got:[],t:Date.now()};save();$('dlg').hidden=true;
+  if(d!==D)return;tab('list');all();buzz(12)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#dlg [data-shc],#dlg [data-shs],#dlg [data-shx],#dlg [data-shb]');if(!t)return;
+  if(t.dataset.shx!=null){$('dlg').hidden=true;return}if(t.dataset.shb!=null){openShop();return}
+  if(t.dataset.shc!=null){shopStores(+t.dataset.shc);return}
+  const [ci,sid]=t.dataset.shs.split('|');shopStart(+ci,sid)});
+// the fixed list: save the list as it is now, and later put it back with one tap (only what is missing is added)
+function openFixed(){const d=$('dlg');d.hidden=false;const F=st.fixed&&Array.isArray(st.fixed.list)?st.fixed:null;
+  const have=new Set((st.list||[]).map(x=>x.bc)),miss=F?F.list.filter(x=>!have.has(x.bc)).length:0;
+  const dt=F?new Date(F.t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'numeric'}):'';
+  d.innerHTML=`<div class="dlgc fixd" role="dialog" aria-modal="true" aria-labelledby="fxh"><h3 id="fxh">📌 הרשימה הקבועה</h3>
+  ${F?`<p class="shsub">${F.list.length} מוצרים · נשמרה ב-${esc(dt)}</p><div class="fxl">${F.list.map(x=>`<span${have.has(x.bc)?' class="in"':''}>${esc(x.n||x.bc)}${x.q!==1?' ×'+esc(String(x.q)):''}</span>`).join('')}</div>
+   <button type="button" class="btn" data-fxload ${miss?'':'disabled'}>${miss?'הוספה לרשימה ('+miss+' מוצרים שחסרים בה)':'כל המוצרים כבר ברשימה ✓'}</button>
+   <button type="button" class="btn sec" data-fxsave>שמירת הרשימה של עכשיו כקבועה (${(st.list||[]).length})</button>`
+  :`<p class="shsub">שומרים פעם אחת את הקניות הקבועות, ובכל פעם מוסיפים אותן לרשימה בנגיעה אחת. אחר כך בודקים איפה הכי משתלם ונכנסים לחנות.</p>
+   <button type="button" class="btn" data-fxsave ${(st.list||[]).length?'':'disabled'}>שמירת הרשימה של עכשיו כקבועה (${(st.list||[]).length} מוצרים)</button>`}
+  <button type="button" class="btn sec" data-fxx>סגירה</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#dlg [data-fxload],#dlg [data-fxsave],#dlg [data-fxx]');if(!t||t.disabled)return;
+  if(t.dataset.fxx!=null){$('dlg').hidden=true;return}
+  if(t.dataset.fxsave!=null){st.fixed={t:Date.now(),list:JSON.parse(JSON.stringify(st.list||[]))};save();tst('✓ הרשימה נשמרה כרשימה קבועה');openFixed();renderList();return}
+  if(window.scNeedLogin&&scNeedLogin())return;
+  const have=new Set(st.list.map(x=>x.bc)),add=st.fixed.list.filter(x=>!have.has(x.bc)).map(x=>({...x}));
+  st.list=st.list.concat(add);$('dlg').hidden=true;all();
+  if(D&&D._split)need(D,add.map(x=>x.bc)).then(()=>all()).catch(()=>{});
+  tst('✓ נוספו '+add.length+' מוצרים מהרשימה הקבועה');buzz(12)});
 function all(){
   $('ksw').setAttribute('aria-checked',st.k);$('kbox').classList.toggle('off',!st.k);$('klvl').value=st.lvl;$('klvl').disabled=!st.k;
   if(!D){renderCmp();save();return} // still loading: the list and the comparison are drawn as soon as the prices arrive
@@ -2023,7 +2199,7 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
   // send the activity log to the account every few seconds (last 120 events), for the companion map
   setInterval(async()=>{const Q=window.scLogQ;if(!user||!F||!Q||!Q.length)return;const add=Q.splice(0,Q.length);let a=[];try{a=JSON.parse(actSeen||'[]')}catch(e){}a=a.concat(add).slice(-120);const s=JSON.stringify(a);actSeen=s;try{await F.setDoc(ref(),{act:s},{merge:true})}catch(e){}},4000);
   // what is synced: the list and the settings, not this device's GPS position
-  const KEYS=['list','k','lvl','unk','mode','city','home'];
+  const KEYS=['list','k','lvl','unk','mode','city','home','fixed','saved'];
   const pick=s=>{const o={};KEYS.forEach(k=>{if(s&&s[k]!==undefined)o[k]=s[k]});return JSON.stringify(o)};
   const ref=()=>F.doc(db,'users',user.uid);
   async function push(j){
