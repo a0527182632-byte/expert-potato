@@ -737,6 +737,7 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 </header>
 
 <main id="main" data-tab="list">
+  <svg class="lsbg" viewBox="14 26 92 70" aria-hidden="true"><defs><linearGradient id="lsbgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a8f55"/><stop offset="1" stop-color="#1d5fd1"/></linearGradient></defs><g fill="none" stroke="url(#lsbgg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="url(#lsbgg)"/><circle cx="84" cy="88" r="6.5" fill="url(#lsbgg)"/></svg>
   <section class="panel" id="lst">
     <h2>הרשימה שלי <span id="cnt"></span></h2>
     <button type="button" class="lsback" data-lshome="1"><span aria-hidden="true">→</span> כל הרשימות</button>
@@ -749,7 +750,6 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
     </form>
     <button type="button" class="catbtn" id="catbtn">קטלוג לפי מחלקות</button>
     <div class="lshome" id="lshome"></div>
-    <svg class="lsbg" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="url(#sclogo)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 32h11l4 10"/><path d="M35 42h64l-9 32H43z"/><path d="M52 57l8 8 15-15"/></g><circle cx="48" cy="88" r="6.5" fill="url(#sclogo)"/><circle cx="84" cy="88" r="6.5" fill="url(#sclogo)"/></svg>
     <ul class="items" id="items"></ul>
     <div class="listfoot"><span id="kinfo"></span><button class="link" id="reset" type="button">איפוס לרשימה הבסיסית</button></div>
   </section>
@@ -2841,7 +2841,7 @@ if('serviceWorker' in navigator&&window.parent===window&&/^(https:|http:\/\/loca
 .tgfx{font-style:normal;justify-self:start;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);border-radius:999px;padding:2px 9px}
 #lst{position:relative}
 .lsbg{display:none}
-#lst.lshome .lsbg{display:block;position:absolute;z-index:0;pointer-events:none;width:min(92%,420px);left:50%;transform:translateX(-50%);top:200px;opacity:.3}
+body.sc-lshome main[data-tab=list] .lsbg{display:block;position:fixed;z-index:0;pointer-events:none;width:min(80vw,440px);left:50%;top:56%;transform:translate(-50%,-50%);opacity:.2}
 #lst.lshome .lscard:not(.new){background:color-mix(in srgb,var(--card) 70%,transparent)}
 #lst.lshome .lshome{position:relative;z-index:1}
 .lscard .tx{display:grid;gap:3px;min-width:0}
