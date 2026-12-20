@@ -2,9 +2,9 @@
   "schema_version": 1,
   "project": "SmartCart",
   "created_at": "2026-12-09T22:29:47+00:00",
-  "updated_at": "2026-12-17T19:02:52+00:00",
+  "updated_at": "2026-12-20T00:19:33+00:00",
   "plan_start_date": "2026-12-09",
-  "active_task": "UX-03",
+  "active_task": "UX-06",
   "auto_tasks_per_run": 2,
   "tasks": [
     {
@@ -72,10 +72,10 @@
       ],
       "dependencies_raw": "UX-02",
       "size": "L",
-      "status": "in_progress",
-      "progress": 95,
+      "status": "done",
+      "progress": 100,
       "started_at": "2026-12-10T14:31:28+00:00",
-      "completed_at": null,
+      "completed_at": "2026-12-20T00:19:33+00:00",
       "notes": [
         {
           "at": "2026-12-10T14:31:28+00:00",
@@ -92,6 +92,10 @@
         {
           "at": "2026-12-17T19:02:52+00:00",
           "text": "שורות מוצר קומפקטיות (5 מוצרים במסך במקום 3), פס תחתון דק אחד, כפתור קטלוג כגלולה. smoke 20/20. ממתין לאישור אבי על ה-PR."
+        },
+        {
+          "at": "2026-12-20T00:19:33+00:00",
+          "text": "אושר ומוזג ב-PR #132 (17.12)."
         }
       ],
       "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
@@ -134,6 +138,31 @@
       "started_at": null,
       "completed_at": null,
       "notes": [],
+      "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
+    },
+    {
+      "id": "UX-06",
+      "phase": "שלב עיצוב · שדרוג עיצוב וחוויית משתמש",
+      "priority": "P0 · דחוף",
+      "title": "רשימה קבועה + מצב קנייה בחנות",
+      "why": "אבי (20.12): רשימה קבועה, בחירת הרשת המשתלמת, ובחנות בחירת רשת וסניף, סימון מוצר שיורד למטה והשוואת מחירים.",
+      "implementation": "site/index.html: בלוק sc-shop (CSS), shopBar/renderShop/openShop/shopStores/shopStart/shopDone/openFixed. st.fixed ו-st.saved מסונכרנים בחשבון, st.shop מקומי.",
+      "acceptance": "צילומים ב-design/screenshots/shop-mode; smoke.js עובר; בלי שגיאות דף.",
+      "dependencies": [
+        "UX-03"
+      ],
+      "dependencies_raw": "UX-03",
+      "size": "M",
+      "status": "in_progress",
+      "progress": 90,
+      "started_at": "2026-12-20T00:30:00+00:00",
+      "completed_at": null,
+      "notes": [
+        {
+          "at": "2026-12-20T00:19:33+00:00",
+          "text": "נבנה ונבדק בנתוני בדיקה: רשימה קבועה, בחירת רשת וסניף, סימון ✓, חגיגת חיסכון. smoke עבר. ממתין לאישור אבי."
+        }
+      ],
       "risk": "לא לשבור פיצ'רים קיימים: מחירים, כשרות, מבצעים, ברקוד, אופליין, מצב עריכה (מפתחות data-sck)."
     },
     {
@@ -875,6 +904,21 @@
       "task_id": "UX-03",
       "progress": 95,
       "note": "שורות מוצר קומפקטיות (5 מוצרים במסך במקום 3), פס תחתון דק אחד, כפתור קטלוג כגלולה. smoke 20/20. ממתין לאישור אבי על ה-PR."
+    },
+    {
+      "at": "2026-12-20T00:19:33+00:00",
+      "type": "task_completed",
+      "task_id": "UX-03",
+      "checks_passed": true,
+      "acceptance_checked": true,
+      "note": "אושר ומוזג ב-PR #132 (17.12)."
+    },
+    {
+      "at": "2026-12-20T00:19:33+00:00",
+      "type": "progress",
+      "task_id": "UX-06",
+      "progress": 90,
+      "note": "נבנה ונבדק בנתוני בדיקה: רשימה קבועה, בחירת רשת וסניף, סימון ✓, חגיגת חיסכון. smoke עבר. ממתין לאישור אבי."
     }
   ],
   "notes": [

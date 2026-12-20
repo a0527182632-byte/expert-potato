@@ -110,3 +110,12 @@
 - 19.12 location lock v4: on lock the map zooms ×2.6 into the found point (logo fades) and the city name pops in big ("📍 <city>"); overlay stays ~2.6s after lock.
 - 19.12 location lock v5: the city name pops as a white speech bubble out of the locked point (.cty inside .mrw at the target).
 - 19.12 location lock v6: city bubble and status pill in the radar colours (green→blue gradient, mint border/glow).
+
+### 20.12.2026 · רשימה קבועה + מצב "אני בחנות" (UX-06)
+- אבי: "רשימה קבועה לחנות... לבחור לפי מיקום או רשת את המקום שהכי משתלם... שזה יורד למטה... כשאני נכנס לחנות הוא שואל אותי איזה רשת זה ואני בוחר רשת וסניף וככה הוא משווה מחירים". בא אחרי מחקר "כיף" (https://claude.ai/artifact/4Zgtb6BNzc34jnN8oNnbsG).
+- קבצים: `site/index.html`, בלוק `<style id="sc-shop">` לפני `#dlg`, `<div id="shopbar">` מעל כפתור הקטלוג, קוד לפני `function all()`; `renderList` קורא ל-`renderShop` כשמצב קנייה פעיל.
+- רשימה קבועה: `st.fixed={t,list}` (מסונכרן בחשבון, KEYS). חלון "📌 רשימה קבועה": שמירת הרשימה של עכשיו, והוספה לרשימה של מה שחסר בה בלבד.
+- אני בחנות: חלון בחירת רשת (הזולה לרשימה ראשונה, עם הסכום), אם יש GPS וסניף ב-400 מ' מוצע "נראה שאתה ב...", ואז בחירת סניף (לפי מרחק, תגית "מחירון של הסניף" כשיש קובץ סניף; אז נטען כמו "הסניף שלי" ב-`st.br`). `st.shop={f,id,s,got}`.
+- ברשימה: פס עליון עם שם הרשת והסניף, פס התקדמות "N מתוך M בעגלה" וסכום; כל שורה = עיגול ✓, תמונה, שם, כמות, מחיר בסניף, ובכחול "ב<רשת> ₪X" כשרשת אחרת זולה ביותר מ-5%. נגיעה מסמנת, השורה יורדת לסוף בהחלקה (FLIP), רטט קצר.
+- סיום: כשהאחרון מסומן (או "סיום קנייה") מסך בצבעי הלוגו עם פתיתים, "חסכת היום ₪X לעומת <הרשת היקרה>", "החודש חסכת כבר" (`st.saved`, מסונכרן). חיסכון נרשם רק כשכל הרשימה בעגלה. בלי תנועה למי שביקש פחות תנועה.
+- צילומים: `design/screenshots/shop-mode/` (נתוני בדיקה). smoke.js עבר, בלי שגיאות דף.
