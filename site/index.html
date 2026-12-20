@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797820000">
+<meta name="smartcart-build" content="1797830000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1887,9 +1887,9 @@ function renderSplit(){
       // saving: only on the products the cheapest single store also has, so the numbers are fair
       const bi=base?base.ci:-1;let same=0,planSame=0;plan.route.forEach(s=>s.items.forEach(y=>{const i=plan.L.indexOf(y.o),bv=bi>=0?plan.C[i][bi]:null;if(bv!=null){same+=bv;planSame+=y.v}}));
       const saving=Math.round((same-planSame)*10)/10,filled=base?plan.covered-(plan.L.length-base.gone):0;
-      const need=Math.ceil(Math.max(M.min,M.pct*same)+M.extra*(plan.route.length-2));const worth=saving>=need||filled>0;// 20.12 Avi: only a significant saving on the basket, not a few shekels
+      const need=Math.ceil(Math.max(M.min,M.pct*same)+M.extra*(plan.route.length-2));const worth=saving>=need;// 20.12 Avi: below these amounts it is not worth splitting, also when it would fill a missing product// 20.12 Avi: only a significant saving on the basket, not a few shekels
       const sumTxt=worth?`<div class="sxsave"><b>${saving>=0.1?'חוסכים '+nis(saving):'משלים את הסל'}</b>${saving>=0.1?`<span>לעומת הכל ב${esc(base.c.name)}</span>`:''}${filled>0?`<span class="sxfill">+ משלים ${filled===1?'מוצר אחד':filled+' מוצרים'} שחסר${filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
-        :`<p class="sxmsg">הפיצול ${M.nm} חוסך רק ${nis(Math.max(0,saving))}, פחות מ-${nis(need)}, ולכן לא משתלם. עדיף לקנות הכל ב${esc(base.c.name)}.</p>`;
+        :`<p class="sxmsg"><b>לא משתלם לפצל את הקנייה.</b> הפיצול ${M.nm} חוסך רק ${nis(Math.max(0,saving))}, ומשתלם רק מ-${nis(need)}. עדיף לקנות הכל ב${esc(base.c.name)}${filled>0?` (${filled===1?'מוצר אחד חסר':filled+' מוצרים חסרים'} שם)`:''}.</p>`;
       const stops=`<ol class="sxroute"><li class="sxme"><i>📍</i><span>את/ה כאן</span><small>${kmTxt(plan.route[0].k)}</small></li>${plan.route.map((s,j)=>`<li><i style="background:${D.chains[s.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s))}</span><small>${j?M.ic+' '+kmTxt(s.leg)+' · '+sxWalkMin(s.leg)+' דק\'':''}</small></li>`).join('')}</ol>`;
       const got=sxGot();const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${(n=>n?`<em class="${n===s.items.length?'all':''}">✓ ${n}/${s.items.length}</em>`:s.items.length+' מוצרים')(s.items.filter(y=>got.has(y.o.p.bc)).length)}<b>${nis(s.sum)}</b></span></summary>
         <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
