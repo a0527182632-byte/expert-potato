@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797900000">
+<meta name="smartcart-build" content="1797910000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -796,6 +796,9 @@ setTimeout(function(){if(!el.scGo)el.scGo=Date.now()-2000;window.scSplashDone()}
 .sxon em{font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);border-radius:99px;padding:1px 8px;margin-inline-start:6px}
 .sxopt b{font-size:13.5px;color:var(--green);white-space:nowrap}.sxopt b.no{color:var(--mut);font-weight:600}
 .sxsrc{font-size:11.5px;color:var(--mut);margin:-6px 0 10px}
+.sxpkv.l2{background:color-mix(in srgb,var(--orange) 12%,transparent)}.sxpkv.l2 .sxsv{color:#B45309}.sxpkv.l0 .sxsv{color:var(--green)}
+.sxpk{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--blue)}.sxpk.no{color:#B45309}.sxroute .sxpk{display:flex;margin-top:1px}
+.sxopt .sxon .sxpk{display:block;font-weight:500}
 .sxtile{flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0a8f55,#1d5fd1);box-shadow:0 3px 10px rgb(10 143 85/.22),inset 0 1px 0 rgb(255 255 255/.25)}
 .sxtile.sxic{width:36px;height:36px;border-radius:12px}
 .sxtile.sxoi{width:30px;height:30px;border-radius:9px}.sxtile.sxoi .sxsv{width:18px;height:18px}
@@ -1858,6 +1861,34 @@ function sxRT(prof,pts){const key=prof+'|'+pts.map(p=>p[0].toFixed(5)+','+p[1].t
       SX.rt[key]={km:rt.distance/1000,legs:rt.legs.map(l=>({km:l.distance/1000,min:Math.max(1,Math.round(l.duration/60))}))};renderSplit()})
     .catch(e=>{SX.rt[key]='err';scLog('split-route-fail',{prof});renderSplit()});
   return null}
+// 20.12 Avi: the brain also checks parking near the stores and takes it into account.
+// Source: OpenStreetMap parking lots (amenity=parking) through the public Overpass API, within 300 m of each stop.
+// Private lots are left out; a lot for the shop's customers counts. fee: false free, true paid, null unknown.
+const SX_PKR=300;
+function sxPark(pts){const key=pts.map(p=>p[0].toFixed(4)+','+p[1].toFixed(4)).join(';');SX.pk=SX.pk||{};const v=SX.pk[key];
+  if(v)return v;SX.pk[key]='wait';
+  const q='[out:json][timeout:15];('+pts.map(p=>'nwr["amenity"="parking"](around:'+SX_PKR+','+p[0]+','+p[1]+');').join('')+');out center tags 80;';
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);
+  fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),{signal:ctl.signal})
+    .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+      SX.pk[key]=(j.elements||[]).map(e=>{const t=e.tags||{},la=e.lat!=null?e.lat:e.center&&e.center.lat,lo=e.lon!=null?e.lon:e.center&&e.center.lon;
+        if(la==null||/^(private|no)$/.test(t.access||''))return null;
+        const f=t.fee||t['parking:fee']||'';return {lat:la,lon:lo,fee:/^no$/.test(f)?false:/^(yes|.*\d.*)$/.test(f)?true:null,cust:t.access==='customers',nm:t.name||'',ug:/underground|multi-storey/.test(t.parking||'')}}).filter(Boolean);
+      renderSplit()})
+    .catch(e=>{SX.pk[key]='err';scLog('split-park-fail',{});renderSplit()});
+  return 'wait'}
+// the nearest usable lot to a point, or null when there is none within 300 m
+const sxPkNear=(list,p)=>{let m=null;(list||[]).forEach(x=>{const k=km(['',p[0],p[1]],['',x.lat,x.lon]);if(k*1000<=SX_PKR+30&&(!m||k<m.k))m={...x,k}});return m};
+const sxPkTxt=x=>x?`${sxSvg('park',13)} ${x.cust?'חניה ללקוחות':x.ug?'חניון':'חניה'} ${Math.round(x.k*1000/10)*10<20?'צמודה':'במרחק '+Math.round(x.k*1000/10)*10+' מ\''}${x.fee===false?' · חינם':x.fee?' · בתשלום':''}`:`${sxSvg('park',13)} לא נמצא חניון ידוע בסביבה`;
+// 20.12 Avi: an opinion on parking in the area: easy / medium / hard, from the lots found around the stops
+// easy = a free or customers' lot within 150 m, or 3+ lots; medium = some lot within 300 m; hard = no known lot
+function sxPkEval(list,pts){const L=(list||[]).map(x=>({...x,k:Math.min(...pts.map(q=>km(['',q[0],q[1]],['',x.lat,x.lon])))})).filter(x=>x.k*1000<=SX_PKR+30).sort((a,b)=>a.k-b.k);
+  const free=L.filter(x=>x.fee===false||x.cust),paid=L.filter(x=>x.fee===true);
+  const lvl=!L.length?2:(free.some(x=>x.k<=.15)||L.length>=3)?0:1;
+  const n=L.length,near=L[0];
+  const txt=!n?'במפה אין חניון מסומן עד 300 מ\' מהחנויות. ייתכן שתצטרכו לחפש חניה ברחוב.'
+    :`${n===1?'חניון אחד':n+' חניונים'} עד 300 מ' מהחנויות${free.length?`, ${free.length===n?(n===1?'בחינם':'כולם בחינם'):free.length+' בחינם'}`:''}${paid.length?`, ${paid.length===n?(n===1?'בתשלום':'כולם בתשלום'):paid.length+' בתשלום'}`:''}. הקרוב במרחק ${Math.max(10,Math.round(near.k*100)*10)} מ'.`;
+  return {lvl,n,txt,nm:['קלה','בינונית','קשה'][lvl]}}
 // 20.12 Avi: on turning it on, ask on foot or by car (by car = farther branches); suggest a split only for a significant saving on the basket
 // gap = most km between stores, near = most km from the user, worth it from max(min NIS, pct of the basket) + extra NIS for each store past 2
 const SXM={walk:{gap:0.6,near:8,min:15,pct:.03,extra:5,kmh:4.8,road:1.25,ic:'walk',tm:'walking',nm:'ברגל'},car:{gap:4,near:15,min:30,pct:.04,extra:10,kmh:30,road:1.35,ic:'car',tm:'driving',nm:'ברכב'}};
@@ -1958,34 +1989,46 @@ function renderSplit(){
       const air=(pts,prof)=>pts.slice(1).map((q,i)=>{const k=km(['',pts[i][0],pts[i][1]],['',q[0],q[1]])*SXM[prof==='car'?'car':'walk'].road;return {km:k,min:Math.max(1,Math.round(k/SXM[prof==='car'?'car':'walk'].kmh*60))}});
       const legsOf=(prof,pts)=>{const r=sxRT(prof,pts);if(!r)real=false;return r?r.legs:air(pts,prof)};
       let legs,cost=0,trip=0,bkm=0;
+      // parking: by car, next to every store; parking once, the lot nearest to all the stores (then the walk starts there)
+      let pk=null,pkSt='',pkAt=null,pkV=null;
+      if(byCar){const r=sxPark(stops);if(r==='wait')pkSt='wait';else if(r==='err')pkSt='err';
+        else if(id==='car'){pk=stops.map(q=>sxPkNear(r,q));pkSt=pk.every(Boolean)?'ok':pk.some(Boolean)?'part':'none'}
+        else{let b=null;r.forEach(x=>{const ks=stops.map(q=>km(['',q[0],q[1]],['',x.lat,x.lon]));const t=ks.reduce((a,c)=>a+c,0);if(Math.min(...ks)*1000<=SX_PKR+30&&(!b||t<b.t))b={...x,t,k:Math.min(...ks)}});
+          pkAt=b;pkSt=b?'ok':'none'}
+        if(Array.isArray(r))pkV=sxPkEval(r,stops)}
       if(id==='car'){const L2=legsOf('car',[P0,...stops,P0]);legs=L2.slice(0,stops.length);
         const optKm=L2.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm();trip=optKm;bkm=bk}
+      else if(byCar&&pkAt){const pp=[pkAt.lat,pkAt.lon];const first=legsOf('car',[P0,pp,P0]);const walkL=legsOf('foot',[pp,...stops,pp]);legs=[first[0],...walkL.slice(1,stops.length)];legs.park=walkL[0];legs.back=walkL[walkL.length-1];
+        const optKm=first.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm();trip=optKm;bkm=bk}
       else{const first=byCar?legsOf('car',[P0,stops[0],P0]):legsOf('foot',[P0,stops[0]]);const between=stops.length>1?legsOf('foot',stops):[];legs=[first[0],...between];
         if(byCar){const optKm=first.reduce((a,l)=>a+l.km,0);const bk=baseB?legsOf('car',[P0,[baseB.lat,baseB.lon],P0]).reduce((a,l)=>a+l.km,0):optKm;cost=Math.max(0,optKm-bk)*sxFuelKm();trip=optKm;bkm=bk}}
       cost=Math.round(cost*10)/10;const net=Math.round((saving-cost)*10)/10;const Mo=SXM[o.m];
       const need=Math.ceil(Math.max(Mo.min,Mo.pct*same)+Mo.extra*(plan.route.length-2));
-      return {id,o,plan,saving,filled,cost,net,need,worth:net>=need,legs,real,trip,bkm}}).filter(Boolean);
-    const rank=opts.filter(x=>x.worth).sort((a,b)=>b.net-a.net);const rec=rank[0]||null;
+      return {id,o,plan,saving,filled,cost,net,need,worth:net>=need,legs,real,trip,bkm,pk,pkSt,pkAt,pkV}}).filter(Boolean);
+    // a split with parking at every stop comes before one without known parking; then the biggest net saving
+    const pkRank=x=>x.pkV?Math.max(x.pkV.lvl,x.pkSt==='part'?1:0):0;
+    const rank=opts.filter(x=>x.worth).sort((a,b)=>pkRank(a)-pkRank(b)||b.net-a.net);const rec=rank[0]||null;
     const one=SX.pick==='one'&&opts.length>0,cur=one?null:(opts.find(x=>x.id===SX.pick)||rec);
     if(!opts.length){body=`<p class="sxmsg">לא מצאתי לידך (עד ${byCar?SXM.car.near:SXM.walk.near} ק"מ) חנויות של רשתות שונות ${byCar?'קרובות':'במרחק הליכה'} זו מזו. כדאי לקנות הכל ב${esc(base?base.c.name:'רשת הזולה')}.</p>${loc}`}
     else{
-      const optRows=byCar?`<div class="sxopts" role="group" aria-label="האפשרויות">${opts.map(x=>`<button type="button" class="sxopt${x===cur?' on':''}" data-sxopt="${x.id}" aria-pressed="${x===cur}">${sxTile(x.o.ic,"sxoi")}<span class="sxon">${x.o.nm}${x===rec?'<em>מומלץ</em>':''}</span><b class="${x.worth?'':'no'}">${x.worth?'חוסך '+nis(x.net):'לא משתלם'}</b></button>`).join('')}<button type="button" class="sxopt${cur?'':' on'}" data-sxopt="one" aria-pressed="${!cur}">${sxTile("cart","sxoi")}<span class="sxon">הכל ב${esc(base.c.name)}${rec?'':'<em>מומלץ</em>'}</span><b>${nis(base.sum)}</b></button></div>`:'';
+      const optRows=byCar?`<div class="sxopts" role="group" aria-label="האפשרויות">${opts.map(x=>`<button type="button" class="sxopt${x===cur?' on':''}" data-sxopt="${x.id}" aria-pressed="${x===cur}">${sxTile(x.o.ic,"sxoi")}<span class="sxon">${x.o.nm}${x===rec?'<em>מומלץ</em>':''}${x.pkV?`<span class="sxpk${x.pkV.lvl===2?' no':''}">${sxSvg('park',12)} חניה ${x.pkV.nm}</span>`:''}</span><b class="${x.worth?'':'no'}">${x.worth?'חוסך '+nis(x.net):'לא משתלם'}</b></button>`).join('')}<button type="button" class="sxopt${cur?'':' on'}" data-sxopt="one" aria-pressed="${!cur}">${sxTile("cart","sxoi")}<span class="sxon">הכל ב${esc(base.c.name)}${rec?'':'<em>מומלץ</em>'}</span><b>${nis(base.sum)}</b></button></div>`:'';
       if(one)body=optRows+`<p class="sxmsg">קונים הכל ב<b>${esc(base.c.name)}</b>, ${nis(base.sum)}. ${rec?`הפיצול המומלץ היה חוסך ${nis(rec.net)}.`:''}</p>`+loc;
       else if(!cur){const bx=opts.slice().sort((a,b)=>b.net-a.net)[0];
         body=optRows+`<p class="sxmsg"><b>לא משתלם לפצל את הקנייה.</b> ${byCar?'הכי טוב מבין האפשרויות':'הפיצול ברגל'} חוסך רק ${nis(Math.max(0,bx.net))}${bx.cost?' (אחרי דלק)':''}, ומשתלם רק מ-${nis(bx.need)}. עדיף לקנות הכל ב${esc(base.c.name)}${bx.filled>0?` (${bx.filled===1?'מוצר אחד חסר':bx.filled+' מוצרים חסרים'} שם)`:''}.</p>`+loc}
-      else{const plan=cur.plan,mv=cur.o.mv,legIc=cur.id==='car'?'car':'walk',tm=cur.id==='walk'?'walking':'driving',rt=cur.id==='park'?plan.route.slice(0,1):plan.route;
+      else{const plan=cur.plan,mv=cur.o.mv,legIc=cur.id==='car'?'car':'walk',tm=cur.id==='walk'?'walking':'driving',rt=cur.id==='park'?(cur.pkAt?[{b:{lat:cur.pkAt.lat,lon:cur.pkAt.lon}}]:plan.route.slice(0,1)):plan.route;
         const sumTxt=cur.worth?`<div class="sxsave"><b>חוסכים ${nis(cur.net)}</b><span>לעומת הכל ב${esc(base.c.name)}${byCar?(cur.cost?` · אחרי דלק נוסף כ-${nis(cur.cost)}`:' · בלי נסיעה נוספת'):''}</span>${cur.filled>0?`<span class="sxfill">+ משלים ${cur.filled===1?'מוצר אחד':cur.filled+' מוצרים'} שחסר${cur.filled===1?'':'ים'} ב${esc(base.c.name)}</span>`:''}</div>`
           :`<p class="sxmsg"><b>האפשרות הזו לא משתלמת:</b> חוסכת רק ${nis(Math.max(0,cur.net))}${cur.cost?' (אחרי דלק)':''}, ומשתלמת רק מ-${nis(cur.need)}.</p>`;
         const lg=cur.legs,first=lg[0],ic0=byCar?'car':'walk';const legTxt=(l,ic)=>l?`${sxMini(ic)} ${kmTxt(l.km)} · ${l.min} דק'`:'';
-        const stops=`<ol class="sxroute"><li class="sxme"><i>${sxSvg('pin',14)}</i><span>את/ה כאן</span><small>${legTxt(first,ic0)}</small></li>${plan.route.map((s2,j)=>`<li><i style="background:${D.chains[s2.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s2))}</span><small>${j?legTxt(lg[j],legIc):''}</small></li>`).join('')}</ol><div class="sxsrc">${cur.real?`${sxMini('map')} מרחקים וזמנים לפי מפת הדרכים`:Object.values(SX.rt||{}).includes('wait')?'⏳ מחשב מרחקים לפי מפת הדרכים… (בינתיים בקו אוויר, משוער)':'📏 מפת הדרכים לא זמינה כרגע, המרחקים בקו אוויר (משוער)'}</div>`;
+        const stops=`<ol class="sxroute"><li class="sxme"><i>${sxSvg('pin',14)}</i><span>את/ה כאן</span><small>${legTxt(first,ic0)}</small></li>${cur.id==='park'&&cur.pkAt?`<li class="sxme"><i style="background:var(--blue)">${sxSvg('park',14)}</i><span>חונים: ${esc(cur.pkAt.nm||(cur.pkAt.cust?'חניה ללקוחות':cur.pkAt.ug?'חניון':'חניה'))}${cur.pkAt.fee===false?' · חינם':cur.pkAt.fee?' · בתשלום':''}</span><small></small></li>`:''}${plan.route.map((s2,j)=>`<li><i style="background:${D.chains[s2.ci].color}">${j+1}</i><span>${esc(sxStoreTxt(s2))}${cur.id==='car'&&cur.pk?`<span class="sxpk${cur.pk[j]?'':' no'}">${sxPkTxt(cur.pk[j])}</span>`:''}</span><small>${j?legTxt(lg[j],legIc):cur.id==='park'&&lg.park?legTxt(lg.park,'walk'):''}</small></li>`).join('')}</ol>${byCar?`<div class="sxsrc">${cur.pkSt==='wait'?`⏳ בודק חניות באזור…`:cur.pkSt==='err'?'מידע על חניות לא זמין כרגע':cur.pkSt==='ok'?`${sxSvg('park',12)} חניות לפי מפת OpenStreetMap`:`${sxSvg('park',12)} במפת OpenStreetMap אין חניון מסומן ליד${cur.pkSt==='part'?' חלק מהחנויות':''}. כדאי לבדוק לפני היציאה.`}</div>`:''}<div class="sxsrc">${cur.real?`${sxMini('map')} מרחקים וזמנים לפי מפת הדרכים`:Object.values(SX.rt||{}).includes('wait')?'⏳ מחשב מרחקים לפי מפת הדרכים… (בינתיים בקו אוויר, משוער)':'📏 מפת הדרכים לא זמינה כרגע, המרחקים בקו אוויר (משוער)'}</div>`;
         const got=sxGot();const lists=plan.route.map((s,j)=>{const c=D.chains[s.ci];return `<details class="sxst"${SX.open[j]?' open':''} data-sxj="${j}"><summary><i style="background:${c.color}">${j+1}</i><span class="sxsn">רשימה ל${esc(chShort(c.name))}<small>${esc(s.b.n||'')}${s.b.a?' · '+esc(s.b.a):''}</small></span><span class="sxsum">${(n=>n?`<em class="${n===s.items.length?'all':''}">✓ ${n}/${s.items.length}</em>`:s.items.length+' מוצרים')(s.items.filter(y=>got.has(y.o.p.bc)).length)}<b>${nis(s.sum)}</b></span></summary>
         <ul>${s.items.map(y=>{const g=got.has(y.o.p.bc);return `<li class="${g?'got':''}"><label><input type="checkbox" data-sxgot="${esc(y.o.p.bc)}"${g?' checked':''}><span>${esc(y.o.p.n)}</span></label><small>${qtxt(y.o.p,y.o.x.q)}</small><b>${nis(y.v)}</b></li>`}).join('')}</ul>
         <div class="sxact">${navBtns(c,s.b)}<button type="button" class="link" data-sxcopy="${j}">שליחת הרשימה</button></div></details>`}).join('');
         const miss=plan.miss.length?`<p class="sxmiss">לא נמכרים באף אחת מהחנויות: ${plan.miss.map(esc).join(', ')}</p>`:'';
         const fuelLine=byCar&&cur.trip?`<div class="sxfuel">${sxSvg('car',16)}<span>דלק לכל הסיבוב (${kmTxt(cur.trip)}) ב${esc(sxCar()[2])}: <b>${nis(cur.trip*sxFuelKm())}</b>. לסניף ${esc(chShort(base.c.name))} הקרוב וחזרה (${kmTxt(cur.bkm)}): ${nis(cur.bkm*sxFuelKm())}. ${cur.cost?`ההפרש, ${nis(cur.cost)}, ירד מהחיסכון.`:'הסיבוב לא ארוך יותר, אז אין עלות דלק נוספת.'}</span></div>`:'';
-        const det=fuelLine+`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${mv} בין החנויות ${kmTxt(lg.slice(1).reduce((a,l)=>a+(l?l.km:0),0))}</div>${stops}
-        <a class="btn sxgo" href="${esc(sxMapUrl(me,rt,tm))}" target="_blank" rel="noopener">${sxSvg('map',20)} ${cur.id==='car'?'מסלול נסיעה במפות':cur.id==='park'?'נסיעה לחנות הראשונה':'מסלול הליכה במפות'}</a>${lists}${miss}
-        <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.${byCar?` הדלק: <a class="link" href="${esc(FUEL.src||'')}" target="_blank" rel="noopener">המחיר הרשמי של משרד האנרגיה</a>, ${FUEL.p95.toFixed(2)} ₪ לליטר בנזין 95, לרכב ${sxCar()[2]}: ${SX_KMLf()} ק"מ לליטר בעיר, בערך (${sxFuelKm().toFixed(2)} ₪ לק"מ), על הנסיעה הנוספת לעומת קנייה בסניף הקרוב של ${esc(base.c.name)} וחזרה.`:''} מרחקים: OpenStreetMap.</p>`;
+        const pkLine=byCar&&cur.pkV?`<div class="sxfuel sxpkv l${cur.pkV.lvl}">${sxSvg('park',16)}<span><b>חניה באזור: ${cur.pkV.nm}.</b> ${esc(cur.pkV.txt)}${cur.id==='car'&&cur.pkSt==='part'?' לא ליד כל חנות יש חניון.':''}</span></div>`:'';
+        const det=pkLine+fuelLine+`<div class="sxtot">סה"כ <b>${nis(plan.tot)}</b> ב-${plan.route.length} חנויות${base&&!base.gone?` במקום ${nis(base.sum)}`:''} · ${mv} בין החנויות ${kmTxt(lg.slice(1).reduce((a,l)=>a+(l?l.km:0),0))}</div>${stops}
+        <a class="btn sxgo" href="${esc(sxMapUrl(me,rt,tm))}" target="_blank" rel="noopener">${sxSvg('map',20)} ${cur.id==='car'?'מסלול נסיעה במפות':cur.id==='park'?(cur.pkAt?'נסיעה לחניון':'נסיעה לחנות הראשונה'):'מסלול הליכה במפות'}</a>${lists}${miss}
+        <p class="sxnote">המחיר של כל רשת לפי המחירון הרשמי של הסניף שלה שבהשוואה. בסניף אחר של אותה רשת ייתכן הבדל קטן.${byCar?` הדלק: <a class="link" href="${esc(FUEL.src||'')}" target="_blank" rel="noopener">המחיר הרשמי של משרד האנרגיה</a>, ${FUEL.p95.toFixed(2)} ₪ לליטר בנזין 95, לרכב ${sxCar()[2]}: ${SX_KMLf()} ק"מ לליטר בעיר, בערך (${sxFuelKm().toFixed(2)} ₪ לק"מ), על הנסיעה הנוספת לעומת קנייה בסניף הקרוב של ${esc(base.c.name)} וחזרה.`:''} מרחקים${byCar?' וחניות':''}: OpenStreetMap.</p>`;
         body=optRows+sumTxt+det+loc;el._plan=plan}
     }
   }
