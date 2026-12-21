@@ -96,7 +96,13 @@ for f in ("kashrut-rl.json", "kashrut-sp.json", "kashrut-sh.json"):
 now = time.time()
 todo = [bc for bc in ours if bc.isdigit() and len(bc) >= 7
         and (bc not in cache or now - cache[bc][0] > 30 * 86400)]
-todo.sort(key=lambda b: (b in known, -ours[b]))
+# not-food products (cleaning, cosmetics, kitchenware...) last: the app already says "לא מזון" for them
+try:
+    nonfood = {l.strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nonfood.txt"), encoding="utf-8")
+               if l.strip() and not l.startswith("#")}
+except OSError:
+    nonfood = set()
+todo.sort(key=lambda b: (b in known, b.lstrip("0") in nonfood, -ours[b]))
 log("kashrut_spb", time.strftime("%F %T"), "minutes", minutes, "our products", len(ours), "to check", len(todo),
     "(not covered elsewhere:", sum(1 for b in todo if b not in known), ")")
 
