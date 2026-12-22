@@ -24,6 +24,10 @@ jobs:
           cp -r site/. _site/
           if git fetch --depth 1 origin data; then
             git --work-tree=_site/data checkout FETCH_HEAD -- .
+            # the prices come from the server over plain http: only price data (.json) goes on the site,
+            # never a page or a script, which would run inside the app
+            find _site/data -type l -print -delete
+            find _site/data -type f ! -name '*.json' ! -name '*.json.gz' -print -delete
           else
             echo "no prices yet (data branch missing)"
           fi

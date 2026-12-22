@@ -23,7 +23,10 @@ jobs:
           mkdir -p /tmp/new && cd /tmp/new
           curl -fsS --retry 3 --max-time 60 "$URL/index.json" -o index.json
           curl -fsS --max-time 30 "$URL/server-log.txt" | tail -5 || true
-          for f in $(python3 -c "import json;print(' '.join(c['file'] for c in json.load(open('index.json'))['cities']))"); do
+          # the server is reached over plain http, so its file names are checked before they are used
+          # (a plain name ending in .json only: no folders, no "..")
+          FILES=$(python3 -c "import json,re;fs=[c['file'] for c in json.load(open('index.json'))['cities']];bad=[f for f in fs if not re.fullmatch(r'[A-Za-z0-9_-]+\.json',str(f))];assert not bad,'bad file names: %r'%bad[:5];print(' '.join(fs))")
+          for f in $FILES; do
             curl -fsS --retry 3 --max-time 300 "$URL/$f" -o "$f"
           done
           # kashrut per product (optional; the app shows "לא ידוע" without it)
@@ -32,7 +35,7 @@ jobs:
           else rm -f kashrut.json; echo "no kashrut.json"; fi
           # one file per branch (optional; packed as one archive on the server)
           if curl -fsS --retry 3 --max-time 600 "$URL/branches.tar.gz" -o /tmp/branches.tar.gz \
-             && tar -xzf /tmp/branches.tar.gz -C /tmp/new && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
+             && python3 -c "import tarfile,sys;t=tarfile.open('/tmp/branches.tar.gz');m=[x for x in t.getmembers() if x.isfile() or x.isdir()];t.extractall('/tmp/new',members=m,filter='data')" && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
             du -sh branches
             # GitHub Pages refuses a site over 1 GB: if the branch files are too big, leave them out
             # (the city prices the app uses still go out) and say so in the log.
@@ -49,6 +52,22 @@ jobs:
           assert len(files) >= 10, "too few cities"
           for f in files:
               json.load(open(f))
+          # publish only price data: every file must be a real .json file (or the branch files' .json.gz),
+          # anything else the server sent (a page, a script, a link) is removed before it can reach the site
+          import os, re
+          ok = re.compile(r"(?:[A-Za-z0-9_-]+\.json|branches/[A-Za-z0-9_-]+\.json(?:\.gz)?)")
+          dropped = []
+          for d, dirs, names in os.walk(".", followlinks=False):
+              for n in dirs + names:
+                  full = os.path.join(d, n); rel = os.path.relpath(full, ".")
+                  if os.path.islink(full):
+                      os.unlink(full); dropped.append(rel)
+              for n in names:
+                  full = os.path.join(d, n); rel = os.path.relpath(full, ".")
+                  if os.path.exists(full) and not ok.fullmatch(rel):
+                      os.remove(full); dropped.append(rel)
+          if dropped:
+              print("::warning::removed %d files that are not price data: %s" % (len(dropped), dropped[:10]))
           print("server prices:", idx["generated_at"], len(files), "cities")
           PY
           # compare with what the site has (in the checkout's git: /tmp/new is not a git folder, so
@@ -56,6 +75,8 @@ jobs:
           G="git -C $GITHUB_WORKSPACE"
           $G fetch -q --depth 1 origin data && $G show FETCH_HEAD:index.json > /tmp/old.json || echo '{"generated_at":""}' > /tmp/old.json
           NEW=$(python3 -c "import json;print(json.load(open('index.json'))['generated_at'])")
+          # the date comes from the server over plain http: accept only a real date and time, nothing else
+          [[ "$NEW" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$ ]] || { echo "::error::bad generated_at from the server"; exit 1; }
           OLD=$(python3 -c "import json;print(json.load(open('/tmp/old.json'))['generated_at'])")
           echo "server $NEW, site $OLD"
           if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT
@@ -63,10 +84,12 @@ jobs:
             echo "same prices, newer kashrut"; echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
       - name: Put them on the data branch and publish
         if: steps.dl.outputs.newer
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          NEWER: '${{ steps.dl.outputs.newer }}'
         run: |
           cd /tmp/new
           git init -q -b data && git add -A
-          git -c user.name=SmartCart-server -c user.email=smartcart@users.noreply.github.com commit -q -m "prices ${{ steps.dl.outputs.newer }} (Jerusalem server)"
+          git -c user.name=SmartCart-server -c user.email=smartcart@users.noreply.github.com commit -q -m "prices $NEWER (Jerusalem server)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
           gh workflow run deploy.yml --repo ${{ github.repository }} --ref main
