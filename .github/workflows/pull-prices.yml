@@ -75,6 +75,8 @@ jobs:
           G="git -C $GITHUB_WORKSPACE"
           $G fetch -q --depth 1 origin data && $G show FETCH_HEAD:index.json > /tmp/old.json || echo '{"generated_at":""}' > /tmp/old.json
           NEW=$(python3 -c "import json;print(json.load(open('index.json'))['generated_at'])")
+          # the date comes from the server over plain http: accept only a real date and time, nothing else
+          [[ "$NEW" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$ ]] || { echo "::error::bad generated_at from the server"; exit 1; }
           OLD=$(python3 -c "import json;print(json.load(open('/tmp/old.json'))['generated_at'])")
           echo "server $NEW, site $OLD"
           if [[ "$NEW" > "$OLD" ]]; then echo "newer=$NEW" >> $GITHUB_OUTPUT
@@ -82,10 +84,12 @@ jobs:
             echo "same prices, newer kashrut"; echo "newer=$NEW" >> $GITHUB_OUTPUT; fi
       - name: Put them on the data branch and publish
         if: steps.dl.outputs.newer
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          NEWER: '${{ steps.dl.outputs.newer }}'
         run: |
           cd /tmp/new
           git init -q -b data && git add -A
-          git -c user.name=SmartCart-server -c user.email=smartcart@users.noreply.github.com commit -q -m "prices ${{ steps.dl.outputs.newer }} (Jerusalem server)"
+          git -c user.name=SmartCart-server -c user.email=smartcart@users.noreply.github.com commit -q -m "prices $NEWER (Jerusalem server)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
           gh workflow run deploy.yml --repo ${{ github.repository }} --ref main
