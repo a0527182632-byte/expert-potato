@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797940000">
+<meta name="smartcart-build" content="1797950000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2238,7 +2238,7 @@ window.LSTS=(()=>{
       let sub=e.fix?(e.lock?`מתאפסת ${PER[e.per]||''} · איפוס הבא ${fmt(next(e,e.start))}`:'בבנייה: הוסיפו מוצרים ושמרו'):'חד-פעמית';
       let bar='';if(e.fix&&e.lock&&(e.items||[]).length){const T=e.items.length,g=T-e.items.filter(t=>L.some(x=>x.bc===t.bc)).length;bar=`<span class="pg"><i style="width:${Math.round(g/T*100)}%"></i></span><span class="pgt">לקחתם ${g} מתוך ${T}</span>`}
       const pv=L.slice(0,3).map(nm).join(' · ')+(n>3?' …':'');
-      return `<button type="button" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?`<i>${REP(13)}</i>`:''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></button>`}).join('')
+      return `<div role="button" tabindex="0" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?`<i>${REP(13)}</i>`:''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}${n?`<button type="button" class="lscmpb" data-lscmp="${esc(e.id)}">⚖️ השוואת מחירים</button>`:''}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></div>`}).join('')
       +'<button type="button" class="lscard new" data-lsnew="1"><span class="ic" aria-hidden="true">＋</span><span class="tx"><b>רשימה חדשה</b><small>חד-פעמית או קבועה, עם כותרת</small></span></button>'}
   function draw(){init();const bar=document.getElementById('lsbar'),inf=document.getElementById('lsinfo');if(!bar)return;
     const lst=document.getElementById('lst');lst.classList.toggle('lshome',HOME);document.body.classList.toggle('sc-lshome',HOME);const hm=document.getElementById('lshome');
@@ -2287,6 +2287,7 @@ window.LSTS=(()=>{
   function into(id,fn){sync();st.cur=id;const e=cur();if(!Array.isArray(e.list))e.list=[];st.list=e.list;BYPASS=true;try{fn()}finally{BYPASS=false}all();msg('נוסף לרשימה "'+e.t+'"')}
   function open(id){if(HOME){try{history.pushState({scLst:1},'')}catch(e){}}HOME=false;go(id);scrollTo(0,0)}
   function goHome(){if(HOME)return;if(history.state&&history.state.scLst){history.back();return}HOME=true;all();scrollTo(0,0)}
+  document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('div.lscard[data-lsopen]')){ev.preventDefault();open(ev.target.dataset.lsopen)}});
   addEventListener('popstate',()=>{if(HOME)return;const s=history.state;if(s&&(s.scLst||s.scTab||s.scDlg))return;const d=document.getElementById('dlg');if(d&&!d.hidden)return;HOME=true;if(typeof tab==='function')tab('list');all()});
   // in a saved fixed list the × of a product means "taken"
   // × / ✓ and ⚖️ sit exactly halfway between the top of the row and the top of the amount buttons
@@ -2296,6 +2297,7 @@ window.LSTS=(()=>{
   addEventListener('resize',()=>place());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>place());
   function after(){const ul=document.getElementById('items');if(ul)ul.classList.toggle('lsfix',locked());place();if(!locked())return;document.querySelectorAll('#items .it .del').forEach(b=>{b.textContent='✓';b.classList.add('lsok');b.setAttribute('aria-label','לקחתי');b.title='לקחתי'})}
   document.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-lsback]');if(k){const e=cur();const t=(e.items||[]).find(x=>x.bc===k.dataset.lsback);if(t&&!st.list.some(x=>x.bc===t.bc)){st.list.push(cl([t])[0]);all()}return}
+    const cb=ev.target.closest&&ev.target.closest('[data-lscmp]');if(cb){ev.stopPropagation();open(cb.dataset.lscmp);if(typeof tab==='function')tab('cmp');return}
     const o=ev.target.closest&&ev.target.closest('[data-lsopen],[data-lshome]');if(o){if(o.dataset.lsopen!=null)open(o.dataset.lsopen);else{if(typeof tab==='function')tab('list');goHome()}return}
     const b=ev.target.closest&&ev.target.closest('[data-ls],[data-lsnew],[data-lsdo]');if(!b)return;
     if(b.dataset.ls!=null){if(b.dataset.ls!==st.cur)go(b.dataset.ls);return}
@@ -2885,6 +2887,8 @@ main[data-tab=cmp] #cmp{position:relative;z-index:1}
 .lscard.new .ic{background:var(--greenbg);color:var(--green);font-weight:800;font-size:24px;border-radius:16px}
 .lscard.new .tx b{color:var(--green)}
 .lscard.new .tx small{color:var(--mut);font-weight:500}
+.lscmpb{justify-self:start;white-space:nowrap;margin-top:6px;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);cursor:pointer;box-shadow:0 2px 6px #1d5fd133}
+.lscmpb:active{transform:scale(.96)}
 .lscmpn{font-size:13.5px;color:var(--mut);margin:-4px 0 10px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .lscmpn b{color:var(--ink)}
 .lscmpn button{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}

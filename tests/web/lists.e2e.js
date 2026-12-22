@@ -42,6 +42,12 @@ const SH=n=>'/tmp/t/'+(W>800?'d-':'')+n+'.png';
  await p.click('#lsdlg [data-pk=main]');await p.waitForTimeout(400);
  ok(await p.locator('#lshome').isVisible(),'stays on home');
  await p.click('[data-lsopen=main]');await p.waitForTimeout(400);ok(await p.locator('#lst .it').count()===n0+1,'added to main');
+ // compare straight from a card on the home screen
+ await p.click('.lsback');await p.waitForTimeout(400);
+ await p.click('#lshome .lscard.fx [data-lscmp]');await p.waitForTimeout(600);
+ ok((await p.textContent('#lscmpn')).includes('חלב ולחם'),'card compare button opens that list comparison');
+ if(W<860)ok(await p.locator('#cmp').isVisible(),'compare tab shown');
+ await p.screenshot({path:SH('h4-cmp-from-card')});
  // time passes 15 days -> fixed list resets
  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('smartcart-real'));const e=s.lists.find(x=>x.fix);e.start-=15*864e5;localStorage.setItem('smartcart-real',JSON.stringify(s))});
  await p.reload();await p.waitForTimeout(4500);
