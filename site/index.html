@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797950000">
+<meta name="smartcart-build" content="20261223-1849">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2149,6 +2149,22 @@ function goHome(){$('dlg').hidden=true;document.querySelectorAll('.pzoom,.acct-p
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{if(hiddenAt&&Date.now()-hiddenAt>60000)goHome();hiddenAt=0}});
 addEventListener('pageshow',e=>{if(e.persisted)goHome()});
+// 23.12 new prices while the app stayed open: the price date is read only when the page loads, and a phone can keep the app
+// in memory for days, so it went on showing yesterday's prices. Coming back after a minute or more (goHome already starts
+// over then), or after 5 minutes without a touch, look for a newer date and load the page again if there is one.
+let priceAsk=Date.now(),lastTouch=Date.now(),hiddenSince=0;
+['pointerdown','keydown','wheel'].forEach(t=>addEventListener(t,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
+async function newPrices(){
+  if(!IDX||!IDX.generated_at||!navigator.onLine||Date.now()-priceAsk<60000)return;
+  const t0=priceAsk=Date.now();
+  try{const r=await fetch('data/index.json',{cache:'no-cache'});if(!r.ok)return;const g=(await r.json()).generated_at;
+    // only forward, once per date, and never under the user's fingers: a slow answer is dropped if they already started working
+    if(!(g>IDX.generated_at)||sessionStorage.getItem('sc-newp')===g||lastTouch>t0||!$('dlg').hidden)return;
+    sessionStorage.setItem('sc-newp',g);scLog('new-prices',{from:IDX.generated_at,to:g});location.reload();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hiddenSince&&Date.now()-hiddenSince>60000)newPrices();hiddenSince=document.hidden?Date.now():0});
+setInterval(()=>{if(!document.hidden&&Date.now()-lastTouch>5*60000)newPrices()},5*60000);
 // switching store/online: show the choice and a loading note at once (loading the online prices can take a few seconds
 // on a slow phone line, and before this the tap looked like it did nothing); if loading fails, go back and say so
 let modeBusy=0;
