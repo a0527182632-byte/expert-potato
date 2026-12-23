@@ -29,12 +29,11 @@ ALERTS=$(api "repos/$R/issues?state=open&labels=server-down&per_page=20" --jq '[
 # the Jerusalem price server: does it answer, which prices does it hold, end of its log
 # (the map page itself can't read it: the server is plain http and the site is https)
 URLF="$(dirname "$0")/../../server/server_url.txt"
-CERT="$(dirname "$0")/../../server/server_cert.pem"   # https: only our own server's certificate
 SURL=$( [ -f "$URLF" ] && tr -d ' \r\n' < "$URLF" || echo "")
 SERVER=null
 if [ -n "$SURL" ]; then
-  SIDX=$(curl -fsS --cacert "$CERT" --max-time 20 "$SURL/index.json" 2>/dev/null | jq -c '{gen:.generated_at,cities:(.cities|length)}' 2>/dev/null || echo null)
-  SLOG=$(curl -fsS --cacert "$CERT" --max-time 20 "$SURL/server-log.txt" 2>/dev/null | tail -n 400 || true)
+  SIDX=$(curl -fsS --max-time 20 "$SURL/index.json" 2>/dev/null | jq -c '{gen:.generated_at,cities:(.cities|length)}' 2>/dev/null || echo null)
+  SLOG=$(curl -fsS --max-time 20 "$SURL/server-log.txt" 2>/dev/null | tail -n 400 || true)
   SERVER=$(jq -n --arg at "$NOW" --argjson idx "${SIDX:-null}" --arg log "$SLOG" '
     ($log|split("\n")|map(select(length>0))) as $l |
     {at:$at, ok:($idx!=null or ($log|length)>0), gen:($idx.gen // null), cities:($idx.cities // null),
