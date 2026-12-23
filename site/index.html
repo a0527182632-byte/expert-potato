@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1798050000">
+<meta name="smartcart-build" content="1798053000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1014,7 +1014,7 @@ linear-gradient(160deg,light-dark(#E6F4EC,#0b150f) 0%,light-dark(#F1F6F4,#0b120f
 .kfp i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}.kfp .on i{border:6px solid var(--green)}
 .kfc h4{margin:4px 0 6px;font-size:15.5px}
 .kfl{list-style:none;margin:0;padding:0}.kfl label,.kfo label{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 2px;border-bottom:1px solid var(--line);cursor:pointer}
-.kfl span,.kfo span{flex:1;min-width:0}.kfl em{font-style:normal;color:var(--mut);font-size:13.5px;flex:none}
+.kfl span,.kfo span{flex:1;min-width:0}
 .kfc input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--green);margin:0}
 .kfo{margin-top:12px}.kff{padding-top:12px}.kff .btn{width:100%}
 .catc .csub,.catkf{flex:none}.catkf{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;flex-wrap:wrap}.catkf .kbtn span{max-width:220px}
@@ -1096,7 +1096,7 @@ const KGR=[
 const KGM=new Map(),KGB=new Set(),KGH=new Set();// spelling -> groups; groups whose name says בד"ץ; groups that say בד"ץ or מהדרין
 KGR.forEach(([g,al])=>al.split(al.includes('#')?'#':'|').forEach(a=>{const k=knz(a);KGM.set(k,[...(KGM.get(k)||[]),g]);if(k.includes('בד"ץ'))KGB.add(g);if(/בד"ץ|מהדרין/.test(k))KGH.add(g)}));
 const kgroups=l=>{const k=knz(l);if(!k||KNO.has(k))return [];const g=KGM.get(k);if(g)return g;if(k.includes('בד"ץ'))KGB.add(k);if(/בד"ץ|מהדרין/.test(k))KGH.add(k);return [k]};
-const KYC='רשת יש חסד (שם הכשרות לא ידוע)';// sold in a mehadrin chain, no certifier name
+const KYC='מוצרי יש חסד';// sold in a mehadrin chain, no certifier name
 // certifiers of a product (joined names), or null when none is known
 const KGC=new Map();
 const kgOf=bc=>{if(!KS||!KS.labels)return null;let v=KGC.get(bc);if(v===undefined){const c=kcert(bc);v=c?[...new Set(c.flatMap(kgroups))]:null;if(v&&!v.length)v=null;KGC.set(bc,v)}return v};
@@ -1107,10 +1107,10 @@ const kfTxt=f=>!f.k?'כל המוצרים':f.lvl===4?(f.kc.length===1?f.kc[0]:f.k
 function kfit(p,f){const g=kgOf(p.bc),m=p.k!=null;
   if(f.lvl===4){if(g&&g.some(x=>f.kc.includes(x))||m&&!g&&f.kc.includes(KYC))return 'ok'}
   else if(m&&p.k>=f.lvl||g&&(f.lvl===1||g.some(x=>(f.lvl===3?KGB:KGH).has(x))))return 'ok';
-  return nonfood(p)?'nf':g||m?'no':'unk'}
+  return g?'no':nonfood(p)?'nf':m?'no':'unk'}// a product that has another certifier never shows, also when it isn't food
 const kpass=(p,f)=>{if(!f.k)return true;const r=kfit(p,f);return r==='ok'||r==='nf'&&f.nf||r==='unk'&&f.unk};
-const ksub=p=>{const c=kcert(p.bc);if(!(c&&c.length)&&p.k==null&&nonfood(p))return `<span class="ksub">${NFTXT}</span>`;return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
-const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';if(!(c&&c.length)&&p.k==null&&nonfood(p))return `<div class="kline"><b>כשרות:</b> ${NFTXT}</div>`;return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
+const ksub=p=>{const c=kcert(p.bc);if(!(c&&c.length)&&nonfood(p))return `<span class="ksub">${NFTXT}</span>`;return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
+const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';if(!(c&&c.length)&&nonfood(p))return `<div class="kline"><b>כשרות:</b> ${NFTXT}</div>`;return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
 async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
 const ghost=x=>({i:-1,bc:x.bc,n:x.n||x.bc,b:x.b||'',s:x.s||'',kg:!!x.kg,k:x.k??null,sup:x.sup||null});
@@ -1129,7 +1129,7 @@ const nonfood=p=>{if(!p||!p.bc)return false;if(NFC[p.bc]!=null)return NFC[p.bc];
   return NFC[p.bc]=r};
 const NFTXT='לא מזון, לא צריך כשרות';
 const kb=p=>{const c=kcert(p.bc);if(c&&c.length)return `<span class="badge k1 kbn">כשר: ${c.map(esc).join(' · ')}</span>`;
-  if(p.k==null&&nonfood(p))return `<span class="badge kn" title="מוצר שאינו מזון">${NFTXT}</span>`;
+  if(nonfood(p))return `<span class="badge kn" title="מוצר שאינו מזון">${NFTXT}</span>`;
   return p.k==null?'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`};
 const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
 // quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list
@@ -1485,7 +1485,7 @@ function drawCatalog(){
     for(let i=0;i<D.products.length;i++){if(carried(i)<1||!pass(prod(i)))continue;const k=deptOf(i);if(k>=0)cnt[k]++}
     d.innerHTML=`<div class="dlgc catc" role="dialog" aria-modal="true" aria-labelledby="cath"><div class="cathd"><h3 id="cath">קטלוג לפי מחלקות</h3><button type="button" data-cat="x">סגירה</button></div>
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי בכל הקטלוג" value="${esc(CAT.q)}">
-      ${kfRow()}<div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}"><img src="${DIMG(k)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${x[1]}</b>'"><span class="dn">${esc(x[0])}</span><small>${cnt[k]===1?'מוצר אחד':cnt[k]+' מוצרים'}</small></button>`:'').join('')}</div></div>`;
+      ${kfRow()}<div class="catgrid">${[...DEPTS,OTHER].map((x,k)=>cnt[k]?`<button type="button" data-cat="${k}"><img src="${DIMG(k)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${x[1]}</b>'"><span class="dn">${esc(x[0])}</span></button>`:'').join('')}</div></div>`;
   }else{
     const all_=CAT.dep==='all';const hits=[];
     // shelves of this department (with how many products each), and the one picked (CAT.aisle)
@@ -1521,7 +1521,7 @@ function drawCatalog(){
       <input class="catq" id="catq" type="search" placeholder="חיפוש חופשי ב${esc(title)}" value="${esc(CAT.q)}">
       <div class="csub" style="margin-bottom:6px">${hits.length} מוצרים · המחיר הכי זול היום ב${esc(st.mode==='online'?'אתרי הרשתות':(st.home||st.city))}</div>
       ${kfRow()}${fixNote?`<div class="acfix">🔎 ${fixNote}</div>`:''}
-      ${ac&&!CAT.q&&ac.filter(Boolean).length>1?`<div class="aisles" role="group" aria-label="מדפים"><button type="button" data-cat="aall" class="${CAT.aisle==null?'on':''}">הכל</button>${AISLES(CAT.dep).map((a,k)=>ac[k]?`<button type="button" data-cat="a${k}" class="${CAT.aisle===k?'on':''}">${esc(a)} <small>${ac[k]}</small></button>`:'').join('')}</div>`:''}
+      ${ac&&!CAT.q&&ac.filter(Boolean).length>1?`<div class="aisles" role="group" aria-label="מדפים"><button type="button" data-cat="aall" class="${CAT.aisle==null?'on':''}">הכל</button>${AISLES(CAT.dep).map((a,k)=>ac[k]?`<button type="button" data-cat="a${k}" class="${CAT.aisle===k?'on':''}">${esc(a)}</button>`:'').join('')}</div>`:''}
       ${hits.length>1?`<div class="srt" role="group" aria-label="סדר התוצאות"><button type="button" data-cat="sc" class="${cheap?'on':''}" aria-pressed="${cheap}">💰 הכי זול קודם</button><button type="button" data-cat="sr" class="${cheap?'':'on'}" aria-pressed="${!cheap}">${!all_&&!CAT.q?'🛒 לפי מדפים':'הכי מתאים'}</button></div>`:''}
       <ul class="catl">${show.map(([,i],x)=>{let hd='';
         if(shelf){const a=deptAt(i)[1],b=brandOf(i),pa=x?deptAt(show[x-1][1])[1]:-1,pb=x?brandOf(show[x-1][1]):null;
@@ -2254,9 +2254,9 @@ function kfList(){if(!KF.cnt){const c=new Map();for(let i=0;i<D.products.length;
     KF.f.kc.forEach(x=>{if(!c.has(x))c.set(x,0)});KF.cnt=[...c].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1))}
   const w=SRCH.nz(KF.q).trim(),on=new Set(KF.f.lvl===4?KF.f.kc:[]);
   const L=KF.cnt.filter(x=>!w||SRCH.nz(x[0]).includes(w)),show=w||KF.all?L:L.filter((x,i)=>i<15||on.has(x[0]));
-  return `<ul class="kfl">${show.map(([g,n])=>`<li><label><input type="checkbox" data-kg="${esc(g)}"${on.has(g)?' checked':''}><span>${esc(g)}</span><em>${n===1?'מוצר אחד':n.toLocaleString('he-IL')+' מוצרים'}</em></label></li>`).join('')||'<li class="csub">אין כשרות בשם הזה</li>'}</ul>${show.length<L.length?`<button type="button" class="catmore" data-kfa="more">עוד ${L.length-show.length} כשרויות</button>`:''}`}
+  return `<ul class="kfl">${show.map(([g])=>`<li><label><input type="checkbox" data-kg="${esc(g)}"${on.has(g)?' checked':''}><span>${esc(g)}</span></label></li>`).join('')||'<li class="csub">אין כשרות בשם הזה</li>'}</ul>${show.length<L.length?`<button type="button" class="catmore" data-kfa="more">עוד ${L.length-show.length} כשרויות</button>`:''}`}
 function kfFoot(){const bad=KF.f.lvl===4&&!KF.f.kc.length;const n=bad?0:kfCount();const b=$('kfgo');b.disabled=bad;b.textContent=bad?'סמנו לפחות כשרות אחת':`הצגת ${n.toLocaleString('he-IL')} מוצרים`}
-function kfPre(){const o=[[1,'כל כשרות ידועה','כל מוצר שכתובה לו כשרות כלשהי'],[2,'מהדרין ובד"צים','לפי השם שכתוב באתרי החנויות, כולל מוצרי רשת יש חסד'],[3,'בד"צים בלבד','רק גופים ששמם כולל בד"ץ']];
+function kfPre(){const o=[[1,'כל כשרות ידועה','כל מוצר שכתובה לו כשרות כלשהי'],[2,'מהדרין ובד"צים','לפי השם שכתוב באתרי החנויות, כולל מוצרי יש חסד'],[3,'בד"צים בלבד','רק גופים ששמם כולל בד"ץ']];
   return o.map(([l,t,x])=>`<button type="button" data-kfl="${l}" class="${KF.f.lvl===l?'on':''}" aria-pressed="${KF.f.lvl===l}"><i></i><span class="t"><b>${t}</b><small>${x}</small></span></button>`).join('')}
 function drawKF(){$('dlg').innerHTML=`<div class="dlgc kfc" role="dialog" aria-modal="true" aria-labelledby="kfh"><div class="cathd"><h3 id="kfh">סינון לפי כשרויות</h3><button type="button" data-kfa="x">סגירה</button></div>
   <div class="kfb"><div class="kfp" id="kfp">${kfPre()}</div><h4>או בחירה של כשרויות מסוימות</h4>

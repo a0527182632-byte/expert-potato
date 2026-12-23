@@ -49,6 +49,7 @@ test('levels', () => {
 test('non-food shows unless turned off; filter off shows everything', () => {
   assert.equal(show({ lvl: 3 }, { bc: '9999', soap: 1 }), true);
   assert.equal(show({ lvl: 3, nf: false }, { bc: '9999', soap: 1 }), false);
+  assert.equal(show({ lvl: 4, kc: ['הרב לנדא'] }, { bc: '1001', soap: 1 }), false, 'non-food with another certifier is hidden');
   assert.equal(show({ k: false }, { bc: '9999' }), true);
 });
 test('kashrut data did not load: food stays hidden, nothing is guessed', () => {
