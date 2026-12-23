@@ -22,23 +22,22 @@ jobs:
         id: dl
         run: |
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
           if [ -z "$URL" ]; then echo "no server yet"; exit 0; fi
           mkdir -p /tmp/new && cd /tmp/new
-          scurl -fsS --retry 3 --max-time 60 "$URL/index.json" -o index.json
-          scurl -fsS --max-time 30 "$URL/server-log.txt" | tail -5 || true
+          curl -fsS --retry 3 --max-time 60 "$URL/index.json" -o index.json
+          curl -fsS --max-time 30 "$URL/server-log.txt" | tail -5 || true
           # the server is reached over plain http, so its file names are checked before they are used
           # (a plain name ending in .json only: no folders, no "..")
           FILES=$(python3 -c "import json,re;fs=[c['file'] for c in json.load(open('index.json'))['cities']];bad=[f for f in fs if not re.fullmatch(r'[A-Za-z0-9_-]+\.json',str(f))];assert not bad,'bad file names: %r'%bad[:5];print(' '.join(fs))")
           for f in $FILES; do
-            scurl -fsS --retry 3 --max-time 300 "$URL/$f" -o "$f"
+            curl -fsS --retry 3 --max-time 300 "$URL/$f" -o "$f"
           done
           # kashrut per product (optional; the app shows "לא ידוע" without it)
-          if scurl -fsS --retry 3 --max-time 120 "$URL/kashrut.json" -o kashrut.json && python3 -c "import json;json.load(open('kashrut.json'))['p']"; then
+          if curl -fsS --retry 3 --max-time 120 "$URL/kashrut.json" -o kashrut.json && python3 -c "import json;json.load(open('kashrut.json'))['p']"; then
             echo "kashrut.json: $(python3 -c "import json;print(len(json.load(open('kashrut.json'))['p']))") products"
           else rm -f kashrut.json; echo "no kashrut.json"; fi
           # one file per branch (optional; packed as one archive on the server); only branches/<name>.json is unpacked
-          if scurl -fsS --retry 3 --max-time 600 "$URL/branches.tar.gz" -o /tmp/branches.tar.gz \
+          if curl -fsS --retry 3 --max-time 600 "$URL/branches.tar.gz" -o /tmp/branches.tar.gz \
              && python3 -c "import re,tarfile;t=tarfile.open('/tmp/branches.tar.gz');m=[x for x in t.getmembers() if x.isfile() and re.fullmatch(r'branches/[A-Za-z0-9_-]+\.json',x.name)];t.extractall('/tmp/new',members=m,filter='data')" && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
             du -sh branches
             # GitHub Pages refuses a site over 1 GB: if the branch files are too big, leave them out
