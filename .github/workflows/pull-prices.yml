@@ -12,9 +12,12 @@ permissions:
 jobs:
   pull:
     runs-on: ubuntu-latest
+    # Python must not load modules from the folder the prices are downloaded into
+    env: { PYTHONSAFEPATH: '1' }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, sparse-checkout: server }
+        # the download step needs no write access, so the token is not kept on disk
+        with: { ref: main, sparse-checkout: server, persist-credentials: false }
       - name: Download from the server
         id: dl
         run: |
@@ -33,9 +36,9 @@ jobs:
           if curl -fsS --retry 3 --max-time 120 "$URL/kashrut.json" -o kashrut.json && python3 -c "import json;json.load(open('kashrut.json'))['p']"; then
             echo "kashrut.json: $(python3 -c "import json;print(len(json.load(open('kashrut.json'))['p']))") products"
           else rm -f kashrut.json; echo "no kashrut.json"; fi
-          # one file per branch (optional; packed as one archive on the server)
+          # one file per branch (optional; packed as one archive on the server); only branches/<name>.json is unpacked
           if curl -fsS --retry 3 --max-time 600 "$URL/branches.tar.gz" -o /tmp/branches.tar.gz \
-             && python3 -c "import tarfile,sys;t=tarfile.open('/tmp/branches.tar.gz');m=[x for x in t.getmembers() if x.isfile() or x.isdir()];t.extractall('/tmp/new',members=m,filter='data')" && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
+             && python3 -c "import re,tarfile;t=tarfile.open('/tmp/branches.tar.gz');m=[x for x in t.getmembers() if x.isfile() and re.fullmatch(r'branches/[A-Za-z0-9_-]+\.json',x.name)];t.extractall('/tmp/new',members=m,filter='data')" && python3 -c "import json;print('branches:',len(json.load(open('branches/index.json'))['branches']))"; then
             du -sh branches
             # GitHub Pages refuses a site over 1 GB: if the branch files are too big, leave them out
             # (the city prices the app uses still go out) and say so in the log.
