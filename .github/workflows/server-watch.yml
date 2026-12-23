@@ -27,7 +27,8 @@ jobs:
           GEN=$(gh api "repos/$REPO/contents/index.json?ref=data" -H "Accept: application/vnd.github.raw" \
                 | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" || echo "?")
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          if curl -fsS --max-time 30 "$URL/server-log.txt" -o /tmp/log.txt; then SERVER="השרת עונה"; else SERVER="השרת לא עונה בכלל (כבוי או תקוע)"; fi
+          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
+          if scurl -fsS --max-time 30 "$URL/server-log.txt" -o /tmp/log.txt; then SERVER="השרת עונה"; else SERVER="השרת לא עונה בכלל (כבוי או תקוע)"; fi
           echo "today $TODAY, site prices $GEN, $SERVER"
           OPEN=$(gh issue list --repo "$REPO" --label server-down --state open --json number --jq '.[].number')
           if [[ "$GEN" == "$TODAY"* ]]; then
@@ -38,7 +39,7 @@ jobs:
           # opened #109 and #118 at 00:45 Israel time): never open or update an alert that early.
           if [ "$(TZ=Asia/Jerusalem date +%-H)" -lt 12 ]; then echo "too early to say prices are missing"; exit 0; fi
           # The server has today's prices but the site does not: the copy did not run. Start it now.
-          SRV=$(curl -fsS --max-time 30 "$URL/index.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" 2>/dev/null || echo "?")
+          SRV=$(scurl -fsS --max-time 30 "$URL/index.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" 2>/dev/null || echo "?")
           if [[ "$SRV" == "$TODAY"* ]]; then
             gh workflow run pull-prices.yml --repo "$REPO" --ref main
             SERVER="השרת עונה ויש בו מחירים של היום ($SRV), אבל ההעתקה לאתר לא רצה. הפעלתי אותה עכשיו"
