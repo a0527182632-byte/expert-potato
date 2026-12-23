@@ -16,6 +16,8 @@ jobs:
         with: { python-version: '3.12' }
       - name: Basket price engine
         run: node --test tests/web/basket.test.js
+      - name: Kashrut filter
+        run: node --test tests/web/kashrut.test.js
       - name: Parser unit tests
         run: python -m unittest discover -s server/tests -v
       - name: Syntax
