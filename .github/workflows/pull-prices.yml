@@ -22,7 +22,7 @@ jobs:
         id: dl
         run: |
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
+          scurl(){ local f="$GITHUB_WORKSPACE/server/server_cert.pem" c=(); [ -f "$f" ] && c=(--cacert "$f"); curl "${c[@]}" "$@"; }  # https: only our own server's certificate
           if [ -z "$URL" ]; then echo "no server yet"; exit 0; fi
           mkdir -p /tmp/new && cd /tmp/new
           scurl -fsS --retry 3 --max-time 60 "$URL/index.json" -o index.json

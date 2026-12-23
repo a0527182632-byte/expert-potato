@@ -27,7 +27,7 @@ jobs:
           GEN=$(gh api "repos/$REPO/contents/index.json?ref=data" -H "Accept: application/vnd.github.raw" \
                 | python3 -c "import json,sys;print(json.load(sys.stdin)['generated_at'])" || echo "?")
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
+          scurl(){ local f="$GITHUB_WORKSPACE/server/server_cert.pem" c=(); [ -f "$f" ] && c=(--cacert "$f"); curl "${c[@]}" "$@"; }  # https: only our own server's certificate
           if scurl -fsS --max-time 30 "$URL/server-log.txt" -o /tmp/log.txt; then SERVER="השרת עונה"; else SERVER="השרת לא עונה בכלל (כבוי או תקוע)"; fi
           echo "today $TODAY, site prices $GEN, $SERVER"
           OPEN=$(gh issue list --repo "$REPO" --label server-down --state open --json number --jq '.[].number')

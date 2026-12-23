@@ -16,7 +16,7 @@ jobs:
       - name: Probe
         run: |
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
+          scurl(){ local f="$GITHUB_WORKSPACE/server/server_cert.pem" c=(); [ -f "$f" ] && c=(--cacert "$f"); curl "${c[@]}" "$@"; }  # https: only our own server's certificate
           SITE=https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           code(){ local c=curl; [[ "$1" == "$URL"* ]] && c=scurl; $c -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 30 "$1" || echo "000"; }
           {
@@ -47,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           URL=$(tr -d ' \r\n' < server/server_url.txt)
-          scurl(){ curl --cacert "$GITHUB_WORKSPACE/server/server_cert.pem" "$@"; }  # https: only our own server's certificate
+          scurl(){ local f="$GITHUB_WORKSPACE/server/server_cert.pem" c=(); [ -f "$f" ] && c=(--cacert "$f"); curl "${c[@]}" "$@"; }  # https: only our own server's certificate
           SRV=$(scurl -fsS --max-time 30 "$URL/index.json" | jq -r '.generated_at' 2>/dev/null || true)
           OLD=$(curl -fsS --max-time 30 "https://raw.githubusercontent.com/${{ github.repository }}/data/index.json" | jq -r '.generated_at' 2>/dev/null || true)
           echo "server: $SRV  site: $OLD"
