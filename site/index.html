@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1797960000">
+<meta name="smartcart-build" content="1797970000">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1820,7 +1820,7 @@ const srcTag=(c,short)=>{const cd=c&&(c._pick?c._pick.date:c.date);if(!cd||!D)re
 function branchTxt(c){const n=c.stores.length;if(st.mode==='online')return 'אתר הזמנות של הרשת · מחירים ומשלוח לפי הקובץ הרשמי של הרשת';if(c._pick)return `המחירים של הסניף שבחרת: ${esc(c._pick.s[1]||c._pick.s[0])}`;const s=c.ref||c.stores[0];if(c.ref)return `המחירים לפי סניף ${esc(s[1])}${n>1?` (${n} סניפים בעיר, בחלק מהם המחיר שונה)`:''}`;return `${n===1?'סניף '+esc(s[1]):n+' סניפים בעיר, למשל '+esc(s[1])}`}
 function renderCmp(){
   if(!D){$('chains').innerHTML=scRadar('טוען מחירים…');return} // prices not loaded yet (e.g. the comparison tab was tapped right on opening)
-  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML=scRadar('טוען מחירים…');return}}
+  if(D&&D._split&&Array.isArray(st.list)){const m=st.list.filter(x=>!priced(x.bc));if(m.length&&(navigator.onLine||!D._offTried)){const d=D;need(d,m.map(x=>x.bc)).then(()=>{if(d===D)all()}).catch(()=>{if(!navigator.onLine){d._offTried=1;if(d===D)all()}});$('chains').innerHTML=scRadar('טוען מחירים…');$('hero').innerHTML='';$('sticky').innerHTML='';return}} // 23.12: never leave the total of the previous list on screen while this list's prices load
   const online=st.mode==='online';
   $('m-store').setAttribute('aria-pressed',!online);$('m-online').setAttribute('aria-pressed',online);
   $('ctx').innerHTML=online?'מחירי אתרי ההזמנות של הרשתות, לפי קבצי המחירים הרשמיים · הסכומים כוללים דמי משלוח לפי המחירון של כל רשת (סימון "משוער" כשאין מחיר רשמי). מבצע כמו "2 ב-15" נכלל רק כשיש ברשימה את הכמות שלו':`השוואת סניפים ב<button type="button" class="citybtn" id="city">${esc(st.home||st.city)}<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>${st.home&&st.home!==st.city?`<span class="cmap">אין עדיין מחירים מ${esc(st.home)}, מוצגים מחירים מ${esc(st.city)}, העיר הקרובה שיש בה נתונים.</span>`:''}`;
@@ -1856,7 +1856,7 @@ function renderCmp(){
   $('tbl').innerHTML=`<thead><tr><th>מוצר</th>${ord.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${L.map(x=>{const p=P(x);
     const vals=R.map(r=>cell(p,r.ci));const per=v=>costOf(v,x.q)/x.q;const ok=vals.filter(v=>v&&v[2]!==0).map(per);const lo=ok.length?Math.min(...ok):null;
     return `<tr><td>${esc(p.n)} <span style="color:var(--mut);font-size:12px">${p.kg?'לק"ג':''}</span>${ksub(p)}${dealHtml(p.i)}</td>${vals.map(v=>!v?'<td class="na">לא נמכר</td>':v[2]===0?'<td class="na">חסר במלאי</td>':`<td class="${per(v)===lo?'lo':''}" title="${v[7]?'המחיר שונה בחלק מסניפי הרשת בעיר':''}">${per(v).toFixed(2)}${x.q!==1?`<small style="display:block;color:var(--mut)">×${x.q} = ${(Math.round(costOf(v,x.q)*100)/100).toFixed(2)}</small>`:''}${per(v)<v[0]-0.005?`<s>${v[0].toFixed(2)}</s><span class="deal">מבצע${dealTxt(v)?' '+dealTxt(v):''}</span>`:dealTxt(v)?`<span class="deal">${dealTxt(v)}</span>`:''}</td>`).join('')}</tr>`}).join('')}</tbody>`;
-  $('sticky').innerHTML=`<div><span>הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
+  $('sticky').innerHTML=`<div><span>${window.LSTS?`<em class="lsstk">${esc(LSTS.title())} · ${L.length===1?'מוצר אחד':L.length+' מוצרים'}</em>`:''}הכי משתלם: ${esc(best.c.name)}</span><b>${nis(best.sum)}</b></div><button class="btn" id="goCmp">${$('main').dataset.tab==='cmp'?'לרשימה':'להשוואה'}</button>`;
   $('goCmp').onclick=()=>tab($('main').dataset.tab==='cmp'?'list':'cmp');
   renderSplit();
 }
@@ -2332,7 +2332,7 @@ window.LSTS=(()=>{
   const rs=document.getElementById('reset');if(rs){const old=rs.onclick;rs.onclick=ev=>{if(locked()){const e=cur();st.list=e.list=cl(e.items);all();return}return old&&old.call(rs,ev)};}
   setInterval(()=>{if(due()&&typeof all==='function')all()},30*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())all()});
-  return {sync,draw,noAdd,locked,init,after,home,pick};
+  return {sync,draw,noAdd,locked,init,after,home,pick,title:()=>cur().t};
 })();
 }
 </script>
@@ -2508,7 +2508,12 @@ if(cfg&&cfg.firebase&&cfg.firebase.apiKey){
       if(!d||!d.state){if(snap.metadata.fromCache)return;window.scState.set({list:[],lists:null,cur:null}).then(()=>push(pick(window.scState.get())));return} // a new account starts with an empty list, never with a list that was on this device
       if(d.state===last)return;
       const fromOther=last!==null;last=d.state;
-      try{const s=JSON.parse(d.state);window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
+      try{const s=JSON.parse(d.state);
+        // 23.12: a copy of the app opened before 20.12 (an old tab on another device) saves only one list, without "lists".
+        // Taking its list would copy it into whichever list is open here (all lists ended with the same items and total).
+        // Keep the lists of this device, and don't answer it, so the two copies don't overwrite each other in a loop.
+        const me=window.scState.get();if(fromOther&&!('lists' in s)&&Array.isArray(me.lists)&&me.lists.length>1){last=pick(me);scLog('sync-old-copy',{from:d.from||''});return}
+        window.scState.set(s);if(fromOther)scLog('sync-load',{n:(s.list||[]).length,from:d.from||''})}catch(e){}
     },e=>{err='לא הצלחתי לקרוא את הרשימה מהחשבון ('+(e.code||e.message)+')';draw()});
   }
   function draw(){
@@ -2910,6 +2915,7 @@ main[data-tab=cmp] #cmp{position:relative;z-index:1}
 .lscard.new .tx small{color:var(--mut);font-weight:500}
 .lscmpb{justify-self:start;white-space:nowrap;margin-top:6px;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(90deg,#0a8f55,#1d5fd1);cursor:pointer;box-shadow:0 2px 6px #1d5fd133}
 .lscmpb:active{transform:scale(.96)}
+.lsstk{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .lscmpn{font-size:13.5px;color:var(--mut);margin:-4px 0 10px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .lscmpn b{color:var(--ink)}
 .lscmpn button{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
