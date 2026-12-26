@@ -1,0 +1,103 @@
+{
+  "v": 1,
+  "at": "2026-12-26T07:53:03Z",
+  "by": "deploy",
+  "runs": {
+    "publish": {
+      "status": "completed",
+      "conclusion": "success",
+      "at": "2026-12-26T07:53:03Z",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51917918508",
+      "event": "this run"
+    },
+    "apk": {
+      "at": "2026-12-08T14:56:28Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "push",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/48087247282"
+    },
+    "pages": {
+      "at": "2026-12-26T01:44:38Z",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51879136240"
+    },
+    "status": {
+      "at": "2026-12-26T01:42:54Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51879069133"
+    },
+    "pull": {
+      "at": "2026-12-26T07:51:09Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51917558480"
+    },
+    "watch": {
+      "at": "2026-12-25T17:24:29Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51821464865"
+    }
+  },
+  "branches": {
+    "data": {
+      "at": "2026-12-26T07:50:24Z",
+      "msg": "prices 2026-12-26T08:43:04 (Jerusalem server)",
+      "sha": "f6fc52d"
+    },
+    "main": {
+      "at": "2026-12-23T19:41:18Z",
+      "msg": "תיקון: העתקת המחירים עובדת גם לפני שיש תעודה לשרת (#181)",
+      "sha": "bc027b5"
+    }
+  },
+  "apkfile": {
+    "at": "2026-12-06T19:32:50Z",
+    "msg": "אפליקציה חדשה עם סריקת ברקוד (build 14, חתום) (#65)"
+  },
+  "prs": [
+    {
+      "at": "2026-12-23T16:54:22Z",
+      "n": 178,
+      "t": "Probe: return the server check and price copy to http"
+    },
+    {
+      "at": "2026-12-20T00:19:52Z",
+      "n": 151,
+      "t": "רשימה קבועה + מצב 'אני בחנות' עם סימון מוצרים וחגיגת חיסכון"
+    },
+    {
+      "at": "2026-12-17T12:03:27Z",
+      "n": 130,
+      "t": "בוט וואטסאפ עם AI: כתיבה חופשית, השוואת עגלה, ברקוד וחיבור לרשימה באפליקציה"
+    }
+  ],
+  "alerts": [],
+  "server": {
+    "at": "2026-12-26T07:53:03Z",
+    "ok": true,
+    "gen": "2026-12-26T08:43:04",
+    "cities": 90,
+    "runs": [
+      "===== 2026-12-26 08:51:57 OK, 90 city files"
+    ],
+    "tail": [
+      "tonight 447 pages, 12 with kashrut; all nights: 12874 products with kashrut, 137797 checked; 2026-12-26 09:19:14",
+      "kashrut.json: 17270 products, 178 certifier names",
+      "--- kashrut done 2026-12-26 09:19:15",
+      "/dev/sda1        48G   28G   20G  59% /",
+      "Mem:           11925         599        1769           4        9784       11326",
+      "Swap:           4095          13        4082"
+    ]
+  }
+}
