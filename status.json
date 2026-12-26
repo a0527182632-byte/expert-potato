@@ -1,14 +1,15 @@
 {
   "v": 1,
-  "at": "2026-12-26T07:53:03Z",
-  "by": "deploy",
+  "at": "2026-12-26T08:32:01Z",
+  "by": "schedule",
   "runs": {
     "publish": {
-      "status": "completed",
+      "at": "2026-12-26T07:54:12Z",
+      "branch": "main",
       "conclusion": "success",
-      "at": "2026-12-26T07:53:03Z",
-      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51917918508",
-      "event": "this run"
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51917918508"
     },
     "apk": {
       "at": "2026-12-08T14:56:28Z",
@@ -19,18 +20,18 @@
       "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/48087247282"
     },
     "pages": {
-      "at": "2026-12-26T01:44:38Z",
+      "at": "2026-12-26T07:55:52Z",
       "conclusion": "success",
       "status": "completed",
-      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51879136240"
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51918230537"
     },
     "status": {
-      "at": "2026-12-26T01:42:54Z",
+      "at": "2026-12-26T08:31:58Z",
       "branch": "main",
-      "conclusion": "success",
+      "conclusion": null,
       "event": "schedule",
-      "status": "completed",
-      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51879069133"
+      "status": "in_progress",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/51922214702"
     },
     "pull": {
       "at": "2026-12-26T07:51:09Z",
@@ -84,7 +85,7 @@
   ],
   "alerts": [],
   "server": {
-    "at": "2026-12-26T07:53:03Z",
+    "at": "2026-12-26T08:32:01Z",
     "ok": true,
     "gen": "2026-12-26T08:43:04",
     "cities": 90,
