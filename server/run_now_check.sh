@@ -23,6 +23,9 @@ changed(){ # $1 = file name; true once when the file on GitHub changed
   ls -la $DATA/kashrut 2>/dev/null
 } > $DATA/web/kashrut-status.txt 2>&1
 
+# WhatsApp bot: keep it running (does nothing until its settings exist)
+/bin/bash /opt/smartcart/server/bot_run.sh >> $DATA/logs/bot-run.log 2>&1
+
 # server/probe-now.txt changes -> look for more kashrut sources now (a few minutes, runs beside
 # anything else; the probe script is taken straight from GitHub so it needs no code update)
 if changed probe-now.txt; then

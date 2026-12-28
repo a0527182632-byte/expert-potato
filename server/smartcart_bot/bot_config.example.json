@@ -1,0 +1,17 @@
+{
+  "_note": "On the server this file is written by server/bot_secrets.sh. Never put it in git.",
+  "anthropic_api_key": "sk-ant-... (Claude API key; without it the bot knows fixed commands only)",
+  "ai_model": "claude-haiku-5-5",
+  "ai_effort": "low",
+  "verify_token": "any-long-random-text-you-choose",
+  "app_secret": "Meta app > App settings > Basic > App secret",
+  "access_token": "Meta app > WhatsApp > API Setup > access token (permanent: System User token)",
+  "phone_number_id": "Meta app > WhatsApp > API Setup > Phone number ID",
+  "allowed_numbers": ["050-0000000"],
+  "default_city": "ירושלים",
+  "firebase_key_file": "/var/lib/smartcart/bot/firebase-key.json",
+  "ngrok_domain": "xxx.ngrok-free.dev",
+  "twilio_auth_token": "",
+  "public_url": "https://your-tunnel-address",
+  "port": 8787
+}
