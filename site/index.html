@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a8f55"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="smartcart-build" content="1798053000">
+<meta name="smartcart-build" content="1798462399">
 <script>(function(){try{var b=document.querySelector('meta[name=smartcart-build]').content;if(window.parent!==window||!/^https?:/.test(location.protocol))return;fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/smartcart-build" content="(\d+)/);if(m&&m[1]!==b&&sessionStorage.getItem('sc-upd')!==m[1]){sessionStorage.setItem('sc-upd',m[1]);location.reload()}}).catch(function(){})}catch(e){}})()</script>
 <title>SmartCart IL</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -82,6 +82,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px,env(safe-area-inset-
 .it .nm{font-weight:500;line-height:1.3}
 .cmp1{border:1px solid var(--blue);background:var(--bluebg);color:var(--blue);border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .it .meta{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.khid{list-style:none;padding:8px 0}.khid button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;padding:8px 12px;text-align:start;cursor:pointer}.khid b{color:var(--green);flex:none}
 .ksub{display:block;font-size:12px;color:var(--mut);font-weight:400}
 .badge.kbn{white-space:normal;text-align:start;max-width:100%;display:inline-block;overflow-wrap:anywhere}
 .acrow .nm .badge{display:inline-block;margin-top:2px}
@@ -1109,7 +1110,15 @@ function kfit(p,f){const g=kgOf(p.bc),m=p.k!=null;
   else if(m&&p.k>=f.lvl||g&&(f.lvl===1||g.some(x=>(f.lvl===3?KGB:KGH).has(x))))return 'ok';
   return g?'no':nonfood(p)?'nf':m?'no':'unk'}// a product that has another certifier never shows, also when it isn't food
 const kpass=(p,f)=>{if(!f.k)return true;const r=kfit(p,f);return r==='ok'||r==='nf'&&f.nf||r==='unk'&&f.unk};
-const ksub=p=>{const c=kcert(p.bc);if(!(c&&c.length)&&nonfood(p))return `<span class="ksub">${NFTXT}</span>`;return `<span class="ksub">כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?KL[p.k][0]:'לא ידוע'}</span>`};
+// 28.12 Avi: with a filter on, the certifiers he chose are written first, the others only as "ועוד N" (a shortened badge used
+// to begin with a certifier he didn't choose, so the product looked wrong). All the names stay in the title and in the product window.
+const KNT=/חלב|פרווה|פסח|חמץ|היתר/;// notes about the product that stay written next to the names
+const kshow=bc=>{const c=kcert(bc);if(!c||!c.length)return null;const f=kfNow();if(!f.k||f.lvl===1)return c;
+  const g=kgOf(bc)||[],a=g.filter(x=>f.lvl===4?f.kc.includes(x):(f.lvl===3?KGB:KGH).has(x));if(!a.length)return c;
+  return [...a,...c.filter(l=>KNO.has(knz(l))&&KNT.test(l)),...(g.length>a.length?['ועוד '+(g.length-a.length)]:[])]};
+// no certifier name: only a mark of the chain it is sold in, never shown as if it were a kashrut of its own
+const kmark=p=>p.sup===KX_SUP?KYC+', שם הכשרות לא ידוע':KL[p.k][0];
+const ksub=p=>{const c=kshow(p.bc);if(!(c&&c.length)&&nonfood(p))return `<span class="ksub">${NFTXT}</span>`;return `<span class="ksub"${c?` title="${esc(kcert(p.bc).join(' · '))}"`:''}>כשרות: ${c&&c.length?c.map(esc).join(' · '):p.k!=null&&KL[p.k]?kmark(p):'לא ידוע'}</span>`};
 const kline=p=>{const e=kent(p.bc),c=kcert(p.bc);const src=e&&KS.srcs?(e[1]||[]).map(i=>KS.srcs[i]).filter(Boolean).join(', '):'';if(!(c&&c.length)&&nonfood(p))return `<div class="kline"><b>כשרות:</b> ${NFTXT}</div>`;return `<div class="kline"><b>כשרות:</b> ${c&&c.length?c.map(esc).join(' · '):'לא ידוע'+(p.k!=null?' <span class="csub">(נמכר ברשת יש חסד, שם הכשרות לא ידוע)</span>':'')}${c&&c.length&&src?`<span class="csub"> (לפי האתר של ${esc(src)})</span>`:''}</div>`};
 async function loadKX(){if(KX)return;try{const r=await fetch('kosher-extra.json');const j=r.ok?await r.json():{bc:[]};KX=new Set(j.bc)}catch(e){KX=new Set()}scLog('kosher',{n:KX.size});if(KX.size&&D)all()}
 const prod=i=>{const r=D.products[i];const x=KX&&KX.has(r[0])&&!(r[5]>=2);return {i,bc:r[0],n:r[1],b:r[2],s:r[3],kg:!!r[4],k:x?2:r[5],sup:x?(r[6]?r[6]+' / ':'')+KX_SUP:r[6]}};
@@ -1123,14 +1132,16 @@ const pass=p=>!st.k||kpass(p,kfNow());
 // from a store always wins (dish soap with a hechsher shows it).
 const NFD={11:0,12:0,13:[0,1,2,3,4,5,6,7],14:[0,1,3,4],15:0,16:[0,1,2,3,4,5,7,8]},NFC={};
 const NFV=/ביצ[הת]|הפתעה|בירה|קירין|שוקו|קקאו|ממתק|סוכרי|גומי|מסטיק|חטיף|קלוי|פיצוח|גבינ|ציז|צ'יז|יוגורט|עוגי|עוגה|ופל|קרקר|לחם|פיתה|מאפה|ביסלי|במבה|דבש|ריבה|קפה|תה |מיץ|משקה|יין|וודקה|ליקר|שמן זית|שמן קנולה|תבלין|ציפורן|אגוז|שקד(?!יה)|בוטנ|פיסטוק|פופקורן|מזון|מאכל|אוכל|תערוב|פטיסייר|צמחים|פירות|ירקות|דג |בשר|עוף|נקניק|ממרח|טחינה|חומוס|אורז|פסטה|קמח|סוכר|מלח(?!ות)|מים(?! פה| מיסלר| קולנ| ורד)|לימונדה|סודה|קולה|טעם|מתוק|ויטמין(?! C| סי| E| אי)/;
+// 28.12 collagen and capsules to swallow sat on the cosmetics shelf and passed as "not food"
+const NFS=/קולגן|כמוסות|קפסולות לבליעה/,NFSX=/קרם|סרום|מסכ|מסיכ|שמפו|מרכך|סבון|ג'ל|מי פה|מסקרה|שפתון|פנים|לאשס/;
 const nonfood=p=>{if(!p||!p.bc)return false;if(NFC[p.bc]!=null)return NFC[p.bc];const S=window.SCDEP;if(!S||!S.strict||!S.depts)return false;
-  let r=false;const n=String(p.n||'');if(!NFV.test(n)){const [d,a]=S.strict(n,p.b),x=NFD[d];
+  let r=false;const n=String(p.n||'');if(!NFV.test(n)&&!(NFS.test(n)&&!NFSX.test(n))){const [d,a]=S.strict(n,p.b),x=NFD[d];
     r=x!==undefined&&(x===0||x.includes(a))&&S.depts(n).every(z=>NFD[z]!==undefined)}
   return NFC[p.bc]=r};
 const NFTXT='לא מזון, לא צריך כשרות';
-const kb=p=>{const c=kcert(p.bc);if(c&&c.length)return `<span class="badge k1 kbn">כשר: ${c.map(esc).join(' · ')}</span>`;
+const kb=p=>{const c=kshow(p.bc);if(c&&c.length)return `<span class="badge k1 kbn" title="${esc(kcert(p.bc).join(' · '))}">כשר: ${c.map(esc).join(' · ')}</span>`;
   if(nonfood(p))return `<span class="badge kn" title="מוצר שאינו מזון">${NFTXT}</span>`;
-  return p.k==null?'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${KL[p.k][0]}</span>`};
+  return p.k==null?'<span class="badge kn" title="אין מידע כשרות למוצר הזה">כשרות: לא ידוע</span>':`<span class="badge ${KL[p.k][1]}" title="${esc(p.sup||'')}">${kmark(p)}</span>`};
 const qtxt=(p,q)=>p.kg?(q%1?q.toFixed(1):q)+' ק"ג':q+' יח\'';
 // quantity right next to a product in search results and the catalog: + adds, then − / + change the amount in the list
 function qctl(p){const x=st.list.find(y=>y.bc===p.bc);
@@ -1297,7 +1308,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.matches||!
 function carried(i){const r=D.prices[i];return r?r.filter(Boolean).length:(D.stats&&D.stats[i]?D.stats[i][0]:0)}
 function defaultList(){
   return DEFQ.map(([w,q,re])=>{let best=-1,bn=-1;
-    D.products.forEach((r,i)=>{if(!r[1].includes(w)||(re&&!re.test(r[1]+' '+r[3])))return;const n=carried(i)*1000-r[1].length;if(n>bn){bn=n;best=i}});
+    D.products.forEach((r,i)=>{if(!r[1].includes(w)||(re&&!re.test(r[1]+' '+r[3])))return;const n=carried(i)*1000-r[1].length;if(n>bn&&(!kready()||pass(prod(i)))){bn=n;best=i}});
     if(best<0)return null;const p=prod(best);return {bc:p.bc,q:p.kg?1:q,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup}}).filter(Boolean);
 }
 const remember=p=>({bc:p.bc,n:p.n,b:p.b,s:p.s,kg:p.kg,k:p.k,sup:p.sup});
@@ -1328,14 +1339,21 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
   big.src=s<2?IMG+z.dataset.bc+'/medium.jpg':im.src;
   d.onclick=()=>d.remove();document.body.appendChild(d)},true);
 
+// 28.12 Avi: products of the list that don't fit the filter are folded at its end (they were shown among the others).
+// Nothing is deleted. Until the kashrut data is here nothing is folded, so a list is never emptied for lack of signal
+let KHID=false;
+const kready=()=>!!(st.k&&KS&&KS.labels&&window.SCDEP);
+$('items').addEventListener('click',e=>{if(e.target.closest('[data-khid]')){KHID=!KHID;renderList()}});
 function renderList(){
   if(window.LSTS){LSTS.sync();LSTS.draw()}
   const L=st.list;
   $('cnt').textContent=L.length+' מוצרים';
-  $('items').innerHTML=L.length?L.map((x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
+  const row=(x,i)=>{const p=P(x);const bad=!pass(p);const absent=p.i<0;
     return `<li class="it${bad?' bad':''}"><div><div class="nm">${esc(p.n)}</div><div class="meta">${meta(p)} ${avgTxt(p)} ${kb(p)}${bad?'':dealSlot(p)}${bad?'<span class="badge warn">לא עומד בסינון הכשרות, לא נכלל בהשוואה</span>':''}${absent&&!bad&&D&&priced(x.bc)?`<span class="badge warn">לא נמכר ב${st.mode==='online'?'אתרים שבהשוואה':esc(D.city)}</span>`:''}${/^\d{4,14}$/.test(x.bc)?`<button type="button" class="cmp1" data-cmp1="${esc(x.bc)}" aria-label="השוואת ${esc(p.n)} בין הרשתות">⚖️ השוואת מוצר</button>`:''}</div></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="הפחת">−</button><span>${qtxt(p,x.q)}</span><button data-q="${i}" data-d="1" aria-label="הוסף">+</button></div>
-    <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`}).join(''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
+    <button class="del" data-del="${i}" aria-label="הסר">×</button>${pim(x.bc)}</li>`};
+  const out=kready()?L.filter(x=>!pass(P(x))).length:0,rows=L.map((x,i)=>[out>0&&!pass(P(x)),row(x,i)]);
+  $('items').innerHTML=L.length?rows.filter(r=>!r[0]).map(r=>r[1]).join('')+(out?`<li class="khid"><button type="button" data-khid="1" aria-expanded="${KHID}">${out===1?'מוצר אחד ברשימה לא עומד':out+' מוצרים ברשימה לא עומדים'} בסינון הכשרות<b>${KHID?'הסתרה':'הצגה'}</b></button></li>`+(KHID?rows.filter(r=>r[0]).map(r=>r[1]).join(''):''):''):'<li class="emptylist">'+((window.scEmptyFn&&scEmptyFn())||window.scEmptyHtml||'הרשימה ריקה. התחילו להקליד למעלה כדי להוסיף מוצרים.')+'</li>';
   const known=L.filter(x=>{const p=P(x);return p.k!=null||kgOf(p.bc)}).length;
   $('kinfo').innerHTML=st.k?`סינון כשרות: <b>${esc(kfTxt(kfNow()))}</b> · ${KS&&!KS.labels?'מידע הכשרות לא נטען, בדקו שיש קליטה':`מידע כשרות ל-${known} מתוך ${L.length}`} · <button type="button" class="link" data-kf="1">שינוי</button>`:'מוצגים כל המוצרים · <button type="button" class="link" data-kf="1">סינון לפי כשרויות</button>';
   fillDeals($('items'));
@@ -1670,7 +1688,7 @@ async function scanLookup(code,by){
   if(is==null&&io==null){SCAN=null;scanDlg(`${tog}<p><b>לא מצאתי את המוצר</b> (ברקוד ${esc(vs[0])}) באף רשת ${byLoc?'ב'+esc(city):'בארץ'} או באתרי ההזמנות.</p><p class="csub">ייתכן שהרשתות לא מוכרות אותו, או שזה ברקוד פנימי של חנות.</p>${manualBox()}<div class="scact"><button class="btn" type="button" data-scan="again">סריקה נוספת</button></div>`);return}
   SCAN_DONE=true;const p=is!=null?prodOf(ds,is):prodOf(dn,io);SCAN=p;const inList=st.list&&st.list.some(x=>x.bc===p.bc);
   const near=byLoc&&me?(is!=null?scanRowsLoc(ds,is,p.kg,me):'<p class="csub">אף רשת באזור שלך לא מוכרת את המוצר.</p>'):(is!=null?scanRows(ds,is,false,p.kg,st.city):'<p class="csub">אף רשת בארץ לא מוכרת את המוצר.</p>');
-  scanDlg(`<div class="scanp">${pim(p.bc)}<div><b>${esc(p.n)}</b><div class="csub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)}</div><div style="margin-top:4px">${kb(p)}</div>${kline(p)}${dealBox([...(is!=null?dealsOf(is,ds)||[]:[]),...(io!=null?dealsOf(io,dn,' (אונליין)')||[]:[])].sort((a,b)=>a.u-b.u))}</div></div>
+  scanDlg(`<div class="scanp">${pim(p.bc)}<div><b>${esc(p.n)}</b><div class="csub">${meta(p)}${meta(p)?' · ':''}ברקוד ${esc(p.bc)}</div><div style="margin-top:4px">${kb(p)}</div>${pass(p)?'':'<span class="badge warn">לא עומד בסינון הכשרות</span>'}${kline(p)}${dealBox([...(is!=null?dealsOf(is,ds)||[]:[]),...(io!=null?dealsOf(io,dn,' (אונליין)')||[]:[])].sort((a,b)=>a.u-b.u))}</div></div>
     ${tog}${locNote}
     <h4>${byLoc?`הסניפים הקרובים אליך (מחירי ${esc(city)})`:'השוואה בין הרשתות'}</h4>${near}
     <h4>באתרי ההזמנות</h4>${io!=null?scanRows(dn,io,true,p.kg,city):'<p class="csub">אף אתר הזמנות לא מוכר את המוצר.</p>'}
@@ -1895,7 +1913,7 @@ function renderCmp(){
   const L=st.list.filter(x=>pass(P(x)));
   const d=new Date(D.generated_at);$('upd').textContent=isNaN(d)?'':'עודכן '+d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
   $('updnote').textContent=isNaN(d)?'':'המידע מעודכן ל'+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})+' בשעה '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'. ';
-  if(!L.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';renderSplit();return}
+  if(!L.length){$('hero').innerHTML='';$('chains').innerHTML=`<div class="emptylist">${st.list.length?'אף מוצר ברשימה לא עומד בסינון הכשרות. <button type="button" class="link" data-kf="1">שינוי הסינון</button>':'הוסיפו מוצרים לרשימה כדי לראות השוואת מחירים.'}</div>`;$('tbl').innerHTML='';$('sticky').innerHTML='';renderSplit();return}
   const R=compute();
   if(!R.length){$('hero').innerHTML='';$('chains').innerHTML='<div class="emptylist">אף רשת כאן לא מוכרת את המוצרים שברשימה.</div>';$('tbl').innerHTML='';$('sticky').innerHTML='';renderSplit();return}
   const full=R.filter(r=>!r.gone);const best=full[0]||R[0];
@@ -2170,9 +2188,9 @@ function orderOnline(shop,L){scLog('order',{shop:shop,n:(L||[]).length});
   const wds=t=>String(t||'').replace(/["'׳״.,()*%\-]/g,' ').split(/\s+/).filter(w=>w.length>1&&!/^\d/.test(w));
   const altsOf=p=>{const w=wds(p.n);if(!w.length||!D)return [];const out=[];
     D.products.forEach((r,i)=>{if(r[0]===p.bc||!/^\d{5,14}$/.test(r[0]))return;const h=wds(r[1]);if(!h.length||h[0]!==w[0])return;
-      const sc=w.filter(x=>h.includes(x)).length/w.length-0.03*h.length+(D.prices[i]||[]).filter(Boolean).length*0.02;if(sc>0.2)out.push([sc,r[0]])});
+      const sc=w.filter(x=>h.includes(x)).length/w.length-0.03*h.length+(D.prices[i]||[]).filter(Boolean).length*0.02;if(sc>0.2&&pass(prod(i)))out.push([sc,r[0]])});
     return out.sort((a,b)=>b[0]-a[0]).slice(0,4).map(o=>o[1])};
-  const payload={v:1,src:'SmartCart',items:L.map(x=>{const p=P(x);return {bc:p.bc,n:p.n,q:x.q,kg:p.kg?1:0,alt:altsOf(p)}})};
+  const payload={v:1,src:'SmartCart',kf:st.k?1:0,items:L.map(x=>{const p=P(x);return {bc:p.bc,n:p.n,q:x.q,kg:p.kg?1:0,alt:altsOf(p)}})};
   const url=SHOPS[shop]+'#smartcart='+b64u(JSON.stringify(payload));
   const copy=async(t,btn,ok)=>{try{await navigator.clipboard.writeText(t);if(btn)btn.textContent=ok}catch(e){if(btn)btn.textContent='ההעתקה נחסמה בדפדפן'}};
   const msg=`תמלא עגלה ב${shop}: ${url}`;
@@ -2310,7 +2328,7 @@ function shopTotal(name,L){const c=shopCalc(name,L);return c&&c.n?`<div class="c
     if(!IDX.cities.some(c=>c.city===st.city))st.city=(IDX.cities.find(c=>c.city!==ONLINE)||IDX.cities[0]).city;
     if(st.mode==='online'&&$('m-online').disabled)st.mode='store';
     await loadCity(st.mode==='online'?ONLINE:st.city);
-    if(!Array.isArray(st.list)){if(D._split)await loadCat(D);st.list=defaultList()}
+    if(!Array.isArray(st.list)){if(D._split)await loadCat(D);if(st.k)await Promise.race([ksReady,new Promise(r=>setTimeout(r,4000))]);st.list=defaultList()}
     if(st.k)await Promise.race([ksReady,new Promise(r=>setTimeout(r,4000))]);
     all();readyOk();if(window.scSplashDone)scSplashDone();loadBranches();ksReady.then(()=>{if(KS&&Object.keys(KS.p).length&&D)all()});netBar();
   }catch(e){
@@ -2359,7 +2377,7 @@ window.LSTS=(()=>{
   function homeHtml(){return st.lists.map(e=>{const L=Array.isArray(e.list)?e.list:[];const n=L.length;
       let sub=e.fix?(e.lock?`מתאפסת ${PER[e.per]||''} · איפוס הבא ${fmt(next(e,e.start))}`:'בבנייה: הוסיפו מוצרים ושמרו'):'חד-פעמית';
       let bar='';if(e.fix&&e.lock&&(e.items||[]).length){const T=e.items.length,g=T-e.items.filter(t=>L.some(x=>x.bc===t.bc)).length;bar=`<span class="pg"><i style="width:${Math.round(g/T*100)}%"></i></span><span class="pgt">לקחתם ${g} מתוך ${T}</span>`}
-      const pv=L.slice(0,3).map(nm).join(' · ')+(n>3?' …':'');
+      const pv=(typeof kready==='function'&&kready()?L.filter(x=>pass(P(x))):L).slice(0,3).map(nm).join(' · ')+(n>3?' …':'');
       return `<div role="button" tabindex="0" class="lscard${e.fix?' fx':''}" data-lsopen="${esc(e.id)}"><span class="ic" aria-hidden="true">${LOGO}${e.fix?`<i>${REP(13)}</i>`:''}</span><span class="tx"><b>${esc(e.t)}</b>${e.fix?'<em class="tgfx">רשימה קבועה</em>':''}<small>${sub}</small>${pv?`<span class="pv">${esc(pv)}</span>`:'<span class="pv">עדיין ריקה</span>'}${bar}${n?`<button type="button" class="lscmpb" data-lscmp="${esc(e.id)}">⚖️ השוואת מחירים</button>`:''}</span><span class="ct"><b>${n}</b><small>${n===1?'מוצר':'מוצרים'}</small></span><span class="go" aria-hidden="true">‹</span></div>`}).join('')
       +'<button type="button" class="lscard new" data-lsnew="1"><span class="ic" aria-hidden="true">＋</span><span class="tx"><b>רשימה חדשה</b><small>חד-פעמית או קבועה, עם כותרת</small></span></button>'}
   function draw(){init();const bar=document.getElementById('lsbar'),inf=document.getElementById('lsinfo');if(!bar)return;

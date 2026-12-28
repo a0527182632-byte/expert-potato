@@ -424,7 +424,8 @@
       });
     }
   }
-  if (A.search && miss.some(r => !alts.has(r))) {
+  // the store's own search says nothing about kashrut: with a kashrut filter on in SmartCart only the checked products above are offered
+  if (A.search && !list.kf && miss.some(r => !alts.has(r))) {
     show(`<p>נוספו ${ok.length} מתוך ${items.length}. מחפש חלופות ל-${miss.length} מוצרים שחסרים…</p>`);
     const taken = new Set([...A.inCart()]);
     for (const r of miss) {
