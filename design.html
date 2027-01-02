@@ -1,0 +1,137 @@
+<!doctype html>
+<html dir="rtl" lang="he"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartCart · מערכת עיצוב</title>
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- This page has no styles of its own for the components: it copies every <style> block of index.html,
+     so what you see here is exactly what the app uses. Only the page layout (.dsx-*) is defined below. -->
+<style>
+.dsx{max-width:880px;margin:auto;padding:24px 16px 80px}
+.dsx h1{font-size:28px;margin:0 0 4px;font-weight:800}
+.dsx>p{color:var(--mut);margin:0 0 20px}
+.dsx section{background:var(--card);border-radius:22px;box-shadow:var(--sh2);padding:20px;margin-bottom:18px}
+.dsx h2{font-size:19px;margin:0 0 14px;font-weight:700}
+.dsx h3{font-size:14px;color:var(--mut);margin:16px 0 8px;font-weight:600}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sw2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw2 div{border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:13px}
+.sw2 i{display:block;height:56px}.sw2 span{display:block;padding:6px 10px}.sw2 b{display:block;font-size:14px}
+.ty div{margin:6px 0}
+.sp{display:flex;gap:10px;align-items:flex-end}.sp i{display:block;background:var(--green);border-radius:4px;width:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;text-align:center;font-size:13px}
+.icons svg{width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 6px}
+.pressed{transform:scale(.97)!important;background:var(--green-d)!important;box-shadow:none!important}
+.btn.gh.pressed{background:var(--greenbg)!important;border-color:var(--green)!important}
+.demo-it{list-style:none;margin:0;padding:0}
+.demo-it .it{border-top:0}
+.dsx .add{background:none;position:relative;top:auto}
+.sw2 em{font-style:normal;direction:ltr;unicode-bidi:isolate;display:block;color:var(--mut)}
+</style>
+</head><body>
+<div class="dsx">
+<h1>מערכת העיצוב של SmartCart</h1>
+<p>Modern Grocery Intelligence · גרסה 1 · כל הרכיבים כאן נלקחים ישירות מהאפליקציה</p>
+
+<section><h2>צבעים</h2><div class="sw2" id="colors"></div></section>
+
+<section class="ty"><h2>טיפוגרפיה (Rubik)</h2>
+<div style="font-size:var(--fs-2xl);font-weight:700;letter-spacing:-.02em">₪259.10</div>
+<div style="font-size:var(--fs-xl);font-weight:700">כותרת מסך · 22</div>
+<div style="font-size:var(--fs-lg);font-weight:600">כותרת כרטיס · 18</div>
+<div style="font-size:var(--fs-md)">טקסט רגיל · 16 · במבה אסם 50 גרם</div>
+<div style="font-size:var(--fs-sm);color:var(--mut)">טקסט משני · 14 · המחירים לפי נתוני הסניף</div>
+<div style="font-size:var(--fs-xs);color:var(--mut)">הקטן ביותר · 12.5 · אין טקסט קטן מזה</div>
+</section>
+
+<section><h2>מרווחים, פינות וצללים</h2>
+<h3>מרווחים (רשת של 4)</h3>
+<div class="sp"><i style="height:4px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:20px"></i><i style="height:24px"></i></div>
+<h3>פינות</h3>
+<div class="row"><div style="width:64px;height:48px;background:var(--soft);border-radius:var(--r-sm)"></div><div style="width:64px;height:48px;background:var(--soft);border-radius:var(--r-md)"></div><div style="width:64px;height:48px;background:var(--soft);border-radius:var(--r-btn)"></div><div style="width:64px;height:48px;background:var(--soft);border-radius:var(--r-card)"></div><div style="width:64px;height:48px;background:var(--soft);border-radius:var(--r-lg)"></div><div style="width:96px;height:40px;background:var(--soft);border-radius:var(--r-pill)"></div></div>
+<h3>צללים</h3>
+<div class="row" style="padding:8px"><div style="width:110px;height:60px;background:var(--card);border-radius:14px;box-shadow:var(--sh1);display:grid;place-items:center">רמה 1</div><div style="width:110px;height:60px;background:var(--card);border-radius:14px;box-shadow:var(--sh2);display:grid;place-items:center">רמה 2</div><div style="width:110px;height:60px;background:var(--card);border-radius:14px;box-shadow:var(--sh3);display:grid;place-items:center">רמה 3</div></div>
+</section>
+
+<section id="btns"><h2>כפתורים</h2>
+<h3>ראשי</h3>
+<div class="row"><button class="btn">הוסף לרשימה</button><button class="btn pressed">לחוץ</button><button class="btn" aria-busy="true">טוען</button><button class="btn" disabled>מושבת</button></div>
+<h3>משני</h3>
+<div class="row"><button class="btn gh">השוואת מוצר</button><button class="btn gh pressed">לחוץ</button><button class="btn gh" aria-busy="true">טוען</button><button class="btn gh" disabled>מושבת</button></div>
+<h3>טקסט</h3>
+<div class="row"><button class="btn txt">מידע נוסף ←</button><button class="btn txt">הצג מבצעים</button><button class="link">איפוס לרשימה הבסיסית</button></div>
+<h3>קטנים ותגיות-כפתור</h3>
+<div class="row"><button class="btn sm">פרטי סניף</button><button class="cmp1">⚖️ השוואת מוצר</button><span class="dealb">🏷️ יש מבצע ב-6 רשתות</span><button class="chip">חלב</button><button class="chip">לחם</button></div>
+</section>
+
+<section><h2>שדות חיפוש</h2>
+<div class="add" style="position:relative"><input placeholder="הוסף מוצר: חלב, במבה, עגבניות..." aria-label="דוגמה לשדה חיפוש"><button class="scanbtn" aria-label="סריקה"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button></div>
+<h3>במצב פוקוס</h3>
+<div class="add"><input id="focusme" value="במבה" aria-label="שדה בפוקוס"></div>
+</section>
+
+<section><h2>כרטיסים</h2>
+<div class="cards">
+<div class="hero" style="margin:0"><div><div style="font-size:15px;opacity:.9">הסל הזול ביותר</div><div class="big">₪259.10</div><p>חיסכון של ₪42.00 · 12 מתוך 12 מוצרים נמצאו</p></div></div>
+<div class="ch best"><div class="chtop"><div class="rank">1</div><div><div class="cname"><i class="cdot" style="background:#2563C7"></i>רמי לוי <span class="badge k2">הכי משתלם</span></div><div class="csub">המחירים לפי נתוני הסניף</div></div><div class="ctot">₪259.10<small>סה"כ לסל</small></div></div><div class="bar"><i style="width:86%"></i></div><div class="stock"><span class="ok">✓ 12 מתוך 12 מוצרים נמצאו</span></div></div>
+<div class="ch"><div class="chtop"><div class="rank">2</div><div><div class="cname"><i class="cdot" style="background:#D3362C"></i>שופרסל</div><div class="csub">המחירים לפי נתוני הסניף</div></div><div class="ctot">₪276.40<small>סה"כ לסל</small></div></div><div class="bar"><i style="width:100%"></i></div><div class="stock"><span class="miss">חסר: קוטג' 5%</span></div></div>
+</div>
+<h3>שורת מוצר</h3>
+<ul class="items demo-it"><li class="it"><span class="pim"></span><div><div class="nm">במבה אסם</div><div class="meta">אסם · 50 גרם <span class="badge k1">הכי זול: ₪4.50</span><span class="badge k2">מהדרין</span></div></div><div class="qty"><button aria-label="הפחת">−</button><span>2 יח'</span><button aria-label="הוסף">+</button></div><button class="del" aria-label="הסר">✕</button></li></ul>
+</section>
+
+<section><h2>תגיות ומידע</h2>
+<div class="row"><span class="badge k2">✓ כשר</span><span class="badge k3">בד"ץ</span><span class="badge k1">הכי זול</span><span class="badge warn">★ מבצע</span><span class="badge kn">כשרות: לא ידוע</span><span class="miss">חסר בסניף</span><span class="avgp">ממוצע ₪5.20</span><span class="lob">הכי זול</span></div>
+</section>
+
+<section><h2>בקרת כמויות</h2>
+<div class="row"><div class="qty"><button aria-label="הפחת">−</button><span>4 יחידות</span><button aria-label="הוסף">+</button></div><div class="qty"><button aria-label="הפחת">−</button><span>1.5 ק"ג</span><button aria-label="הוסף">+</button></div></div>
+<p class="note">מינוס אפור, פלוס ירוק, יעד לחיצה של 44–48 פיקסלים.</p>
+</section>
+
+<section><h2>אייקונים (קו 1.8, פינות מעוגלות)</h2>
+<div class="icons">
+<div><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>בית</div>
+<div><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>חיפוש</div>
+<div><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>עגלה</div>
+<div><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>רשימה</div>
+<div><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg>השוואה</div>
+<div><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>מבצעים</div>
+<div><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>מועדפים</div>
+<div><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>ברקוד</div>
+<div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>סניף</div>
+</div>
+</section>
+
+<section><h2>מצבי טעינה</h2>
+<div class="cards">
+<div class="sk-card"><span class="sk" style="height:22px;width:55%"></span><span class="sk" style="height:40px;width:40%"></span><span class="sk" style="height:14px;width:80%"></span></div>
+<div class="sk-card"><div style="display:flex;gap:12px;align-items:center"><span class="sk" style="width:48px;height:48px;border-radius:12px"></span><div style="flex:1;display:grid;gap:8px"><span class="sk" style="height:16px;width:70%"></span><span class="sk" style="height:12px;width:45%"></span></div></div></div>
+<div class="dlgc" style="width:auto;box-shadow:var(--sh1)"><ul class="steps" style="margin:0"><li class="done"><i>✓</i>הרשימה נשלחה</li><li class="cur"><i></i>מחפש מחירים בסניף…</li><li><i></i>בונה עגלה</li></ul><div class="pbar"><i style="width:45%"></i></div></div>
+</div>
+</section>
+
+<section><h2>הודעות</h2>
+<div style="display:grid;gap:10px">
+<div class="msg ok">✓ המוצר נוסף לרשימה</div>
+<div class="msg info">ⓘ המחירים לפי נתוני הסניף · עודכן היום 08:00</div>
+<div class="msg warn">💡 נמצאה חלופה זולה יותר: במבה 80 גרם, ₪0.12 ל-10 גרם</div>
+<div class="msg err">לא הצלחתי לטעון את קובץ המחירים. נסו לרענן את הדף.</div>
+<div class="emptylist" style="background:var(--soft);border-radius:18px">הרשימה ריקה. הקלידו מוצר בשדה החיפוש או פתחו את הקטלוג.</div>
+</div>
+<h3>הודעה קופצת (Toast)</h3>
+<div class="row" style="min-height:60px;position:relative"><div class="le-msg" style="position:static;transform:none;animation:none">המחיר עודכן בהצלחה</div><div class="le-msg err" style="position:static;transform:none;animation:none">אין חיבור לאינטרנט</div></div>
+</section>
+</div>
+<script>
+// copy every <style> block of the app, so this page always shows the current design system
+fetch('index.html',{cache:'no-cache'}).then(r=>r.text()).then(t=>{
+  const css=[...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
+  const s=document.createElement('style');s.textContent=css;document.head.prepend(s);
+  const C=[['ירוק ראשי','--green','#078B5A'],['ירוק כהה','--green-d','#075B43'],['כחול','--blue','#2563C7'],['כתום','--orange','#D97706'],['אדום (חסר/שגיאה)','--red','#D3362C'],['רקע','--page','#F6F8F7'],['לבן / כרטיס','--card','#FFFFFF'],['טקסט ראשי','--ink','#172923'],['טקסט משני','--mut','#687771'],['קווים','--line','#E3EAE6']];
+  document.getElementById('colors').innerHTML=C.map(([n,v,h])=>`<div><i style="background:var(${v})"></i><span><b>${n}</b><em>${h} · ${v}</em></span></div>`).join('');
+  document.body.dataset.ready=1;
+});
+</script>
+</body></html>

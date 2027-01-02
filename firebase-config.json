@@ -1,0 +1,11 @@
+{
+  "firebase": {
+    "apiKey": "AIzaSyDFN6zea9JV3W4GTi58-xgm0MkTnHPJfek",
+    "authDomain": "smartcart-39c30.firebaseapp.com",
+    "projectId": "smartcart-39c30",
+    "storageBucket": "smartcart-39c30.firebasestorage.app",
+    "messagingSenderId": "79075776273",
+    "appId": "1:79075776273:web:16a2b9d9016487d8f35eb0"
+  },
+  "webClientId": "79075776273-52lqikhchc5rr677sprnoqohe8b4egul.apps.googleusercontent.com"
+}

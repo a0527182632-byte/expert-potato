@@ -1,0 +1,103 @@
+{
+  "v": 1,
+  "at": "2027-01-02T11:44:51Z",
+  "by": "deploy",
+  "runs": {
+    "publish": {
+      "status": "completed",
+      "conclusion": "success",
+      "at": "2027-01-02T11:44:51Z",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/53292513804",
+      "event": "this run"
+    },
+    "apk": {
+      "at": "2026-12-08T14:56:28Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "push",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/48087247282"
+    },
+    "pages": {
+      "at": "2027-01-02T10:13:20Z",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/53282946851"
+    },
+    "status": {
+      "at": "2027-01-02T10:11:44Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/53282896651"
+    },
+    "pull": {
+      "at": "2027-01-02T11:43:02Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/53292138837"
+    },
+    "watch": {
+      "at": "2027-01-01T18:34:04Z",
+      "branch": "main",
+      "conclusion": "success",
+      "event": "schedule",
+      "status": "completed",
+      "url": "https://github.com/a0527182632-byte/expert-potato/actions/runs/53181330749"
+    }
+  },
+  "branches": {
+    "data": {
+      "at": "2027-01-02T11:42:23Z",
+      "msg": "prices 2027-01-02T08:48:18 (Jerusalem server)",
+      "sha": "66f4ab1"
+    },
+    "main": {
+      "at": "2026-12-28T13:25:52Z",
+      "msg": "תיקון סינון הכשרויות: מוצרים שלא עומדים בסינון לא מופיעים ברשימה, והכשרות שנבחרה כתובה ראשונה (#182)",
+      "sha": "c7c847b"
+    }
+  },
+  "apkfile": {
+    "at": "2026-12-06T19:32:50Z",
+    "msg": "אפליקציה חדשה עם סריקת ברקוד (build 14, חתום) (#65)"
+  },
+  "prs": [
+    {
+      "at": "2026-12-23T16:54:22Z",
+      "n": 178,
+      "t": "Probe: return the server check and price copy to http"
+    },
+    {
+      "at": "2026-12-20T00:19:52Z",
+      "n": 151,
+      "t": "רשימה קבועה + מצב 'אני בחנות' עם סימון מוצרים וחגיגת חיסכון"
+    },
+    {
+      "at": "2026-12-17T12:03:27Z",
+      "n": 130,
+      "t": "בוט וואטסאפ עם AI: כתיבה חופשית, השוואת עגלה, ברקוד וחיבור לרשימה באפליקציה"
+    }
+  ],
+  "alerts": [],
+  "server": {
+    "at": "2027-01-02T11:44:51Z",
+    "ok": true,
+    "gen": "2027-01-02T08:48:18",
+    "cities": 90,
+    "runs": [
+      "===== 2027-01-02 08:55:20 OK, 90 city files"
+    ],
+    "tail": [
+      "tonight 364 pages, 17 with kashrut; all nights: 12961 products with kashrut, 140295 checked; 2027-01-02 09:18:51",
+      "kashrut.json: 17356 products, 174 certifier names",
+      "--- kashrut done 2027-01-02 09:18:52",
+      "/dev/sda1        48G   27G   22G  56% /",
+      "Mem:           11925         611        1077           4       10463       11313",
+      "Swap:           4095          13        4082"
+    ]
+  }
+}
